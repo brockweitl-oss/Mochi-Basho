@@ -476,7 +476,7 @@ function cmd0(g, w, o, sp) {
   if (t === 'hand' && sp.dir === 'fwd' && !hand(w, sp.k).g) return false;
   if (t === 'hand' && w.throwCD > 0 && o.lifted <= 0 && (hand(w, sp.k).g || clinch(w, o))) return false; if (t === 'lift' && (w.liftCD > 0 || grips(w) < 2)) return false; if (t === 'nodowa' && w.thrustCD > 0) return false;
   if (w.arche !== 'human' && w.tmp !== 'bull' && HARD(sp) && !setUp(g, o, sp) && o.open <= 0 && o.stagger <= 0 && o.lifted <= 0) return false; // only a bull throws a hard technique without setting it up
-  const c = clamp(sp.charge || 0, 0, 1); let dur = ((t === 'hand' ? WIND[sp.dir] : WIND[t]) + 0.12 * c) * clamp(Math.pow(w.mass / 140, TUNE.massWind), 0.78, 1.3); // heavier men load their moves more slowly
+  const c = clamp(sp.charge || 0, 0, 1); let dur = ((t === 'hand' ? WIND[sp.dir] : WIND[t]) + 0.12 * c) * clamp(Math.pow(w.mass / 140, TUNE.massWind), 0.84, 1.3); // heavier men load their moves more slowly
   const counter = w.open <= 0 && o.big && g.t - o.big.t < 0.35 && o.big.imp, combo = t === 'hand' && (w.kickT > 0 || g.t - w.tripT < 0.45);
   if (o.lifted > 0 || counter || combo || (t === 'swat' && (o.armHigh > 0 || (g.t - o.last.t < 0.35 && (o.last.act === 'thrust' || o.last.act === 'shove'))))) dur = 0; // reactions are instant
   if (w.sig && MK(sp) === w.sig) dur *= TUNE.sigFast;

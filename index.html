@@ -574,7 +574,7 @@ function cmd0(g, w, o, sp) {
   if (t === 'hand' && sp.dir === 'fwd' && !hand(w, sp.k).g) return false;
   if (t === 'hand' && w.throwCD > 0 && o.lifted <= 0 && (hand(w, sp.k).g || clinch(w, o))) return false; if (t === 'lift' && (w.liftCD > 0 || grips(w) < 2)) return false; if (t === 'nodowa' && w.thrustCD > 0) return false;
   if (w.arche !== 'human' && w.tmp !== 'bull' && HARD(sp) && !setUp(g, o, sp) && o.open <= 0 && o.stagger <= 0 && o.lifted <= 0) return false; // only a bull throws a hard technique without setting it up
-  const c = clamp(sp.charge || 0, 0, 1); let dur = ((t === 'hand' ? WIND[sp.dir] : WIND[t]) + 0.12 * c) * clamp(Math.pow(w.mass / 140, TUNE.massWind), 0.78, 1.3); // heavier men load their moves more slowly
+  const c = clamp(sp.charge || 0, 0, 1); let dur = ((t === 'hand' ? WIND[sp.dir] : WIND[t]) + 0.12 * c) * clamp(Math.pow(w.mass / 140, TUNE.massWind), 0.84, 1.3); // heavier men load their moves more slowly
   const counter = w.open <= 0 && o.big && g.t - o.big.t < 0.35 && o.big.imp, combo = t === 'hand' && (w.kickT > 0 || g.t - w.tripT < 0.45);
   if (o.lifted > 0 || counter || combo || (t === 'swat' && (o.armHigh > 0 || (g.t - o.last.t < 0.35 && (o.last.act === 'thrust' || o.last.act === 'shove'))))) dur = 0; // reactions are instant
   if (w.sig && MK(sp) === w.sig) dur *= TUNE.sigFast;
@@ -2542,7 +2542,7 @@ function boot() {
       }
       ctx.restore(); }); }
   function pose(w, o) {
-    const b = proj(w.x, w.y, 0), br = w.rad * S * 1.16, h = w.h, fx_ = Math.cos(w.face), fy = Math.sin(w.face), rx = -fy, ry = fx_;
+    const b = proj(w.x, w.y, 0), br = w.rad * S * 1.16 * (1 + 0.085 * clamp(w.y / 2.275, -1.2, 1.2)), h = w.h, fx_ = Math.cos(w.face), fy = Math.sin(w.face), rx = -fy, ry = fx_;
     const eo = v => 1 - (1 - v) * (1 - v), wE = w.wind ? eo(clamp(w.wind.t / Math.min(w.wind.dur, 0.22), 0, 1)) * (w.wind.dur > 0.2 ? 1 : 0.5) : 0; // anticipation snaps into the coil, then holds
     const breath = Math.sin(time * 2.2 + w.side * 1.7) * (0.011 + 0.02 * (w.tired || 0));
     const jig = (w.sq || 0) + 0.075 * wE + (w.state === 'stand' ? breath : 0), sqx = (1 + 0.14 * (1 - h)) * (1 + jig), sqy = (1 - 0.12 * (1 - h)) * (1 - jig) * (w.shp ? w.shp.tall : 1), sgF = w.nx >= 0 ? 1 : -1;
@@ -2680,7 +2680,7 @@ function boot() {
     if (!oc && wd > 5) { const o1 = w1 * 0.24, o2 = wd * 0.24; seg(a.x + o1 * 0.7, a.y + o1, jx + o1 * 0.7, jy + o1, w1 * 0.42, 'rgba(110,50,40,0.2)'); seg(jx + o2 * 0.7, jy + o2, b.x + o2 * 0.7, b.y + o2, wd * 0.42, 'rgba(110,50,40,0.2)'); seg(a.x - o1 * 0.7, a.y - o1, jx - o1 * 0.7, jy - o1, w1 * 0.2, 'rgba(255,255,255,0.3)'); seg(jx - o2 * 0.7, jy - o2, b.x - o2 * 0.7, b.y - o2, wd * 0.2, 'rgba(255,255,255,0.3)'); }
   }
   function drawShadow(w) {
-    const p = w.pose, tip = g ? clamp(hyp(w.lx, w.ly) / supOf(g, w), 0, 1) : 0; { const sgr = ctx.createRadialGradient(p.b.x, p.b.y, 1, p.b.x, p.b.y, p.br * 1.25), c1 = tip > 0.6 ? `rgba(200,40,30,${0.3 + 0.35 * tip})` : 'rgba(40,20,10,0.42)'; sgr.addColorStop(0, c1); sgr.addColorStop(1, 'rgba(40,20,10,0)'); ctx.save(); ctx.translate(p.b.x, p.b.y); ctx.scale(1, 0.42); ctx.translate(-p.b.x, -p.b.y); ell(p.b.x, p.b.y, p.br * 1.25, p.br * 1.25, sgr); ctx.restore(); }
+    const p = w.pose, tip = g ? clamp(hyp(w.lx, w.ly) / supOf(g, w), 0, 1) : 0; { const sgr = ctx.createRadialGradient(p.b.x + p.br * 0.16, p.b.y + p.br * 0.1, 1, p.b.x + p.br * 0.16, p.b.y + p.br * 0.1, p.br * 1.3), c1 = tip > 0.6 ? `rgba(200,40,30,${0.3 + 0.35 * tip})` : 'rgba(40,20,10,0.42)'; sgr.addColorStop(0, c1); sgr.addColorStop(1, 'rgba(40,20,10,0)'); ctx.save(); ctx.translate(p.b.x, p.b.y); ctx.scale(1, 0.42); ctx.translate(-p.b.x, -p.b.y); ell(p.b.x + p.br * 0.16, p.b.y + p.br * 0.1, p.br * 1.3, p.br * 1.3, sgr); ctx.restore(); ctx.save(); ctx.globalAlpha = 0.28; ell(p.b.x + p.br * 0.04, p.b.y + p.br * 0.02, p.br * 0.72, p.br * 0.2, '#2a1408'); ctx.restore(); }
     if (w.kz && phase === 'bout' && g && g.t - w.kz.t < TUNE.kzWin && w.state === 'stand') { const k = 1 - (g.t - w.kz.t) / TUNE.kzWin, d = w.kz.d, yy = p.b.y + p.br * 0.75, pul = 1 + 0.15 * Math.sin(time * 22);
       ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * k; ell(p.b.x, yy, 13 * pul, 13 * pul, '#ffd97a', '#2a1a14', 3); text(d === 'fwd' ? '▼' : d === 'back' ? '◀▶' : '▲', p.b.x, yy + 5, d === 'back' ? 11 : 15, '#2a1a14', 'center'); ctx.restore();
       if (w === P && tipsOn()) text(d === 'fwd' ? 'stick back!' : d === 'back' ? 'step sideways!' : 'face him!', p.b.x, yy + 30, 13, '#ffd97a', 'center'); }
