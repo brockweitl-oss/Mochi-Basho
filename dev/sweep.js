@@ -2,7 +2,7 @@
 // node sweep.js [TUNE overrides k=v ...]     No randomness: Math.random is pinned, both wrestlers are scripted.
 Math.random = () => 0.5;
 const S = require('./sim.js');
-for (const a of process.argv.slice(2)) { const [k, v] = a.split('='); S.TUNE[k] = +v; }
+for (const a of process.argv.slice(2)) { const [k, v] = a.split('='); if (k in S.GRIP) S.GRIP[k] = +v; else S.TUNE[k] = +v; }
 const TIMINGS = [6, 12, 18, 24, 30]; // frames at 60 Hz before the defender reacts
 const H = 2; // sim steps per 60 Hz frame
 const toward = (w, k) => { w.sx = w.nx * k; w.sy = w.ny * k; };
