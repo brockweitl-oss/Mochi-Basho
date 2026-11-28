@@ -3,7 +3,7 @@
 const R = 2.275, TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, lerp = (a, b, t) => a + (b - a) * t;
 let rnd = Math.random;
-const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momT: 1.3, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
+const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
 // Sweep-tuned (node sweep.js):
 //  kzFast 0.35 -> 0.7 and kzPow 1.25 -> 1.12: rows "tug_throw vs *" were all MOVE at every timing (UNBEATABLE). A set-up finish must still be answerable by a counter throw at f6.
 //  rdDeny 0.45 -> 0.3 and denyOpen 0.6 -> 0.8: rows "belt_twist vs *" never lost (UNBEATABLE) and brace beat only pull_down. A read throw now costs the thrower enough that "belt_twist vs brace" at f6 goes to the counter.
@@ -25,6 +25,7 @@ const sideVec = (w, k) => k === 'l' ? { x: w.ny, y: -w.nx } : { x: -w.ny, y: w.n
 const TEMPERS = ['steady', 'reader', 'bull', 'trickster'];
 const temperOf = c => c.tmp || TEMPERS[Math.abs(String(c.name || '').split('').reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7)) % 4];
 const TMP = { steady: { rd: 1, fe: 0.08 }, reader: { rd: 1.35, fe: 0.1 }, bull: { rd: 0.5, fe: 0 }, trickster: { rd: 1, fe: 0.3 } };
+const MH = (w, o) => Math.pow(w.mass / o.mass, TUNE.massHit); // how much a weight advantage adds to a strike, push or throw
 function mkW(c, side) {
   return Object.assign({
     x: -side * 0.62, y: 0, vx: 0, vy: 0, face: side > 0 ? 0 : Math.PI,
@@ -93,15 +94,17 @@ function pre(g, w, o, dt) {
   const hipT = w.lifted > 0 ? 0.9 : (w.brace ? 0.12 : lerp(0.16, 0.44, clamp((sm - 0.45) / 0.55, 0, 1)));
   w.hip += clamp(hipT - w.hip, -2.2 * dt, 2.2 * dt); w.hipBump = Math.max(0, w.hipBump - 0.55 * dt);
   w.h = clamp(w.hip + w.hipBump + 0.08 * ins(o), 0, 1); // each inside grip he holds stands you up
-  let pf = w.str * stf * (w.stagger > 0 ? 0.3 : 1) * (w.lock > 0 ? 0.5 : 1) * (w.oneLeg > 0 ? 0.6 : 1) * (w.wind ? 0.7 : 1) * (w.open > 0 ? 0.6 : 1) * (g.t - w.drawnT < 0.1 ? 0.85 : 1);
+  { const bh = o.behind && o.state === 'stand' && d < rr + 0.35, mz = ins(w) === 2 && ins(o) === 0; if (bh && !w.posB) g.ev.push({ t: 'pos', w, k: 'behind' }); if (mz && !w.posM) g.ev.push({ t: 'pos', w, k: 'moro' }); w.posB = bh; w.posM = mz; }
+  let pf = w.str * stf * (w.behind ? TUNE.behindPf : 1) * (w.stagger > 0 ? 0.3 : 1) * (w.lock > 0 ? 0.5 : 1) * (w.oneLeg > 0 ? 0.6 : 1) * (w.wind ? 0.7 : 1) * (w.open > 0 ? 0.6 : 1) * (g.t - w.drawnT < 0.1 ? 0.85 : 1);
   if (o.lifted > 0) pf *= 0.8;
   if (w.lifted > 0) pf = 0;
   let tr = (1.3 - 0.8 * w.h) * Math.max(0.6, 1 - 0.09 * oc); if (w.hop > 0) tr *= 0.45; if (w.slip > 0) tr *= 0.7;
   let acc = 9 * pf * tr * (1 + 0.07 * mc) * Math.sqrt(135 / w.mass) * (0.85 + 0.45 * wp);
   // sustained pushing: push (free hands), crush (on the belt), arm bar (against a double inside grip)
   if (pushOn) {
+    if (!w.wasPush && g.t - (w.pushEnd || -9) > TUNE.burstCd) { w.burst = 1; w.wt = Math.min(1, w.wt + 0.15); w.st = Math.max(0, w.st - 0.025); w.vx += nx * TUNE.burstV; w.vy += ny * TUNE.burstV; g.ev.push({ t: 'burst', w }); }
     { const ob = o.vx * nx + o.vy * ny; if (ob > 0.12 && w.open <= 0) { const m0 = w.mom || 0; w.mom = Math.min(1, m0 + dt / TUNE.momT); if (m0 < 1 && w.mom >= 1) g.ev.push({ t: 'surge', w }); } else w.mom = Math.max(0, (w.mom || 0) - 1.2 * dt); }
-    const km = w.str * stf * Math.sqrt(w.mass / o.mass) * (1 + 0.4 * wp) * (1 + TUNE.momK * (w.mom || 0));
+    const km = w.str * stf * MH(w, o) * (1 + 0.4 * wp) * (1 + TUNE.momK * (w.mom || 0)) * (1 + TUNE.burstK * (w.burst || 0) * clamp(Math.pow(140 / w.mass, 0.8), 0.8, 1.25)) * (o.behind ? TUNE.behindK : 1) * (ins(w) === 2 && ins(o) === 0 ? TUNE.moroK : 1);
     if (ins(o) === 2 && ins(w) === 0) { w.mode = 'kime'; o.hl.kimeAt = o.hr.kimeAt = g.t; o.kimeK = km; o.kimedT = g.t; acc *= TUNE.kimeAcc; o.hipBump = Math.max(o.hipBump, 0.25); }
     else if (grips(w) === 1) { // one hand on the belt, the other shoving: upper-arm force out
       const k = 4.4 * clamp(0.6 + (o.h - w.h), 0.2, 1.5) * km;
@@ -116,6 +119,7 @@ function pre(g, w, o, dt) {
     }
     w.modeT = g.t; w.st = Math.max(0, w.st - 0.05 * dt); g.lastAct = g.t;
   }
+  if (w.wasPush && !pushOn) w.pushEnd = g.t; w.wasPush = pushOn; w.burst = Math.max(0, (w.burst || 0) - dt / TUNE.burstT);
   const r = hyp(w.x, w.y); w.edgeBrace = false;
   if (r > R - 0.3) {
     const ex = w.x / r, ey = w.y / r, vo = w.vx * ex + w.vy * ey, sin_ = w.sx * ex + w.sy * ey;
@@ -204,7 +208,7 @@ function contact(g, A, B, dt) {
       if (!g.tachi && g.t - (g.startT || 0) < 0.8) {
         const pa = Math.max(0, A.vx * nx + A.vy * ny) * A.mass * (1.15 - A.h), pb = Math.max(0, -(B.vx * nx + B.vy * ny)) * B.mass * (1.15 - B.h), tot = pa + pb; g.tachi = 1;
         for (const [X, Y] of [[A, B], [B, A]]) if (X.launchStyle === 'kachi' && Y.launchStyle !== 'henka') { const lowIn = Y.launchStyle === 'low'; Y.hipBump = Math.min(0.5, Y.hipBump + (lowIn ? 0.1 : 0.26)); if (!lowIn) { Y.thrustCD = Math.max(Y.thrustCD, 0.35); Y.stagger = Math.max(Y.stagger, 0.1); } X.hipBump = Math.min(0.5, X.hipBump + 0.12); g.ev.push({ t: 'kachi', w: X, v: lowIn ? 0.4 : 1 }); }
-        if (tot > 200) { const ra = pa / tot, W = ra > 0.56 ? A : ra < 0.44 ? B : null; if (W) { const L = W === A ? B : A, k = clamp(Math.abs(ra - 0.5) * 4, 0.25, 1) * TUNE.tachi, sg = W === A ? 1 : -1; L.hipBump = Math.min(0.5, L.hipBump + 0.2 * k); L.vx += nx * sg * 1.4 * k; L.vy += ny * sg * 1.4 * k; push2(L, nx * sg * 0.9 * k, ny * sg * 0.9 * k); L.thrustCD = Math.max(L.thrustCD, 0.3 * k); for (const kk of ['l', 'r']) { const h = hand(L, kk); if (!h.g) { h.reach = 0; h.cd = Math.max(h.cd, 0.3 * k); } } g.tachi = W; g.ev.push({ t: 'tachi', w: W, v: k }); } }
+        if (tot > 200) { const ra = pa / tot, W = ra > 0.56 ? A : ra < 0.44 ? B : null; if (W) { const L = W === A ? B : A, k = clamp(Math.abs(ra - 0.5) * 4, 0.25, 1) * TUNE.tachi, sg = W === A ? 1 : -1; L.hipBump = Math.min(0.5, L.hipBump + 0.2 * k); L.vx += nx * sg * 1.4 * k; L.vy += ny * sg * 1.4 * k; push2(L, nx * sg * 0.9 * k, ny * sg * 0.9 * k); L.thrustCD = Math.max(L.thrustCD, 0.3 * k); if (k > 0.5) L.kz = { d: 'back', t: g.t, ch: 1 }; for (const kk of ['l', 'r']) { const h = hand(L, kk); if (!h.g) { h.reach = 0; h.cd = Math.max(h.cd, 0.3 * k); } } g.tachi = W; g.ev.push({ t: 'tachi', w: W, v: k }); } }
       }
       A.contactT = B.contactT = g.contactT = g.t;
       leanPush(A, B, nx, ny, F, dt); leanPush(B, A, -nx, -ny, F, dt);
@@ -236,7 +240,7 @@ const clinch = (w, o) => w.d < w.rad + o.rad + 0.16;
 function fwdOf(g, o, w) { return (o.lx * -w.nx + o.ly * -w.ny) / supOf(g, o) + 0.15 * (o.vx * -w.nx + o.vy * -w.ny) + 0.75 * Math.max(0, o.wt) + TUNE.momPull * (o.mom || 0) + (o.wind && CLS(o.wind.sp) === 'F' ? TUNE.windFwd * Math.min(1, o.wind.t / o.wind.dur + 0.3) : 0); } // a man loading a drive is already committed forward
 function tpow(g, w, o, base, pushK) {
   const hf = clamp(1 + 0.9 * (o.h - w.h), 0.5, 1.7), push = 1.1 * Math.max(0, o.wt);
-  return base * w.str * (w.tek || 1) * (0.55 + 0.45 * w.st) * hf * (1 + pushK * push) * Math.sqrt(w.mass / o.mass) * (o.stagger > 0 ? 1.2 : 1) * (o.legOut > 0 ? 1.25 : 1) * (o.stepT > 0 ? 1.15 : 1) * (1 + 0.2 * (1 - clamp(o.fd, 0, 1))) * (g.t - w.kimedT < 0.3 ? 0.6 : 1) * (o.open > 0 ? 1.2 : 1);
+  return base * w.str * (w.tek || 1) * (0.55 + 0.45 * w.st) * hf * (1 + pushK * push) * MH(w, o) * (o.stagger > 0 ? 1.2 : 1) * (o.legOut > 0 ? 1.25 : 1) * (o.stepT > 0 ? 1.15 : 1) * (1 + 0.2 * (1 - clamp(o.fd, 0, 1))) * (g.t - w.kimedT < 0.3 ? 0.6 : 1) * (o.open > 0 ? 1.2 : 1);
 }
 function stuff(g, o) { if (o.wind) { o.wind = null; o.stagger = Math.max(o.stagger, 0.25); o.open = Math.max(o.open, 0.5); g.ev.push({ t: 'stuffed', w: o }); } }
 function cutGrips(o, amt, under) { for (const k of ['l', 'r']) { const h = hand(o, k); if (h.g) h.spike += amt * GRIP.hitK; else if (h.reach > 0 && (h.reach < 0.2 || !under)) { h.reach = 0; h.cd = TUNE.cutCd; } } } // a clean hit knocks a reaching hand away, unless he came in underneath it
@@ -245,7 +249,7 @@ function thrust(g, w, o) {
   const myG = grips(w);
   if (myG === 2) { // belly bump
     w.thrustCD = 0.45; w.wt = Math.min(1, w.wt + 0.12); w.st = Math.max(0, w.st - 0.025); w.vx += w.nx * 2.0; w.vy += w.ny * 2.0; o.slip = 0.35;
-    const hf = clamp(1 + 0.8 * (o.h - w.h), 0.5, 1.6), J = 1.15 * w.str * (0.55 + 0.45 * w.st) * hf * Math.sqrt(w.mass / o.mass);
+    const hf = clamp(1 + 0.8 * (o.h - w.h), 0.5, 1.6), J = 1.15 * w.str * (0.55 + 0.45 * w.st) * hf * MH(w, o);
     push2(o, w.nx * J, w.ny * J); o.vx += w.nx * 0.8; o.vy += w.ny * 0.8; o.hipBump = Math.min(0.5, o.hipBump + 0.07);
     stuff(g, o); o.kz = { d: 'back', t: g.t }; mark(g, w, 'gaburi'); g.ev.push({ t: 'hit', w: o, v: J }); return true;
   }
@@ -254,7 +258,7 @@ function thrust(g, w, o) {
   w.thrustCD = 0.24; w.armT = 0.18; w.armBoth = false; w.armSide = -w.armSide; w.st = Math.max(0, w.st - 0.022 * (1 + 0.45 * (w.mash || 0))); w.wt = Math.min(1, w.wt + 0.08);
   if (inReach(w, o) && o.state === 'stand') {
     const timing = 1 + 0.35 * clamp((w.vx * w.nx + w.vy * w.ny) / 1.5, 0, 1), hf = clamp(1 + 0.7 * (o.h - w.h), 0.5, 1.6);
-    const J = 1.9 * w.str * (0.55 + 0.45 * w.st) * Math.sqrt(w.mass / o.mass) * timing * hf * (grips(o) > 0 ? 0.55 : (o.hl.reach > 0 || o.hr.reach > 0) ? 1.25 : 1) * (o.behind ? 1.5 : 1) * (myG === 1 ? 0.7 : 1) * (o.open > 0 ? 1.2 : 1) * (o.brace && o.h < 0.2 ? 0.75 : 1) * mashK;
+    const J = 1.9 * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * timing * hf * (grips(o) > 0 ? 0.55 : (o.hl.reach > 0 || o.hr.reach > 0) ? 1.25 : 1) * (o.behind ? 1.5 : 1) * (myG === 1 ? 0.7 : 1) * (o.open > 0 ? 1.2 : 1) * (o.brace && o.h < 0.2 ? 0.75 : 1) * mashK;
     { const kb = grips(o) > 0 ? 0.26 : 0.5; push2(o, w.nx * J, w.ny * J); o.vx += w.nx * J * kb; o.vy += w.ny * J * kb; }
     o.hipBump = Math.min(0.5, o.hipBump + 0.14); o.st = Math.max(0, o.st - (grips(o) > 0 ? 0.004 : 0.018));
     cutGrips(o, 0.3, o.h < w.h - TUNE.under); if (J > 1.2 && o.wind && CLS(o.wind.sp) === 'F') stuff(g, o); if (J > 1.7) o.kz = { d: 'back', t: g.t, ch: 1 };
@@ -266,7 +270,7 @@ function shove(g, w, o) { // two-handed thrust
   if (!can(w) || w.shoveCD > 0 || o.lifted > 0) return false;
   letGo(w); w.shoveCD = 0.75; w.thrustCD = 0.35; w.armT = 0.18; w.armBoth = true; w.st = Math.max(0, w.st - 0.04); w.wt = Math.min(1, w.wt + 0.25);
   if (inReach(w, o) && o.state === 'stand') {
-    const hf = clamp(1 + 0.7 * (o.h - w.h), 0.5, 1.6), J = 3.1 * TUNE.shoveK * w.str * (0.55 + 0.45 * w.st) * Math.sqrt(w.mass / o.mass) * hf * (grips(o) > 0 ? 0.5 : 1) * (w.chg || 1) * (w.rdm || 1) * (o.open > 0 ? 1.3 : 1); stuff(g, o);
+    const hf = clamp(1 + 0.7 * (o.h - w.h), 0.5, 1.6), J = 3.1 * TUNE.shoveK * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * hf * (grips(o) > 0 ? 0.5 : 1) * (w.chg || 1) * (w.rdm || 1) * (o.open > 0 ? 1.3 : 1); stuff(g, o);
     push2(o, w.nx * J, w.ny * J); o.vx += w.nx * J * 0.3; o.vy += w.ny * J * 0.3; o.hipBump = Math.min(0.5, o.hipBump + 0.2); cutGrips(o, 0.6, false);
     w.lx += w.nx * 0.09; w.ly += w.ny * 0.09; mark(g, w, 'shove'); g.ev.push({ t: 'hit', w: o, v: J });
   } else { w.lx += w.nx * 0.13; w.ly += w.ny * 0.13; w.lock = 0.3; g.ev.push({ t: 'whiff', w }); }
@@ -279,7 +283,7 @@ function slapDown(g, w, o) {
   if (w.lock > 0) return false;
   w.slapCD = 0.7; w.armT = 0.18; w.armBoth = true; w.pullT = g.t;
   if (inReach(w, o, 0.5) && o.state === 'stand') {
-    const f = fwdOf(g, o, w), low = o.h < 0.2, J = (TUNE.pullBase + TUNE.pullK * Math.max(0, f - TUNE.pullAt)) * w.str * Math.sqrt(w.mass / o.mass) * (low ? 1.15 : 1) * (w.chg || 1) * (w.rdm || 1) * (o.open > 0 ? 1.3 : 1) * (grips(o) > 0 ? TUNE.pullHeld : 1), had = grips(w) + grips(o) > 0; // a man with a hold on your belt is hard to pull past
+    const f = fwdOf(g, o, w), low = o.h < 0.2, J = (TUNE.pullBase + TUNE.pullK * Math.max(0, f - TUNE.pullAt)) * w.str * MH(w, o) * (low ? 1.15 : 1) * (w.chg || 1) * (w.rdm || 1) * (o.open > 0 ? 1.3 : 1) * (grips(o) > 0 ? TUNE.pullHeld : 1), had = grips(w) + grips(o) > 0; // a man with a hold on your belt is hard to pull past
     push2(o, -w.nx * J, -w.ny * J); w.vx -= w.nx * 1.4; w.vy -= w.ny * 1.4; w.hipBump += 0.2;
     mark(g, w, low ? 'sokubiotoshi' : 'slap', { grip: had }); if (f < TUNE.pullAt) { w.lock = 0.35; w.open = Math.max(w.open, TUNE.pullOpen); w.hipBump = Math.min(0.5, w.hipBump + 0.15); } letGo(w); g.ev.push({ t: 'hit', w: o, v: J });
   } else { w.lock = 0.3; g.ev.push({ t: 'whiff', w }); }
@@ -289,7 +293,7 @@ function sideDeflect(g, w, o, s) {
   if (!can(w) || w.slapCD > 0) return false;
   w.slapCD = 0.7; w.armT = 0.18; w.armBoth = true;
   if (inReach(w, o, 0.5) && o.state === 'stand') {
-    const px = -w.ny * s, py = w.nx * s, f = fwdOf(g, o, w), m = w.str * Math.sqrt(w.mass / o.mass);
+    const px = -w.ny * s, py = w.nx * s, f = fwdOf(g, o, w), m = w.str * MH(w, o);
     let ix, iy, J, name;
     if (o.big && g.t - o.big.t < 0.35 && o.big.imp && (o.big.act === 'tottari' || o.big.act === 'kotenage')) { // he went for your arm: turn it back on him
       w.lvx -= o.big.imp.x * 0.55; w.lvy -= o.big.imp.y * 0.55; J = 2.6 * m; ix = (-w.nx * 0.6 + px * 0.8) * J; iy = (-w.ny * 0.6 + py * 0.8) * J; name = 'sakatottari';
@@ -325,7 +329,7 @@ function dash(g, w, dx, dy, o) {
   w.vx += ux * 4.0; w.vy += uy * 4.0; w.wt = clamp(w.wt + 0.3 * f, -0.6, 1);
   if (o && o.state === 'stand' && grips(o) > 0 && grips(w) === 0 && f < 0.3) { for (const k of ['l', 'r']) { const h = hand(o, k); if (h.g) h.spike += GRIP.wrenchK * clamp(Math.sqrt(140 / w.mass), 0.85, 1.2); } g.ev.push({ t: 'wrench', w }); } // step off the line to tear his hand from your belt
   if (linked) { // locked up: a side step wheels him around, a back step drags him forward
-    const k = Math.sqrt(w.mass / o.mass); o.vx -= lx * 1.6 * k; o.vy -= ly * 1.6 * k; if (hyp(lx, ly) > 0.5) o.stepT = Math.max(o.stepT, 0.18);
+    const k = MH(w, o); o.vx -= lx * 1.6 * k; o.vy -= ly * 1.6 * k; if (hyp(lx, ly) > 0.5) o.stepT = Math.max(o.stepT, 0.18);
     if (f < -0.5 && grips(w) > 0) { o.wt = Math.min(1, o.wt + 0.3); o.vx -= w.nx * 1.2; o.vy -= w.ny * 1.2; }
   }
   g.ev.push({ t: 'dash', w }); return true;
@@ -344,7 +348,7 @@ function handTech(g, w, o, k, dir) {
   if (dir === 'up' && grips(w) === 2 && !(heavy && ins(w) === 2)) return lift(g, w, o);
   if (!hd.g && !clinch(w, o) && dir === 'up') { // both hands on a low head, twist
     if (!can(w) || w.slapCD > 0 || !inReach(w, o, 0.45) || o.h > 0.22 || o.state !== 'stand') return false;
-    w.slapCD = 0.7; w.armT = 0.18; w.armBoth = true; const f = fwdOf(g, o, w), J = (1.2 + 3.0 * Math.max(0, f - 0.3)) * w.str * Math.sqrt(w.mass / o.mass), ix = (-sv.x * 0.7 - w.nx * 0.5) * J, iy = (-sv.y * 0.7 - w.ny * 0.5) * J;
+    w.slapCD = 0.7; w.armT = 0.18; w.armBoth = true; const f = fwdOf(g, o, w), J = (1.2 + 3.0 * Math.max(0, f - 0.3)) * w.str * MH(w, o), ix = (-sv.x * 0.7 - w.nx * 0.5) * J, iy = (-sv.y * 0.7 - w.ny * 0.5) * J;
     push2(o, ix, iy); mark(g, w, 'tokkurinage', { imp: { x: ix, y: iy } }); g.ev.push({ t: 'hit', w: o, v: J }); return true;
   }
   if (!hd.g && !clinch(w, o)) return dir === 'side' ? sideDeflect(g, w, o, k === 'r' ? 1 : -1) : dir === 'down' ? slapDown(g, w, o) : false;
@@ -380,7 +384,7 @@ function handTech(g, w, o, k, dir) {
       name = hd.g ? 'shumokuzori' : (g.t - o.last.t < 0.35 && o.last.act === 'thrust') ? 'tasukizori' : (od.g && od.pos === 'in') ? 'sototasukizori' : 'izori';
       J = tpow(g, w, o, 2.6, 0.9) * ctr; ix = -w.nx * J; iy = -w.ny * J; w.lock = 0.4;
     }
-    else if (hd.g && grips(w) === 2 && (heavy || w.h > o.h + 0.05)) { J = tpow(g, w, o, 2.5, 0.2) * Math.sqrt(w.mass / o.mass) * ctr; name = 'sabaori'; ix = -w.nx * J; iy = -w.ny * J; }
+    else if (hd.g && grips(w) === 2 && (heavy || w.h > o.h + 0.05)) { J = tpow(g, w, o, 2.5, 0.2) * MH(w, o) * ctr; name = 'sabaori'; ix = -w.nx * J; iy = -w.ny * J; }
     else {
       if (hd.g) { J = tpow(g, w, o, 2.3, 0.8) * pb; name = hd.pos === 'out' ? 'uwatedashinage' : 'shitatedashinage'; }
       else if (!(od.g && od.pos === 'in')) { J = tpow(g, w, o, 2.1, 0.9) + 1.5 * Math.max(0, fwdOf(g, o, w) - 0.2); name = 'katasukashi'; }
@@ -400,20 +404,20 @@ function nodowa(g, w, o) { // throat push: stands him up and rocks him onto his 
   if (!can(w) || w.thrustCD > 0 || o.lifted > 0) return false;
   w.thrustCD = 0.5; w.armT = 0.18; w.armBoth = false; w.armHigh = 0.45; w.wt = Math.min(1, w.wt + 0.15); w.st = Math.max(0, w.st - 0.03);
   if (inReach(w, o) && o.state === 'stand') {
-    const J = 1.4 * w.str * (0.55 + 0.45 * w.st) * Math.sqrt(w.mass / o.mass) * (grips(o) > 0 ? 0.6 : 1);
+    const J = 1.4 * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * (grips(o) > 0 ? 0.6 : 1);
     push2(o, w.nx * J, w.ny * J); o.hipBump = Math.min(0.55, o.hipBump + 0.3); o.wt = Math.max(-0.6, o.wt - 0.35); cutGrips(o, 0.2); stuff(g, o); o.kz = { d: 'back', t: g.t }; mark(g, w, 'nodowa'); g.ev.push({ t: 'hit', w: o, v: J });
   } else { w.lock = 0.25; g.ev.push({ t: 'whiff', w }); }
   return true;
 }
 function tug(g, w, o, k) { // a short jerk on the belt: brings his weight forward
   const hd = hand(w, k); if (!can(w) || !hd.g || w.tugCD > 0 || o.state !== 'stand') return false;
-  const sv = sideVec(w, k), J = 0.9 * w.str * Math.sqrt(w.mass / o.mass); w.tugCD = 0.5; w.pullT = g.t; w.st = Math.max(0, w.st - 0.015);
+  const sv = sideVec(w, k), J = 0.9 * w.str * MH(w, o); w.tugCD = 0.5; w.pullT = g.t; w.st = Math.max(0, w.st - 0.015);
   push2(o, -w.nx * J, -w.ny * J); o.vx += -w.nx * 1.0 + sv.x * 0.4; o.vy += -w.ny * 1.0 + sv.y * 0.4; o.wt = Math.min(1, o.wt + 0.3); o.kz = { d: 'fwd', t: g.t }; mark(g, w, 'tug'); return true;
 }
 function surge(g, w, o, k) { // a driving step on the belt that turns him toward that hand
   const hd = hand(w, k); if (!can(w) || !hd.g || w.thrustCD > 0 || o.state !== 'stand') return false;
   if (grips(w) === 2) return thrust(g, w, o);
-  const sv = sideVec(w, k), hf = clamp(1 + 0.8 * (o.h - w.h), 0.5, 1.6), J = 1.0 * w.str * (0.55 + 0.45 * w.st) * hf * Math.sqrt(w.mass / o.mass);
+  const sv = sideVec(w, k), hf = clamp(1 + 0.8 * (o.h - w.h), 0.5, 1.6), J = 1.0 * w.str * (0.55 + 0.45 * w.st) * hf * MH(w, o);
   w.thrustCD = 0.45; w.wt = Math.min(1, w.wt + 0.12); w.st = Math.max(0, w.st - 0.025); w.vx += w.nx * 2.0 + sv.x * 0.5; w.vy += w.ny * 2.0 + sv.y * 0.5;
   push2(o, w.nx * J, w.ny * J); o.vx += w.nx * 0.8 - sv.x * 0.5; o.vy += w.ny * 0.8 - sv.y * 0.5; o.slip = 0.35; stuff(g, o); o.kz = { d: 'side', t: g.t }; mark(g, w, 'gaburi'); g.ev.push({ t: 'hit', w: o, v: J }); return true;
 }
@@ -487,7 +491,7 @@ function exec(g, w, o, sp) {
 }
 function trip(g, w, o, dir) {
   if (!can(w) || w.tripCD > 0 || o.lifted > 0 || o.state !== 'stand') return false;
-  w.tripCD = 1.7; w.kickT = 0.3; w.kickK = w.pref; w.tripT = g.t; const myG = grips(w), m = Math.sqrt(w.mass / o.mass);
+  w.tripCD = 1.7; w.kickT = 0.3; w.kickK = w.pref; w.tripT = g.t; const myG = grips(w), m = MH(w, o);
   const back = (o.lx * w.nx + o.ly * w.ny) / supOf(g, o) + (o.brace ? 0.25 : 0) + 0.5 * o.hipBump + 0.6 * Math.max(0, -o.wt);
   const fwdS = dir === 'fwd' ? 1 : dir === 'back' ? -1 : 0, cross = dir === 'up' ? -1 : dir === 'down' ? 1 : 0, ro = hyp(o.x, o.y), ps = w.pref === 'r' ? 1 : -1; // the swipe picks the family of trip
   let name = null, J = 0, vx = 0, vy = 0, leg = 0.4, one = 0.55;
