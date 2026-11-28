@@ -2294,6 +2294,7 @@ function boot() {
   function announce() {
     const d = dec.d; dec.shown = true;
     if (d.rematch) { say('Torinaoshi', 'Too close to call. Rematch!', 1.8); return; }
+    if (!gx()) for (const w of [P, E]) { release(w, 'l'); release(w, 'r'); }
     const win = d.W === (gx() ? E : P); if (mode === 'online') { const nm = (gx() ? P : E).name, h = save.h2h = save.h2h || {}, r = h[nm] = h[nm] || [0, 0]; r[win ? 0 : 1]++; store(); say('You ' + r[0] + '–' + r[1] + ' ' + nm, 'Head to head record', 2.2); } d.W.happy = 1; d.W.happyT = time; say(cap(d.kim) + '!', KIM[d.kim][1] + ' · ' + d.W.name + ' wins', 2.4, KIM[d.kim][0]);
     gyoji_('Shobu-ari!'); gySay.until = time + 1.6; voice([420, 500, 520, 470, 380], 0.9, 0.22);
     if (win) jingle.win(); else jingle.lose();
@@ -3142,7 +3143,7 @@ function boot() {
         } else if (phase === 'decision' && dec) {
           dec.t += rdt; if (!dec.shown && dec.t > 1.8) { announce(); dec.t = 0; }
           if (dec.shown && dec.d.W && !dec.d.rematch) { const Wn = dec.d.W, Ls = Wn === P ? E : P, ht = time - (Wn.happyT || time), ke = kenEnd(), mark = w => -w.side * START_X;
-            if (!gx()) { for (const w of [Wn, Ls]) { w.vx = w.vy = 0; w.lx *= 0.8; w.ly *= 0.8; w.wind = null; w.hl.g = w.hr.g = false; w.hl.want = w.hr.want = false; w.pushing = false; w.sx = w.sy = 0; }
+            if (!gx()) { for (const w of [Wn, Ls]) { w.vx = w.vy = 0; w.lx *= 0.8; w.ly *= 0.8; w.wind = null; release(w, 'l'); release(w, 'r'); w.armT = 0; w.pushing = false; w.ott = { l: false, r: false }; w.draw = { l: false, r: false }; w.hl.g = w.hr.g = false; w.hl.want = w.hr.want = false; w.pushing = false; w.sx = w.sy = 0; }
               if (ht > 0.55 && Ls.state === 'fall') { Ls.state = 'stand'; Ls.fallT = 0; Ls.lx = Ls.ly = 0; Ls.stagger = 0; Ls.lifted = 0; }
               const turn = (w, a) => { w.face += clamp(Math.atan2(Math.sin(a - w.face), Math.cos(a - w.face)), -rdt * 5, rdt * 5); };
               if (ht < K0) { for (const w of [Wn, Ls]) { if (w.state !== 'stand') continue; const tx = mark(w), dx = tx - w.x, dy = -w.y, dd = hyp(dx, dy); if (dd > 0.04) { const stp2 = Math.min(dd, rdt * 2.6); w.x += dx / dd * stp2; w.y += dy / dd * stp2; turn(w, dd > 0.3 ? Math.atan2(dy, dx) : (w.side > 0 ? 0 : Math.PI)); } else turn(w, w.side > 0 ? 0 : Math.PI); w.bowK = clamp((ht - 1.75) / 0.25, 0, 1) * clamp((K0 - 0.1 - ht) / 0.25, 0, 1); if (dd > 0.25) w.bowK = 0; } if (ht > 1.75 && !dec.bowS) { dec.bowS = 1; sfx.clack(); } }
