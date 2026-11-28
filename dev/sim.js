@@ -3,7 +3,7 @@
 const R = 2.275, TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, lerp = (a, b, t) => a + (b - a) * t;
 let rnd = Math.random;
-const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, bufT: 0.28, sigFast: 0.85, sigPow: 1.12, kiaiPow: 1.2, spHit: 0.2, spRead: 0.24, sitBack: 4.5, sitDown: 2.6, pullDenySt: 0.32, massCd: 1, rideDot: 0.55, rideK: 0.4, fightK: 1.3, aiRide: 0.08, edgeThrust: 0.7, edgeShove: 1.18, tripWin: 0.42, tripSet: 1.35, chargeV: 4.3, tKnock: 2.0, tThrust: 1.22, tSlap: 0.82, tGrab: 0.86, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
+const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, tallH: 0.2, shoveStag: 0.24, pushThr: 1.1, aiBeat: 0, bufT: 0.28, sigFast: 0.85, sigPow: 1.12, kiaiPow: 1.2, spHit: 0.2, spRead: 0.24, sitBack: 4.5, sitDown: 2.6, pullDenySt: 0.32, massCd: 1, rideDot: 0.55, rideK: 0.4, fightK: 1.3, aiRide: 0.08, edgeThrust: 0.7, edgeShove: 1.18, tripWin: 0.42, tripSet: 1.35, chargeV: 4.3, tKnock: 2.0, tThrust: 1.22, tSlap: 0.82, tGrab: 0.86, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
 // Sweep-tuned (node sweep.js):
 //  kzFast 0.35 -> 0.7 and kzPow 1.25 -> 1.12: rows "tug_throw vs *" were all MOVE at every timing (UNBEATABLE). A set-up finish must still be answerable by a counter throw at f6.
 //  rdDeny 0.45 -> 0.3 and denyOpen 0.6 -> 0.8: rows "belt_twist vs *" never lost (UNBEATABLE) and brace beat only pull_down. A read throw now costs the thrower enough that "belt_twist vs brace" at f6 goes to the counter.
@@ -269,7 +269,7 @@ function thrust(g, w, o) {
   w.thrustCD = 0.24 * clamp(Math.pow(w.mass / 140, TUNE.massCd), 0.85, 1.5); w.armT = 0.18; w.armBoth = false; w.armSide = -w.armSide; w.st = Math.max(0, w.st - 0.022 * (1 + 0.45 * (w.mash || 0))); w.wt = Math.min(1, w.wt + 0.08);
   if (inReach(w, o) && o.state === 'stand') {
     const timing = 1 + 0.35 * clamp((w.vx * w.nx + w.vy * w.ny) / 1.5, 0, 1), hf = clamp(1 + 0.7 * (o.h - w.h), 0.5, 1.6);
-    const J = 1.9 * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * timing * hf * (grips(o) > 0 ? 0.55 : (o.hl.reach > 0 || o.hr.reach > 0) ? 1.25 : 1) * (o.behind ? 1.5 : 1) * (myG === 1 ? 0.7 : 1) * (o.open > 0 ? 1.2 : 1) * (o.brace && o.h < 0.2 ? 0.75 : 1) * mashK * (o.edgeBrace ? TUNE.edgeThrust : 1);
+    const J = 1.9 * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * timing * hf * (grips(o) > 0 ? 0.55 : (o.hl.reach > 0 || o.hr.reach > 0) ? 1.25 : 1) * (o.behind ? 1.5 : 1) * (myG === 1 ? 0.7 : 1) * (o.open > 0 ? 1.2 : 1) * (o.brace && o.h < 0.2 ? 0.75 : 1) * mashK * (o.edgeBrace ? TUNE.edgeThrust : 1) * (w.arche === 'pusher' ? TUNE.pushThr : 1); // a thrusting specialist's hands are heavier
     { const kb = grips(o) > 0 ? 0.26 : 0.5; push2(o, w.nx * J, w.ny * J); o.vx += w.nx * J * kb; o.vy += w.ny * J * kb; }
     o.hipBump = Math.min(0.5, o.hipBump + 0.14); o.st = Math.max(0, o.st - (grips(o) > 0 ? 0.004 : 0.018));
     cutGrips(o, 0.3, o.h < w.h - TUNE.under); if (J > 1.2 && o.wind && CLS(o.wind.sp) === 'F') stuff(g, o); if (J > 1.7) o.kz = { d: 'back', t: g.t, ch: 1, src: 'thrust' };
@@ -282,7 +282,7 @@ function shove(g, w, o) { // two-handed thrust
   w.shoveCD = 0.75; w.thrustCD = 0.35; w.armT = 0.18; w.armBoth = true; w.st = Math.max(0, w.st - 0.04); w.wt = Math.min(1, w.wt + 0.25);
   if (inReach(w, o) && o.state === 'stand') {
     const hf = clamp(1 + 0.7 * (o.h - w.h), 0.5, 1.6), J = 3.1 * TUNE.shoveK * (o.edgeBrace ? TUNE.edgeShove : 1) * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * hf * (grips(o) > 0 ? 0.5 : 1) * (w.chg || 1) * (w.rdm || 1) * (o.open > 0 ? 1.3 : 1); stuff(g, o);
-    push2(o, w.nx * J, w.ny * J); o.vx += w.nx * J * 0.3; o.vy += w.ny * J * 0.3; o.hipBump = Math.min(0.5, o.hipBump + 0.2); cutGrips(o, 0.6, false);
+    push2(o, w.nx * J, w.ny * J); o.vx += w.nx * J * 0.3; o.vy += w.ny * J * 0.3; o.hipBump = Math.min(0.5, o.hipBump + 0.2); cutGrips(o, 0.6, false); if (o.h > TUNE.tallH && !o.brace) o.stagger = Math.max(o.stagger, TUNE.shoveStag); /* a man standing tall in front of a clean shove is knocked off his feet for a moment */
     w.lx += w.nx * 0.09; w.ly += w.ny * 0.09; mark(g, w, 'shove'); g.ev.push({ t: 'hit', w: o, v: J });
   } else { w.lx += w.nx * 0.13; w.ly += w.ny * 0.13; w.lock = 0.3; g.ev.push({ t: 'whiff', w }); }
   return true;
@@ -653,13 +653,13 @@ function ai(g, w, o) {
   switch (w.arche) {
     case 'pusher':
       ph.want = oh.want = false;
-      if (hisG > 0 && reach) { A.next = Math.min(A.next, g.t + 0.26); if (q2 < 0.04 + 0.08 * s && cl) cmd(g, w, o, { t: 'hand', k: armK(), dir: 'side' }); else if (q < 0.12 && o.hipBump > 0.2) cmd(g, w, o, { t: 'shove' }); else thrust(g, w, o); }
+      if (hisG > 0 && reach) { A.next = Math.min(A.next, g.t + 0.26); if (q2 < 0.04 + 0.08 * s && cl) cmd(g, w, o, { t: 'hand', k: armK(), dir: 'side' }); else if (q < 0.12 && o.hipBump > 0.2) cmd(g, w, o, { t: 'shove' }); else { thrust(g, w, o); A.next = Math.max(A.next, g.t + TUNE.aiBeat); } }
       else if (reach) {
         if (f > TUNE.aiPull && q < 0.2 + 0.4 * s) cmd(g, w, o, { t: 'slap' });
         else if (oJab && q < 0.12 * s) cmd(g, w, o, { t: 'swat', s: A.side });
         else if (cl && q < 0.5) w.pushing = true;
         else if (q2 < 0.05 + 0.1 * s) cmd(g, w, o, { t: 'shove' });
-        else if (q < 0.92) thrust(g, w, o);
+        else if (q < 0.92) { thrust(g, w, o); A.next = Math.max(A.next, g.t + TUNE.aiBeat); } // a pusher thrusts on the beat, not in a flurry
       }
       break;
     case 'belt':

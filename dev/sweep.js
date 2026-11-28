@@ -8,8 +8,8 @@ const H = 2; // sim steps per 60 Hz frame
 const toward = (w, k) => { w.sx = w.nx * k; w.sy = w.ny * k; };
 // each move: { grip: hands the attacker holds going in, f(g, a, b, frame) called every frame }
 const MOVES = {
-  shove:        { grip: 0, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'shove' }); toward(a, 0.8); a.pushing = f > 30; } },
-  nodowa_shove: { grip: 0, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'nodowa' }); if (f === 16) S.cmd(g, a, b, { t: 'shove' }); toward(a, 0.8); a.pushing = f > 46; } },
+  shove:        { grip: 0, tall: 1, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'shove' }); toward(a, 0.8); a.pushing = f > 30; } },
+  nodowa_shove: { grip: 0, tall: 1, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'nodowa' }); if (f === 16) S.cmd(g, a, b, { t: 'shove' }); toward(a, 0.8); a.pushing = f > 46; } },
   thrusts:      { grip: 0, f(g, a, b, f) { if (f % 30 === 0 && f < 150) S.cmd(g, a, b, { t: 'thrust' }); toward(a, 0.7); } },
   steady_push:  { grip: 0, raw: 1, f(g, a, b, f) { toward(a, 1); a.pushing = true; } },
   pull_down:    { grip: 0, pre: 1, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'slap' }); toward(a, f < 40 ? -0.4 : 0.6); a.pushing = f > 60; } },
@@ -48,7 +48,7 @@ function runExchange(m, c, react, maxFrames = 210) {
   a.loseT = b.loseT = null; let tA = 0, tB = 0; const sa = a.steps, sb = b.steps, ra = Math.hypot(a.x, a.y), rb = Math.hypot(b.x, b.y);
   const trouble = w => (w.stagger > 0 ? 1 : 0) + (w.open > 0 ? 1 : 0) + Math.min(1, Math.hypot(w.lx, w.ly) / 0.3);
   for (let f = 0; f < maxFrames; f++) {
-    M.f(g, a, b, f); if (f < react || c === 'no_answer') { neutral(g, b, a); if (M.pre) { toward(b, 1); b.pushing = true; } } else COUNTERS[c](g, b, a, f - react);
+    M.f(g, a, b, f); if (f < react || c === 'no_answer') { neutral(g, b, a); if (M.pre) { toward(b, 1); b.pushing = true; } if (M.tall) { toward(b, 1); b.pushing = false; } } /* 'no answer' to a shove means standing tall in front of it; a low, light push is itself the answer (low hips) */ else COUNTERS[c](g, b, a, f - react);
     for (let h = 0; h < H; h++) { S.step(g, 1 / 120); g.ev.length = 0; tA += trouble(a) / 120; tB += trouble(b) / 120; }
     if (a.loseT != null || b.loseT != null) { const aw = b.loseT != null && (a.loseT == null || b.loseT <= a.loseT); return { winner: aw ? 'a' : 'b', how: (aw ? b : a).loseHow, frame: f }; }
   }
