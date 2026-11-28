@@ -28,6 +28,7 @@ const MOVES = {
 const COUNTERS = {
   no_answer:     (g, b, a, f) => neutral(g, b, a),
   recover:       (g, b, a, f) => { const k = b.kz && b.kz.d; if (k === 'fwd') toward(b, -0.5); else if (k === 'back') { b.sx = -b.ny; b.sy = b.nx; } else if (k === 'side') toward(b, f % 6 < 2 ? 0 : 1); else toward(b, 0.5); b.pushing = false; },
+  ride:          (g, b, a, f) => { const td = a.wind ? S.throwDir(a, a.wind.sp) : null; if (td) { b.sx = td.x; b.sy = td.y; } else toward(b, 0.5); b.pushing = false; },
   brace:         (g, b, a, f) => { toward(b, 0); b.pushing = false; },
   drive:         (g, b, a, f) => { toward(b, 1); b.pushing = true; },
   back_away:     (g, b, a, f) => { toward(b, -0.8); b.pushing = false; },
