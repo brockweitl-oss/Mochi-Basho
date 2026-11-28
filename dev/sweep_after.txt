@@ -112,20 +112,20 @@ bump_trip     jab            MOVE  MOVE  cntr  cntr  MOVE
 bump_trip     counter_throw  MOVE  MOVE  MOVE  MOVE  MOVE  
 bump_lift     no_answer      move  move  move  move  move  
 bump_lift     recover         --    --    --   move  move  
-bump_lift     brace          move  move  move  move  move  
+bump_lift     brace           --    --    --    --   move  
 bump_lift     drive          move  move  move  move  move  
-bump_lift     back_away      move  move  move  move  move  
-bump_lift     pull_down      move  CNTR   --    --   move  
-bump_lift     swat            --    --    --    --   move  
+bump_lift     back_away       --    --    --    --   move  
+bump_lift     pull_down       --   CNTR   --   cntr  move  
+bump_lift     swat            --    --   CNTR  cntr  move  
 bump_lift     shove          move  move  move  move  move  
-bump_lift     jab            move  move  move  move  move  
+bump_lift     jab             --    --    --    --   move  
 bump_lift     counter_throw  CNTR  CNTR  CNTR  CNTR  move  
 raw_trip      no_answer      cntr  cntr  cntr  cntr  cntr  
 raw_trip      recover        cntr  cntr  cntr  cntr  cntr  
 raw_trip      brace          cntr  cntr  cntr  cntr  cntr  
 raw_trip      drive          cntr  cntr  cntr  cntr  cntr  
 raw_trip      back_away      cntr  cntr  cntr  cntr  cntr  
-raw_trip      pull_down      cntr  cntr  cntr   --    --   
+raw_trip      pull_down      MOVE  MOVE  MOVE   --    --   
 raw_trip      swat           cntr  cntr  cntr  cntr  cntr  
 raw_trip      shove          cntr  cntr  cntr  cntr  cntr  
 raw_trip      jab            cntr  cntr  cntr  cntr  cntr  
@@ -143,4 +143,4 @@ belt_drive    counter_throw  CNTR  CNTR  CNTR  CNTR  CNTR
 
 NEEDS NO ANSWER: "shove" does not beat a man who does nothing
 NEEDS NO ANSWER: "nodowa_shove" does not beat a man who does nothing
-(timing made no difference in 86 of 140 pairings)
+(timing made no difference in 83 of 140 pairings)
