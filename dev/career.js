@@ -1,0 +1,748 @@
+/* ================= CAREER / STORY MODE ================= */
+const BASHO = [['Hatsu', 'January', 'Tokyo'], ['Haru', 'March', 'Osaka'], ['Natsu', 'May', 'Tokyo'], ['Nagoya', 'July', 'Nagoya'], ['Aki', 'September', 'Tokyo'], ['Kyushu', 'November', 'Fukuoka']];
+const DIV = [
+  { name: 'Maezumo', b: 3 },
+  { name: 'Jonokuchi', n: 25, b: 7, step: 5, lo: 0.04, hi: 0.12 },
+  { name: 'Jonidan', n: 100, b: 7, step: 13, lo: 0.12, hi: 0.26 },
+  { name: 'Sandanme', n: 80, b: 7, step: 9, lo: 0.26, hi: 0.40 },
+  { name: 'Makushita', n: 60, b: 7, step: 6, lo: 0.40, hi: 0.56 },
+  { name: 'Juryo', n: 14, b: 15, step: 1, lo: 0.56, hi: 0.68 },
+  { name: 'Makuuchi', n: 17, b: 15, step: 1, lo: 0.68, hi: 0.84 }
+];
+const TITLES = { '0': ['Komusubi', 0.87], '-1': ['Sekiwake', 0.9], '-2': ['Ozeki', 0.94], '-3': ['Yokozuna', 1] };
+const STABLES = [
+  { name: 'Kazan', mean: 'Volcano', style: 'pusher', color: '#d9482e', boss: 'Stablemaster Kazan', senior: 'Hinotama', blurb: 'Thrusters. The loudest practice ring in town.', perk: 'Power training +30%. Start with more power.', m: { pow: 1.3 }, start: { pow: 8 } },
+  { name: 'Mizuumi', mean: 'Lake', style: 'belt', color: '#2f6fb0', boss: 'Stablemaster Mizuumi', senior: 'Sazanami', blurb: 'Belt wrestlers. Patient hands, heavy hips.', perk: 'Technique training +30%. Start with more technique.', m: { tec: 1.3 }, start: { tec: 8 } },
+  { name: 'Tsubame', mean: 'Swallow', style: 'tech', color: '#3d8f6b', boss: 'Stablemaster Tsubame', senior: 'Hayate', blurb: 'Small and quick. Footwork before breakfast.', perk: 'Balance training +30%. Start with more balance.', m: { bal: 1.3 }, start: { bal: 8 } },
+  { name: 'Oyama', mean: 'Great mountain', style: 'giant', color: '#6b3fa0', boss: 'Stablemaster Oyama', senior: 'Donburi', blurb: 'Big eaters, bigger men. The pot is never empty.', perk: 'Gain weight 50% faster. Stamina training +30%. Start heavier.', m: { sta: 1.3, kg: 1.5 }, start: { sta: 5, kg: 9 } }
+];
+const MORN = [
+  { k: 'teppo', n: 'Teppo pole', d: 'Strike the wooden pole until your palms sting. Power.', st: 'pow', f: 14 },
+  { k: 'belt', n: 'Belt drills', d: 'Grips, throws and counters with a partner. Technique.', st: 'tec', f: 13 },
+  { k: 'feet', n: 'Stomps and footwork', d: 'Leg stomps and low sliding steps. Balance.', st: 'bal', f: 12 },
+  { k: 'push', n: 'Pushing rounds', d: 'Drive a heavier man across the ring, again and again. Stamina.', st: 'sta', f: 15 },
+  { k: 'spar', n: 'Sparring: play it', d: 'A real practice bout with a stablemate. Everything improves, more if you win.', f: 16 },
+  { k: 'degeiko', n: 'Train at your rival\'s stable', d: 'A real bout with your rival, away from the crowd. You both learn. Respect grows either way.', f: 18 },
+  { k: 'lesson', n: 'Technique lesson', d: 'Learn a new technique in a drill with a partner. Unlocks moves.', f: 10 },
+  { k: 'light', n: 'Light stretching', d: 'Take it easy. Fatigue down.', f: -10 }
+];
+const LESSONS = [
+  [3, 'Hips first', 'A light tilt on the stick keeps your hips low. Low hips beat high hips, every time.', { bal: 3 }],
+  [6, 'The inside hand', 'Fight for your favoured hand inside. Tap an outside grip to switch it in.', { tec: 3 }],
+  [10, 'The pull', 'When he leans all his weight on you, a long red arrow shows at his feet. Pull then, not before.', { tec: 3 }],
+  [14, 'At the straw', 'Both hands on the belt and drive. Tap to surge him over the edge.', { pow: 3 }],
+  [18, 'Reading the wind-up', 'A quick thrust stuffs a heavy move while it winds up. Watch for the red ring.', { bal: 2, sta: 2 }]
+];
+const SK = [
+  ['shove', 'Shove', 'PUSH, swipe toward him', 'A two-handed shove. Big, and it leaves you leaning.', 2],
+  ['pull', 'Pull-down', 'PUSH, swipe away from him', 'Slap him down when he leans in.', 2],
+  ['nodowa', 'Throat push', 'PUSH, swipe up', 'Stand him up by the chin.', 2],
+  ['swat', 'Swat and arm catch', 'PUSH, swipe down', 'Knock his thrust aside, or catch the arm.', 2],
+  ['shoot', 'Shoot inside', 'Free HAND, swipe toward him', 'Dive for the inside grip.', 2],
+  ['throw', 'Belt throw', 'Gripping HAND, swipe down', 'The overarm and underarm throws.', 3],
+  ['bpull', 'Belt pull', 'Gripping HAND, swipe away from him', 'Pulling throws and the force-down.', 3],
+  ['lift', 'Lift', 'Gripping HAND, swipe up', 'Hoist him and carry him out, or twist him down.', 3, 'pow', 30],
+  ['trip', 'Trips', 'TRIP button: tap, or swipe to choose', 'Hooks and sweeps. They only bite on a man already off balance.', 3],
+  ['arm', 'Arm and head throws', 'Free HAND, swipe away, up or down', 'Throws without the belt.', 3, 'tec', 30],
+  ['legthrow', 'Leg throws', 'Gripping HAND, swipe toward him', 'Throw with your leg hooked in.', 3, 'tec', 35],
+  ['henka', 'Sidestep at the charge', 'Drag the left thumb up or down before you release', 'Jump aside as he charges.', 2, 'bal', 30],
+  ['heavy', 'Heavy techniques', 'Hold a button first, then swipe', 'Charged versions: hip throw, inner thigh throw, big trips.', 4, 'tec', 45]
+];
+// Stable school: a new recruit's first days. Each lesson teaches one piece of the fight and unlocks a move when it is passed.
+const SCHOOL = [
+  { n: 'Drive him out', t: 'The first way to win. Charge, get your hands on him and walk him over the straw.', h: 'Hold both thumbs, release on GO. Tap PUSH to thrust, hold PUSH and the stick toward him to drive him out.', goal: 'win', un: 'shove' },
+  { n: 'Pull him down', t: 'A man who leans on you can be slapped to the clay. This is the answer to every hard drive.', h: 'He leans into you. Swipe PUSH away from him to slap him down.', drill: 'pull', dummy: 'drive', un: 'pull' },
+  { n: 'The one-two', t: 'Mashing does nothing. Two thrusts in a steady rhythm rock him back and open him up.', h: 'Tap PUSH, a short beat, tap PUSH again. Not fast: steady.', goal: 'onetwo', un: 'nodowa' },
+  { n: 'Read his shove', t: 'Every heavy move loads before it lands. A red mark over his head is a drive. Use his weight.', h: 'Watch for the red ▶ over his head. As he loads the shove, swipe PUSH away from him.', goal: 'caught', dummy: 'shove', un: 'swat' },
+  { n: 'Take the belt and throw', t: 'The belt is control. With a grip you can throw.', h: 'Tap a HAND and push the stick toward him to take the belt. Then swipe that HAND down.', drill: 'throw', un: 'throw' },
+  { n: 'Read his throw', t: 'A blue mark is a throw or a pull. Sink and refuse it, and he is left open.', h: 'When the blue ↺ shows over his head, let go of the stick and sink before it lands.', goal: 'denied', dummy: 'throw', un: 'bpull' },
+  { n: 'Set up, then finish', t: 'A naked throw is slow and weak. Move him first, then finish, and it comes out fast and strong.', h: 'Hold his belt. Tap that HAND to tug him forward, then swipe it down at once.', goal: 'combo', un: 'shoot' },
+  { n: 'Graduation bout', t: 'A real bout against a junior stablemate. Everything you have learned, with nobody standing still for you.', h: 'Win the bout. Read the marks over his head and set up your finish.', goal: 'win', real: 1 }
+];
+const TEMPER = { steady: ['Steady', 'Plays it straight. Reads a little, feints a little.'], reader: ['Reader', 'He watches your wind-ups and answers them. Feint first, or set him up so the finish is too fast to read.'], bull: ['Bull', 'He commits to everything and never fakes. Read the colour over his head and punish it.'], trickster: ['Trickster', 'He shows a move and takes it back. Do not answer the first thing you see.'] };
+const SIGN = { throw: 'the belt throw', pullthrow: 'the pulling throw', pull: 'the pull-down', shove: 'the shove', twist: 'the twist', lift: 'the lift', trip: 'the trip' };
+const STUDY = { thrust: 'pushing and thrusting', pull: 'pull-downs', throw: 'throws', trip: 'trips', grab: 'belt grips' };
+const SKST = { pusher: 'shove', belt: 'throw', tech: 'trip', giant: 'lift' }, STN = { pow: 'Power', tec: 'Technique', bal: 'Balance', sta: 'Stamina' };
+const HOME = [['apt', 'Your own apartment', 60, 'A quiet place away from the dormitory. 4 less fatigue every week.'], ['kitchen', 'A proper kitchen', 40, 'Eating adds 40% more weight.'], ['treat', 'Treatment room', 50, 'Resting heals injuries a week faster.'], ['share', 'Elder share', 300, 'Lets you stay in sumo as an elder when you retire, and open your own stable.']];
+const FAC = [['ring', 'Second practice ring', 120, 'All training +15% for your wrestlers.'], ['dorm', 'Bigger dormitory', 100, 'Room for four wrestlers instead of two.'], ['pot', 'Stable kitchen', 80, 'Your wrestlers gain weight 30% faster.'], ['clinic', 'Treatment room', 100, 'Clinic visits are free.']];
+const BUILDS = [['Big for his age', { kg: 14, pow: 4 }], ['Quick feet', { bal: 7, kg: -4 }], ['Never gets tired', { sta: 7 }], ['Clever hands', { tec: 7 }], ['Farm strong', { pow: 7 }]];
+const BOONS = { pow: ['Iron palms', 'Power +4'], tec: ['Clever hands', 'Technique +4'], bal: ['Rooted like a tree', 'Balance +4'], sta: ['Second wind', 'Stamina +4'], all: ['Whole body', 'Every stat +1.5'], heal: ['Deep sleep', 'Fatigue −30, injuries heal 2 weeks'], study: ['Flash of insight', '+2 progress on a technique you have not learned'] };
+const KCAT = { oshidashi: 'push', oshitaoshi: 'push', tsukidashi: 'push', tsukitaoshi: 'push', yorikiri: 'belt', yoritaoshi: 'belt', tsuridashi: 'belt', kimedashi: 'belt', abisetaoshi: 'belt', waridashi: 'belt', hatakikomi: 'pull', hikiotoshi: 'pull', tsukiotoshi: 'pull', katasukashi: 'pull', hikkake: 'pull', tottari: 'pull', utchari: 'throw' };
+const EPI = { push: 'the Bulldozer', belt: 'the Vise', throw: 'the Whirlwind', pull: 'the Matador', trip: 'the Scythe' };
+const ITEMS = [['charm', 'Shrine charm', 12, 'Calmer at the charge: steadier on your feet in the first moments of every bout.'], ['tape', 'Wrist tape', 18, 'Power +3% in every bout.'], ['belt', 'A well-worn practice belt', 22, 'Technique +3% in every bout.'], ['sandals', 'Good sandals', 10, '1 less fatigue every week.'], ['tonic', 'Stamina tonic', 6, 'One use. Walk into your next tournament with no fatigue.']];
+const GOALCAT = { push: 'a push-out or thrust-down', belt: 'a belt force-out', throw: 'a throw', pull: 'a pull-down or slap-down', trip: 'a trip' };
+// small scene illustrations for the story panels
+function sceneArt(k, c1, c2) {
+  const W = (b) => `<svg class="art" viewBox="0 0 320 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${b}</svg>`, sumo = (x, y, col, f, sc) => `<g transform="translate(${x},${y}) scale(${(f || 1) * (sc || 1)},${sc || 1})"><ellipse cx="0" cy="8" rx="15" ry="14" fill="#f3c9a0" stroke="#1d1a1f" stroke-width="2"/><rect x="-15" y="12" width="30" height="7" fill="${col}" stroke="#1d1a1f" stroke-width="1.5"/><circle cx="3" cy="-12" r="9" fill="#f3c9a0" stroke="#1d1a1f" stroke-width="2"/><path d="M-6 -16 q8 -9 16 -1 l-3 -6 q-7 -3 -13 7z" fill="#1d1a1f"/><circle cx="7" cy="-11" r="1.3" fill="#1d1a1f"/></g>`;
+  const ring = `<ellipse cx="160" cy="74" rx="120" ry="16" fill="#e9cf9a" stroke="#b9912f" stroke-width="3"/>`;
+  if (k === 'shrine') return W(`<rect width="320" height="84" fill="#bfe0f2"/><rect y="58" width="320" height="26" fill="#9bbf7a"/><path d="M96 60V22M224 60V22M84 22h152M90 32h140" stroke="#c0392b" stroke-width="7" fill="none" stroke-linecap="round"/>${ring}${sumo(132, 56, c1, 1, 0.8)}${sumo(190, 56, c2, -1, 0.8)}`);
+  if (k === 'gate') return W(`<rect width="320" height="84" fill="#f6e3b8"/><rect x="60" y="20" width="200" height="64" fill="#7a5a3a"/><rect x="48" y="12" width="224" height="12" fill="#3b2b20"/><rect x="130" y="38" width="60" height="46" fill="#2a1d15"/><rect x="204" y="34" width="16" height="40" fill="#fbf6ea" stroke="#1d1a1f" stroke-width="2"/><path d="M208 40v28M214 40v28" stroke="#1d1a1f" stroke-width="2"/>${sumo(104, 62, c1, 1, 0.75)}`);
+  if (k === 'night') return W(`<rect width="320" height="84" fill="#1b2140"/><circle cx="252" cy="22" r="13" fill="#fbf3c2"/><circle cx="60" cy="18" r="1.5" fill="#fff"/><circle cx="120" cy="30" r="1.2" fill="#fff"/><circle cx="190" cy="12" r="1.4" fill="#fff"/><rect y="66" width="320" height="18" fill="#2b2f4d"/><rect x="176" y="22" width="12" height="48" rx="4" fill="#8a6a45" stroke="#0e1020" stroke-width="2"/>${sumo(146, 54, c1, 1, 0.85)}<path d="M166 40l8 -3M166 48l9 1" stroke="#fbf3c2" stroke-width="2"/>`);
+  if (k === 'clinic') return W(`<rect width="320" height="84" fill="#e6f0ee"/><rect x="200" y="12" width="70" height="36" fill="#bfe0f2" stroke="#8aa" stroke-width="3"/><rect x="60" y="52" width="150" height="14" rx="5" fill="#fff" stroke="#8aa" stroke-width="2"/><rect x="56" y="64" width="158" height="6" fill="#8aa"/>${sumo(96, 44, c2, 1, 0.7)}<circle cx="236" cy="66" r="7" fill="#f08a24"/><circle cx="250" cy="68" r="7" fill="#f08a24"/>`);
+  if (k === 'duel') return W(`<path d="M0 0h170l-30 84H0z" fill="${c1}"/><path d="M170 0h150v84H140z" fill="${c2}"/><path d="M168 0l-12 38h14l-16 46" stroke="#fff" stroke-width="5" fill="none"/>${sumo(84, 44, c1, 1, 1.15)}${sumo(240, 44, c2, -1, 1.15)}`);
+  if (k === 'boss') return W(`<rect width="320" height="84" fill="#16161d"/><path d="M0 84L160 0l160 84z" fill="#22222c"/><g transform="translate(160,52) scale(1.7)"><ellipse cx="0" cy="8" rx="15" ry="14" fill="#0b0b10"/><circle cx="2" cy="-12" r="9" fill="#0b0b10"/><path d="M-7 -16 q9 -10 17 -1 l-3 -6 q-8 -3 -14 7z" fill="#0b0b10"/><circle cx="0" cy="-12" r="1.5" fill="#ff4a3a"/><circle cx="6" cy="-12" r="1.5" fill="#ff4a3a"/></g>`);
+  if (k === 'cup') return W(`<rect width="320" height="84" fill="#fff3c9"/>${Array.from({ length: 14 }, (_, i) => `<path d="M160 44L${160 + Math.cos(i / 14 * 6.283) * 200} ${44 + Math.sin(i / 14 * 6.283) * 200}" stroke="#ffd97a" stroke-width="9"/>`).join('')}<path d="M138 18h44v14a22 22 0 0 1-44 0zM154 52h12v10h-12zM144 62h32v8h-32z" fill="#e8b93a" stroke="#1d1a1f" stroke-width="2.5"/><path d="M138 22h-12a10 10 0 0 0 12 12M182 22h12a10 10 0 0 1-12 12" stroke="#1d1a1f" stroke-width="2.5" fill="none"/>`);
+  if (k === 'burst') return W(`<rect width="320" height="84" fill="${c1}"/>${Array.from({ length: 18 }, (_, i) => `<path d="M160 42L${160 + Math.cos(i / 18 * 6.283) * 220} ${42 + Math.sin(i / 18 * 6.283) * 220}" stroke="rgba(255,255,255,${i % 2 ? 0.35 : 0.15})" stroke-width="12"/>`).join('')}${sumo(160, 44, '#fff', 1, 1.2)}<path d="M120 22l6 6M200 22l-6 6M112 50h9M199 50h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`);
+  if (k === 'sheet') return W(`<rect width="320" height="84" fill="#efe3c8"/><rect x="92" y="6" width="136" height="72" fill="#fbf6ea" stroke="#1d1a1f" stroke-width="2.5" transform="rotate(-3 160 42)"/>${Array.from({ length: 9 }, (_, i) => `<path d="M${108 + i * 13} ${14 + (i % 3) * 3}v${26 + (i % 4) * 9}" stroke="#1d1a1f" stroke-width="${i < 2 ? 4 : 2}" transform="rotate(-3 160 42)"/>`).join('')}<circle cx="212" cy="64" r="7" fill="#c0392b"/>`);
+  if (k === 'home') return W(`<rect width="320" height="84" fill="#f7c9a0"/><circle cx="250" cy="60" r="22" fill="#f08a24"/><rect y="60" width="320" height="24" fill="#6f8f5a"/><path d="M96 60V36l34 -18 34 18v24z" fill="#fbf6ea" stroke="#3b2b20" stroke-width="3"/><path d="M88 38l42 -22 42 22" stroke="#3b2b20" stroke-width="5" fill="none"/><rect x="122" y="44" width="16" height="16" fill="#3b2b20"/>`);
+  return W(`<rect width="320" height="84" fill="#2b2f4d"/>${Array.from({ length: 22 }, (_, i) => `<circle cx="${10 + i * 14.5}" cy="${12 + (i % 3) * 7}" r="5" fill="${['#e9b7a0', '#f2d0b0', '#d9a78c'][i % 3]}"/>`).join('')}<rect y="32" width="320" height="6" fill="#6a3fa5"/>${ring}${sumo(132, 56, c1, 1, 0.8)}${sumo(190, 56, c2, -1, 0.8)}`);
+}
+const ACH = [['firstwin', 'First blood', 'Win a bout in career'], ['kk', 'Kachi-koshi', 'Finish a tournament with a winning record'], ['allin', 'Seven for seven', 'Go 7–0 in a lower division'], ['zensho', 'Perfect fifteen', 'Go 15–0'], ['juryo', 'Heaven', 'Reach Juryo'], ['makuuchi', 'Inside the curtain', 'Reach Makuuchi'], ['sansho', 'Special prize', 'Win any special prize'], ['triple', 'Triple crown', 'Win all three special prizes in a career'], ['kinboshi', 'Gold star', 'Beat the yokozuna as a maegashira'], ['yusho', 'Champion', 'Win any championship'], ['topcup', 'The Emperor\'s Cup', 'Win the top-division championship'], ['ozeki', 'Ozeki', 'Reach ozeki'], ['yokozuna', 'Yokozuna', 'Reach yokozuna'], ['rival10', 'Old friend', 'Beat your rival 10 times'], ['prodigy', 'Giant killer', 'Beat the prodigy'], ['dethrone', 'The mountain falls', 'Beat the prodigy three times'], ['tech5', 'Student', 'Learn 5 techniques'], ['techall', 'Master of 13', 'Learn every technique'], ['lvl10', 'Level 10', 'Reach level 10'], ['lvl25', 'Level 25', 'Reach level 25'], ['nemesis', 'Nemesis', 'Face the same opponent 10 times'], ['iron', 'Iron man', 'Fight 30 tournaments in one career'], ['dojo', 'Stablemaster', 'Open your own stable'], ['pupil', 'Passing it on', 'Raise a pupil to Juryo'], ['book30', 'Collector', 'Stamp 30 techniques in the book']];
+const ACTS = [['Act I', 'The Bottom Rung', 'Chores before dawn, rice after everyone else, and a ring where nobody is watching yet.'], ['Act II', 'The Climb', 'Two hundred men want the same few places. Most of them will never be paid a single coin.'], ['Act III', 'Heaven', 'A salary. A silk belt. Juniors to carry your bag. And fifteen bouts every tournament to keep it.'], ['Act IV', 'Inside the Curtain', 'The top division. The hall is full, and every man in it can beat you.'], ['Act V', 'The Mountain', 'One rank from the top. The air is thin up here, and someone is already standing on the summit.']];
+const actOf = r => r.d <= 2 ? 0 : r.d <= 4 ? 1 : r.d === 5 ? 2 : r.n >= -1 ? 3 : 4;
+const NAME_A = ['Mikan', 'Mochi', 'Kuri', 'Yuzu', 'Goma', 'Momo', 'Kaki', 'Anko', 'Soba', 'Miso', 'Ume', 'Nori', 'Kinako', 'Matcha', 'Tofu', 'Sato', 'Azuki', 'Negi'];
+const NAME_B = ['maru', 'yama', 'umi', 'fuji', 'nishiki', 'ryu', 'shio', 'zakura', 'kaze', 'nosato', 'hikari', 'arashi'];
+const FOE_COL = ['#e2557a', '#2f3b52', '#8a5a2b', '#3d8f6b', '#6b3fa0', '#d9486e', '#4b6cb7', '#b23a2e', '#c9a227', '#317a86', '#7a4a8c', '#5b6b2f'];
+
+function mkCareer(api) {
+  const rr = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const S = () => api.save(); let c = null, mute = false;
+  const show = h => { if (!mute) api.show(h); };
+  const dj = () => S().dojo || null;
+  const sync = () => { c = S().career || null; if (c && c.hist && !c.arc) extras(c); if (c && c.hist && !c.world) { c.world = mkWorld(); c.prz = c.prz || { op: 0, fs: 0, te: 0 }; c.kin = c.kin || 0; } if (c && !c.sk) { c.sk = {}; c.skp = {}; c.home = c.home || {}; if (c.rank.d >= 3) for (const k of SK) c.sk[k[0]] = 1; else c.sk[SKST[stb().style]] = 1; } };
+  const keep = () => { if (mute) return; S().career = c; api.store(); };
+  function extras(w) { if (w.age == null) { const y = Math.floor(w.hist.length / 6); w.age = 15 + y; w.cm = Math.round(168 + Math.random() * 8 + Math.min(4, y) * 2.6); } w.xp = w.xp || 0; w.lvl = w.lvl || 1; w.chap = w.chap || w.hist.length; w.arc = w.arc || { resp: 0, slump: 0, hot: 0 }; w.bv = w.bv || [0, 0]; w.kw = w.kw || { push: 0, belt: 0, throw: 0, pull: 0, trip: 0 }; if (!w.boss) w.boss = { name: pick(['Kurogane', 'Onigashima', 'Raiden', 'Hagane', 'Tetsuzan']), color: '#2b2b33', trait: 'boss' }; return w; }
+  const need = () => 50 + 30 * c.lvl;
+  // a persistent world of wrestlers who climb, age, retire and remember you
+  function mkWorld() { const W0 = []; for (let i = 0; i < 110; i++) W0.push(newcomer(Math.pow(Math.random(), 1.15) * 0.94 + 0.02, null)); return W0; }
+  let wid = 0;
+  function newcomer(lv0, age0) { const q = Math.random(); return { id: (Date.now() % 100000) * 100 + (wid++ % 100), name: genName(), arche: q < 0.34 ? 'pusher' : q < 0.68 ? 'belt' : q < 0.86 ? 'tech' : 'giant', lv: lv0, age: age0 || Math.round(16 + lv0 * 13 + Math.random() * 4), color: pick(FOE_COL), trait: pick(TRAITS), seed: Math.random(), skin: pick(['#f3c9a0', '#eebf94', '#f9dcc0', '#d9a06c']), mo: rr(-8, 8), yw: 0, yl: 0, yu: 0 }; }
+  const debut = e => { e.deb = e.age; e.bn = 0; e.kk = 0; return e; };
+  function worldTick(q) {
+    const W0 = c.world, aging = c.hist.length % 6 === 0; let told = 0;
+    for (let i = 0; i < W0.length; i++) { const e = W0[i]; if (aging) e.age++; const g2 = e.age < 20 ? rr(0.008, 0.045) : e.age < 25 ? rr(-0.006, 0.03) : e.age < 30 ? rr(-0.016, 0.014) : rr(-0.04, 0.004); grow(e, g2);
+      if ((e.age >= 33 && Math.random() < 0.14 * (e.age - 32)) || (e.age >= 26 && e.lv < 0.12 && Math.random() < 0.25) || (e.arc === 'never' && e.age >= 22 && Math.random() < 0.14)) { if ((e.pk || e.lv) >= 0.8 || e.yw + e.yl >= 4) { (c.hof = c.hof || []).push({ n: e.name, a: e.age, bn: e.bn || 0, kk: e.kk || 0, arc: e.arc, yw: e.yw, yl: e.yl, pk: e.pk || e.lv }); if (c.hof.length > 30) c.hof.shift(); } if (e.yw + e.yl >= 4 && !told && q && !mute) { told = 1; q.push(['The ranking sheet', `${e.name} retires`, `${e.name} has cut his topknot at ${e.age}. You met ${e.yw + e.yl} times: ${e.yw}–${e.yl}. ${e.yw >= e.yl ? 'He told a reporter you were the one he could never solve.' : 'He sent you a short note: "Do not let them push you around."'}`]); } W0[i] = debut(Math.random() < 0.12 ? newcomer(rr(0.28, 0.42), 22) : newcomer(rr(0.01, 0.06), 15 + Math.floor(Math.random() * 3))); } }
+  }
+  // Every wrestler on the sheet has his own kind of career: some never make it, some are legends, some go up and down.
+  function seedHist(e) { if (e.deb != null) return; const d0 = Math.min(e.age, 15 + Math.floor(Math.random() * 4) + (Math.random() < 0.12 ? 4 : 0)), n = Math.round((e.age - d0) * 6 * rr(0.8, 1)); e.deb = d0; e.bn = Math.max(e.bn || 0, n); e.kk = Math.max(e.kk || 0, Math.round(e.bn * clamp(0.3 + e.lv * 0.4, 0.2, 0.75))); }
+  function arcOf(e) { seedHist(e); if (!e.arc) { const q = Math.random(); e.arc = e.lv > 0.8 ? (q < 0.5 ? 'legend' : q < 0.8 ? 'prodigy' : 'fade') : q < 0.1 ? 'prodigy' : q < 0.16 ? 'legend' : q < 0.44 ? 'journey' : q < 0.62 ? 'yoyo' : q < 0.74 ? 'late' : q < 0.9 ? 'never' : 'fade'; if (e.arc === 'fade' && e.age < 26) e.arc = 'yoyo'; e.cap = Math.max(e.lv, { prodigy: rr(0.8, 0.97), legend: rr(0.86, 0.975), journey: rr(0.4, 0.7), yoyo: rr(0.5, 0.85), late: rr(0.6, 0.9), never: rr(0.1, 0.35), fade: rr(0.5, 0.8) }[e.arc]); e.pk = Math.max(e.pk || 0, e.lv + (e.arc === 'fade' ? rr(0.08, 0.2) : 0)); } return e.arc; }
+  function grow(e, g2) { const a = arcOf(e); let g3 = g2;
+    if (a === 'prodigy') { if (e.age < 24) g3 = rr(0.03, 0.08); } else if (a === 'legend') g3 = e.age < 27 ? rr(0.012, 0.05) : e.age < 34 ? rr(-0.006, 0.01) : g2;
+    else if (a === 'journey') g3 = (e.cap - e.lv) * 0.25 + rr(-0.02, 0.02); else if (a === 'yoyo') g3 = rr(-0.07, 0.07) + (e.cap - 0.15 - e.lv) * 0.1;
+    else if (a === 'late') g3 = e.age < 24 ? rr(-0.005, 0.012) : e.age < 31 ? rr(0.02, 0.06) : g2; else if (a === 'never') g3 = Math.min(g2, (e.cap - e.lv) * 0.3 + rr(-0.012, 0.012)); else if (a === 'fade' && e.age >= 26) g3 = rr(-0.06, -0.01);
+    e.lv = clamp(e.lv + g3, 0.01, Math.min(0.975, e.cap + 0.03)); e.tr = g3; e.pk = Math.max(e.pk || 0, e.lv); e.bn = (e.bn || 0) + 1; const rw = clamp(Math.round(7.5 + g3 * 70 + rr(-2.5, 2.5)), 0, 15); e.rec = [rw, 15 - rw]; if (rw >= 8) e.kk = (e.kk || 0) + 1; }
+  // What this bout means to him: his record so far this tournament, and whether today decides it. A man fighting for his record fights harder.
+  function stakeOf(f, e) { const t = c.t, need = Math.floor(t.n / 2) + 1, p = clamp(0.5 + (e.tr || 0) * 3, 0.25, 0.75); let w = 0; for (let i = 0; i < t.i; i++) if (Math.random() < p) w++; const l = t.i - w;
+    f.rec = [w, l]; f.arc = arcOf(e); f.pk = e.pk; f.bn = e.bn || 0; f.kk = e.kk || 0; f.deb = e.deb; f.tr = e.tr || 0; f.lvw = e.lv; f.stake = w === need - 1 ? 'kk' : l === need - 1 ? 'mk' : w >= need && l <= 1 && t.i >= need ? 'title' : null;
+    if (f.stake) { f.hot = 1; f.skill = clamp(f.skill + (f.stake === 'mk' ? 0.03 : 0.04), 0.03, 0.985); f.str += 0.03; } return f; }
+  function tale(f) { const t = c.t, need = Math.floor(t.n / 2) + 1, out = [], a = f.arc, ag = f.age || 24, bn = f.bn || 0;
+    if (a) { const fell = (f.pk || 0) - (f.lvw || 0) > 0.1;
+      out.push('<b>' + { prodigy: 'Prodigy', legend: ag < 25 ? 'Marked for the top' : 'A legend of the sheet', journey: 'Journeyman', yoyo: 'Up and down', late: 'Late bloomer', never: 'Still waiting to make it', fade: 'A fading name' }[a] + '.</b> ' + ({
+        prodigy: `${ag} years old and climbing every tournament. Nobody has slowed him down yet, and people are starting to buy tickets to see him.`,
+        legend: ag < 25 ? `The coaches talk about him the way they talk about very few. He expects to win, and usually does.` : `${bn > 3 ? bn + ' tournaments, ' + (f.kk || 0) + ' winning records. ' : ''}He has been near the top for years and the whole hall knows his name.`,
+        journey: `${bn > 3 ? bn + ' tournaments on the sheet. ' : ''}Never a star, never gone. He knows every way there is to survive a bout, and he will make you earn it.`,
+        yoyo: f.tr > 0 ? `Promoted, demoted, promoted again. This is one of his good years, and in a good year he beats anyone.` : `Promoted, demoted, promoted again. He is on the way down this time, which makes him either finished or dangerous.`,
+        late: ag < 24 ? `Nobody rates him yet. His stablemaster says to wait.` : `Nobody rated him until his mid-twenties. He is still getting better, and he fights like a man making up for lost years.`,
+        never: ag >= 22 ? `${ag} years old and never out of the lower ranks. He knows this may be his last year in the sport.` : `He works as hard as anyone in the hall and it has not shown yet.`,
+        fade: fell ? `He was once ranked far above this. The body is going. The pride is not.` : `Past his best, and he knows what the young ones think of him.` }[a]));
+      { const my = c.hist.length, yrs = f.deb != null ? ag - f.deb : null; out.push(bn === 0 ? `This is his first tournament as a professional${f.deb >= 21 ? ', straight from the university circuit' : ''}.` : bn > my + 5 ? `He turned professional at ${f.deb}, ${yrs} year${yrs === 1 ? '' : 's'} ago: ${bn} tournaments and ${f.kk || 0} winning records to your ${my} tournament${my === 1 ? '' : 's'}.` : bn + 5 < my ? `He started after you did: ${bn} tournament${bn === 1 ? '' : 's'} to your ${my}. He is ${ag}.` : `You came up at about the same time: ${bn} tournament${bn === 1 ? '' : 's'} to your ${my}.`); }
+      if (f.rec && t.i > 0) out.push(f.stake === 'kk' ? `<b>He is ${f.rec[0]}–${f.rec[1]}: one win from his winning record.</b> He will fight this like a final.` : f.stake === 'mk' ? `<b>He is ${f.rec[0]}–${f.rec[1]}: one more loss is a losing record</b> and a drop down the sheet. He has nothing to save himself for.` : f.stake === 'title' ? `<b>He is ${f.rec[0]}–${f.rec[1]} and in the title race.</b> He cannot afford this one.` : `He is ${f.rec[0]}–${f.rec[1]} this tournament.`); }
+    const mine = t.w === need - 1 && t.l === need - 1 ? `<b>You are ${t.w}–${t.l}. This bout is your record:</b> win and you go up the sheet, lose and you go down.` : t.w === need - 1 ? `<b>A win today is your winning record</b> (${t.w}–${t.l}). That is promotion ground.` : t.l === need - 1 ? `<b>One more loss is a losing record</b> (${t.w}–${t.l}), and a losing record sends you down the sheet.` : t.w >= need ? `Winning record secured at ${t.w}–${t.l}. Every win from here pushes you higher up the sheet.` : t.l >= need ? `Losing record already (${t.w}–${t.l}). Every win from here softens the drop.` : `You need ${need - t.w} more win${need - t.w > 1 ? 's' : ''} from ${t.n - t.i} bouts for a winning record.`;
+    if (f.stake && (t.w === need - 1 || t.l === need - 1)) out.push('Both of you need this one. Somebody leaves the ring with his tournament broken.');
+    return `<p class="small">${mine}</p>` + (out.length ? `<p class="small">${out.join(' ')}</p>` : ''); }
+  function foeFrom(e) { const off = { pusher: 0, belt: 2, tech: -20, giant: 26 }[e.arche]; return { wid: e.id, shp: shapeOf(e.arche, e.seed), sek: e.lv >= 0.56, name: e.name, arche: e.arche, mass: Math.round(lerp(96, 160, e.lv) + off + e.mo), skill: clamp(0.04 + 0.9 * e.lv, 0.03, 0.97), str: 0.72 + 0.4 * e.lv + (e.arche === 'tech' ? 0.06 : 0), color: e.color, skin: e.skin, trait: e.trait, pref: e.seed < 0.7 ? 'r' : 'l', age: e.age }; }
+  function grant(id) { const A = (S().ach = S().ach || {}); if (A[id] || mute) return; A[id] = Date.now(); (c.newAch = c.newAch || []).push(id); }
+  function checkAch() { if (!c || mute) return; const nsk = SK.filter(k => c.sk[k[0]]).length; if (nsk >= 5) grant('tech5'); if (nsk >= SK.length) grant('techall'); if (c.lvl >= 10) grant('lvl10'); if (c.lvl >= 25) grant('lvl25'); if (c.rv[0] >= 10) grant('rival10'); if (c.bv[0] >= 1) grant('prodigy'); if (c.bv[0] >= 3) grant('dethrone'); if (c.hist.length >= 30) grant('iron'); if (Object.keys(S().book || {}).length >= 30) grant('book30'); if ((c.world || []).some(e => e.yw + e.yl >= 10)) grant('nemesis'); }
+  const achLine = () => { const n = c.newAch || []; c.newAch = []; return n.map(id => { const a = ACH.find(x => x[0] === id); return a ? `🏅 <b>${a[1]}</b> · ${a[2]}` : ''; }).join('<br>'); };
+  // cast for the story panels
+  const lkNow = () => api.look ? api.look() : {};
+  function castFig(k, mood) {
+    if (k === 'you') { const lk = lkNow(), b = bodyShape(); return { you: 1, shp: b, sek: sek(), black: lk.low === 'black' && !sek(), sc: clamp(0.85 + (c.kg - 90) / 420, 0.85, 1.05), mood, label: c.name }; }
+    if (k === 'rival') return { skin: c.rival.skin || '#eebf94', belt: c.rival.color, trait: c.rival.trait || 'none', shp: c.rival.shp || { belly: 1, chest: 1.08, leg: 1 }, eyes: 2, brows: 2, sek: c.rank.d >= 5, sc: clamp(0.88 + (c.kg - 90) / 420, 0.86, 1.06), mood, label: c.rival.name };
+    if (k === 'boss') return { skin: '#e2b48c', belt: '#26262b', trait: 'none', shp: { belly: 1.08, chest: 1.2, leg: 1.12 }, eyes: 0, brows: 3, blush: 0, sek: true, mood: mood === 'grin' ? 'neutral' : mood, label: c.boss.name };
+    if (k === 'master') return { kimono: '#2b3a5c', grey: 1, skin: '#e9c3a0', trait: 'none', shp: { belly: 1.3, chest: 0.95, leg: 0.9 }, eyes: 1, brows: 2, blush: 0, mood, label: stb().boss };
+    if (k === 'senior') return { skin: '#f1c8a0', belt: '#26262b', trait: 'none', shp: { belly: 1.2, chest: 1, leg: 1.02 }, eyes: 0, brows: 1, mood, label: capS(stb().senior) };
+    return null;
+  }
+  function moodOf(line) { return /(hate|mine\b|do not smile|frame it|stay out|fluke|still mine|beginner|stop smiling|furious|idiot|in ink)/i.test(line) ? 'angry' : /(sorry|took you long|better now|proud|good\.|welcome|thank)/i.test(line) ? 'grin' : /(lost|alone|quiet|could never|knees)/i.test(line) ? 'sad' : 'neutral'; }
+  function castArt(text, e0, h) {
+    const sp = []; String(text).replace(/@(\w+):([^¶]*)/g, (m, k, line) => { if (!sp.find(x => x.k === k) && castFig(k)) sp.push({ k, mood: moodOf(line) }); return m; });
+    if (!sp.length) return null; sp.sort((a, b) => (a.k === 'you' ? -1 : 0) - (b.k === 'you' ? -1 : 0)); const two = sp.slice(0, 2);
+    const ak = artOf(e0, h), bg = { night: 'night', clinic: 'clinic', gate: 'dojo', shrine: 'shrine', boss: 'dark', duel: 'duel', cup: 'gold', home: 'home', burst: 'gold' }[ak] || 'hall';
+    const figs = two.map((x, i) => Object.assign(castFig(x.k, x.mood), { x: two.length === 1 ? 0.5 : i ? 0.72 : 0.28, pose: x.mood === 'angry' ? (x.k === 'rival' && i ? 'fist' : 'cross') : x.mood === 'grin' ? (x.k === 'master' ? 'cross' : 'wave') : x.mood === 'sad' ? 'sad' : x.k === 'boss' || x.k === 'master' ? 'cross' : 'down' }));
+    return `<canvas class="cast" width="640" height="300" data-spec="${encodeURIComponent(JSON.stringify({ bg, figs }))}"></canvas>`;
+  }
+  function boon(k, L) { const s = c.s; if (k === 'all') for (const x in s) s[x] = Math.min(100, s[x] + 1.5); else if (k === 'heal') { fatg(-30); heal(2, L || []); } else if (k === 'study') { const u = SK.filter(x => !c.sk[x[0]]); if (u.length) { const x = pick(u); c.skp[x[0]] = (c.skp[x[0]] || 0) + 2; if (c.skp[x[0]] >= x[4]) c.sk[x[0]] = 1; return `${x[1]}: ${c.sk[x[0]] ? 'unlocked.' : 'progress +2.'}`; } s.tec = Math.min(100, s.tec + 4); } else s[k] = Math.min(100, s[k] + 4); return BOONS[k][1] + '.'; }
+  function xp(n, q) { c.xp += n; while (c.xp >= need()) { c.xp -= need(); c.lvl++; if (mute) { boon('all'); continue; } const ks = Object.keys(BOONS).sort(() => Math.random() - 0.5).slice(0, 3); (q || (c.q = c.q || [])).push({ ch: 'lvl', e: 'Level up', h: 'Level ' + c.lvl, t: 'Something has changed in the way you move. The seniors have noticed. Choose what grew.', o: ks.map(k => BOONS[k][0] + ' · ' + BOONS[k][1]), d: ks }); } }
+  const epithet = () => { const k = c.kw, tot = k.push + k.belt + k.throw + k.pull + k.trip; if (tot < 6) return null; const top = Object.keys(k).sort((a, b) => k[b] - k[a])[0]; return k[top] / tot >= 0.4 ? top : null; };
+  const cast = k => k === 'rival' ? { n: c.rival.name, c: c.rival.color } : k === 'boss' ? { n: c.boss.name, c: '#b23a2e' } : k === 'master' ? { n: stb().boss, c: '#444' } : k === 'senior' ? { n: capS(stb().senior), c: '#6b6b6b' } : { n: c.name, c: stb().color };
+  const artOf = (e0, h) => { const x = (e0 + ' ' + h).toLowerCase(); return /level/.test(x) ? 'burst' : /prodigy|new name/.test(x) ? 'boss' : /clinic|bad news|injur/.test(x) ? 'clinic' : /rival|playoff/.test(x) ? 'duel' : /champion|goal met|envelope/.test(x) ? 'cup' : /night|slump|alone/.test(x) ? 'night' : /shrine|home|letter|mother|new year/.test(x) ? (/(shrine|new year)/.test(x) ? 'shrine' : 'home') : /promotion|ranking|demotion|moving|holding|warning|restored|papers/.test(x) ? 'sheet' : /stable|graduation|senior|recruit|salary|farewell|junior|invitation|spotlight/.test(x) ? 'gate' : 'hall'; };
+  const art = (e0, h) => { try { return sceneArt(artOf(e0, h), c ? stb().color : '#f08a24', c ? c.rival.color : '#2f6fb0'); } catch (e) { return ''; } };
+  const face = col => `<svg viewBox="-12 -14 24 24" width="20" height="20" style="vertical-align:-5px;margin-right:4px"><circle cx="0" cy="0" r="9" fill="#f3c9a0" stroke="${col}" stroke-width="2.5"/><path d="M-8 -5 q8 -10 16 0 l-3 -6 q-6 -3 -12 5z" fill="#1d1a1f"/><circle cx="-3" cy="1" r="1.2" fill="#1d1a1f"/><circle cx="3" cy="1" r="1.2" fill="#1d1a1f"/></svg>`;
+  const fmt = t => String(t).split('¶').map(p => { const m = /^@(\w+):([\s\S]*)$/.exec(p); if (!m) return `<p class="nar">${p}</p>`; const w = cast(m[1]); return `<div class="bub${m[1] === 'you' ? ' me' : ''}"><b style="color:${w.c}">${face(w.c)}${w.n}</b>${m[2]}</div>`; }).join('');
+  // story decisions: each returns what happened
+  const CHO = {
+    lvl: (i, e) => ['Level ' + c.lvl, BOONS[e.d[i]][0], boon(e.d[i])],
+    firstloss: i => i === 0 ? (c.s.pow = Math.min(100, c.s.pow + 3), fatg(15), ['That night', 'Alone with the pole', 'Everyone else is asleep. You hit the pole until your palms split, then you hit it some more.¶@senior:I heard you. Whole street heard you. Go to bed.¶Power +3. Fatigue +15.']) : i === 1 ? (c.bond += 3, c.s.tec = Math.min(100, c.s.tec + 2), ['That night', 'Swallowing it', `@you:Show me what I did wrong.¶@senior:Everything. Sit down. We start with your feet.¶Technique +2. Bond +3.`]) : (fatg(-15), c.arc.resp++, ['That night', 'Tomorrow is another bout', 'You eat four bowls, sleep nine hours, and wake up strangely light. A loss is only a loss.¶Fatigue −15.']),
+    visit: i => i === 0 ? (c.arc.resp += 2, ['The clinic', 'Mandarins', `You bring a bag of mandarins and stand in the doorway like an idiot.¶@rival:Come to gloat?¶@you:Come to tell you to hurry up. It is boring without you.¶He throws a mandarin at your head. He is nearly smiling.`]) : (c.arc.resp -= 2, xp(20), ['The clinic', 'Nothing', `You send nothing. You train instead, harder, with his face in your head. When he comes back he will find you a long way up the road.¶XP +20.`]),
+    slump: i => i === 0 ? (c.s.bal = Math.min(100, c.s.bal + 3), c.appr = Math.min(100, c.appr + 6), ['The slump', 'Back to basics', '@master:Stomps. Five hundred a day. When you can do them without thinking, come and find me.¶Balance +3. The stablemaster approves.']) : i === 1 ? ['The slump', 'Tear it up', 'You stop trying to win the way you always have.¶' + boon('study')] : (c.fat = 0, c.kg -= 2, c.arc.resp++, ['The slump', 'Home', 'Your mother does not ask about sumo once. On the last morning you walk up to the shrine and stand in the dirt ring for a while.¶Fatigue gone. −2 kg.']),
+    hype: i => i === 0 ? (c.coins += 12, c.appr = Math.max(0, c.appr - 8), fatg(8), ['The spotlight', 'Dinner, photographs, dinner', '@master:You are getting a soft look. I have seen that look. It ends in the dirt.¶+12 coins. The stablemaster is not pleased.']) : (c.appr = Math.min(100, c.appr + 8), xp(30), ['The spotlight', 'The door stays shut', 'The reporters wait outside for an hour, then go and bother someone else. Inside, the only sound is feet on clay.¶XP +30. The stablemaster approves.']),
+    salary: i => i === 0 ? (c.coins = Math.max(0, c.coins - 8), c.arc.resp++, c.appr = Math.min(100, c.appr + 5), ['First salary', 'An envelope home', 'You put most of it in an envelope with a short letter. A week later a parcel comes back: pickles, socks, and the newspaper clipping of your promotion, already yellow from being handled.']) : i === 1 ? (c.coins = Math.max(0, c.coins - 8), c.bond += 3, c.appr = Math.min(100, c.appr + 8), fatg(-10), ['First salary', 'Meat for the whole stable', '@senior:Look at this one. Sekitori for a month and buying beef like a yokozuna.¶Nobody trains very well the next morning. Nobody minds.']) : ['First salary', 'Saved', 'You count it twice and put it away. There are things you want that cost more than this.'],
+    newyear: i => i === 0 ? (c.appr = Math.min(100, c.appr + 6), fatg(-12), c.kg += 1.5, ['New Year', 'Pounding rice cakes', 'The whole stable takes turns with the mallet. You eat eleven. The stablemaster, who has had some sake, tells the story of his own first tournament for the third year running.¶Fatigue −12. +1.5 kg.']) : (c.s.pow = Math.min(100, c.s.pow + 2), c.s.sta = Math.min(100, c.s.sta + 2), fatg(10), c.appr = Math.max(0, c.appr - 3), ['New Year', 'The empty ring', 'Everyone else is at the party. Your breath smokes in the practice room. Somewhere across town, you are fairly sure, someone else is doing exactly the same thing.¶Power +2. Stamina +2.']),
+    mother: i => i === 0 ? (xp(30), fatg(-10), ['The top division', 'Third row', 'You find her in the third row and lift one hand, just slightly. She does not wave back. She is crying too hard.¶XP +30.']) : (c.s.bal = Math.min(100, c.s.bal + 2), ['The top division', 'Eyes front', 'You do not look. If you look you will not be able to do this. You look at the clay, and the man across it, and nothing else.¶Balance +2.']),
+    joint: i => i === 0 ? (c.arc.resp++, c.s.tec = Math.min(100, c.s.tec + 3), ['Joint practice', 'How did you do that?', `@rival:...Your left foot. You plant it before you move. Everybody can see it except you.¶@you:Thanks.¶@rival:Do not thank me. I want to beat you at your best.¶Technique +3.`]) : (c.s.pow = Math.min(100, c.s.pow + 3), fatg(14), ['Joint practice', 'One more', `You ask for one more round. Then another. By the twentieth the other stables have stopped training to watch.¶@rival:You are an idiot. Again.¶Power +3. Fatigue +14.`]),
+    interview: i => i === 0 ? (c.arc.resp++, c.appr = Math.min(100, c.appr + 4), ['On television', 'Praise him', `@you:He made me. Every morning I trained thinking about him.¶The clip runs on the evening news. The next day there is a box of rice crackers at your stable gate with no note.`]) : (c.arc.resp--, xp(25), c.coins += 4, ['On television', 'Call him out', `@you:He is in my way. Next tournament I am moving him.¶The papers love it. Ticket sales for your bout double. ${c.rival.name} cuts the article out and pins it above his bed.¶XP +25. +4 coins.`]),
+    tour: i => i === 0 ? (c.coins += 6, c.fans = (c.fans || 0) + 20, fatg(14), xp(15), ['The regional tour', 'Exhibition bouts', 'Twelve towns in sixteen days. You wrestle in school gyms and on a stage at a rice festival, sign everything anyone hands you, and sleep on the bus.¶+6 coins. Fans +20. Fatigue +14.']) : i === 1 ? (c.appr = Math.min(100, c.appr + 5), c.fans = (c.fans || 0) + 12, c.s.tec = Math.min(100, c.s.tec + 1.5), fatg(6), ['The regional tour', 'Children\'s sumo', 'You spend the tour letting children push you out of the ring. One of them, a fierce little girl in pigtails, actually does it. The crowd goes wild.¶Fans +12. Technique +1.5.']) : (fatg(-25), heal(2, []), ['The regional tour', 'You stay behind', 'You ask to sit the tour out and the stablemaster lets you. Three weeks of sleep and stretching.¶Fatigue −25. Injuries heal faster.']),
+    surgery: i => i === 0 ? (c.chronic = null, c.sitNext = 1, c.inj = null, ['The knee', 'Surgery', `The surgeon says the word "clean" four times. You will miss the next tournament completely, and every bout counts as a loss. After that the knee should be yours again.`]) : (['The knee', 'Tape it and fight', `You tape it every morning and do not talk about it. Your balance will never quite be what it was while the knee is like this.`]),
+    rslump: i => i === 0 ? (c.arc.resp += 2, c.rivalBoost = (c.rivalBoost || 0) + 0.04, ['The rival', 'A word at the bathhouse', `@you:You are dropping your left shoulder before you charge. I could see it from the dressing room.¶@rival:...Why are you telling me?¶@you:Because I want you at your best when I beat you.¶He wins seven of his next eight.`]) : (c.arc.resp--, xp(20), ['The rival', 'Say nothing', `You say nothing. It is not your job to fix him. Still, you watch his bouts more than you would admit.¶XP +20.`]),
+    rboss: i => i === 0 ? (c.arc.resp--, c.s.pow = Math.min(100, c.s.pow + 3), fatg(10), ['The rival', 'Train harder', `If he wants to learn from the prodigy, fine. You will learn from the practice pole, at four in the morning, every morning.¶Power +3.`]) : (c.arc.resp++, c.s.tec = Math.min(100, c.s.tec + 3), ['The rival', 'Ask him what he learned', `@rival:You actually want to know?¶@you:Tell me or do not.¶@rival:...He reads your hips, not your hands. Everyone watches hands.¶Technique +3.`]),
+    invite: i => i === 0 ? (c.s.tec = Math.min(100, c.s.tec + 4), c.appr = Math.max(0, c.appr - 10), c.arc.boss = 1, ['The invitation', 'His ring', `He throws you eleven times in a row and never once changes expression. On the twelfth you feel, for half a second, how he does it.¶@boss:Again next month. If you are still around.¶Technique +4. Your own stablemaster is furious.`]) : (c.appr = Math.min(100, c.appr + 6), c.s.bal = Math.min(100, c.s.bal + 1), c.arc.boss = -1, ['The invitation', 'No', `@you:I will learn how to beat you somewhere you are not watching.¶@boss:...Fine.¶It is the first time anyone has seen him surprised.`])
+  };
+  const capS = t => t.charAt(0).toUpperCase() + t.slice(1);
+  function own() { const D = dj(), top = Object.keys(D.master.s).sort((a, b) => D.master.s[b] - D.master.s[a])[0], m = {}; m[top] = 1.3; if (D.fac.ring) for (const k of ['pow', 'tec', 'bal', 'sta']) m[k] = (m[k] || 1) * 1.15; if (D.fac.pot) m.kg = 1.3; return { name: D.name, style: ({ pow: 'pusher', tec: 'belt', bal: 'tech', sta: 'giant' })[top], color: D.color, boss: 'Stablemaster ' + D.master.name, senior: 'the stablemaster', m, start: {}, own: true }; }
+  const stb = () => c.stable === 'own' ? own() : STABLES[c.stable];
+  const bopt = o => Object.assign({ sk: c.sk, basho: c.bi, div: c.rank.d, n: c.rank.n, kensho: c.t && c.t.opp ? (c.t.opp.kensho || 0) : 0 }, o);
+  const sek = () => c.rank.d >= 5;
+  const rankName = r => r.d === 0 ? 'Maezumo (unranked)' : r.d === 6 ? (r.n >= 1 ? 'Maegashira ' + r.n : TITLES[r.n][0]) : DIV[r.d].name + ' ' + r.n;
+  const lv = r => r.d === 0 ? 0.03 : (r.d === 6 && r.n < 1) ? TITLES[r.n][1] : lerp(DIV[r.d].hi, DIV[r.d].lo, (r.n - 1) / (DIV[r.d].n - 1));
+  const genName = () => pick(NAME_A) + pick(NAME_B);
+  const pay = () => c.rank.d < 5 ? 1 : c.rank.d === 5 ? 6 : c.rank.n >= 1 ? 10 : c.rank.n >= -1 ? 14 : c.rank.n === -2 ? 20 : 28;
+  const bashoTxt = () => { const b = BASHO[c.bi]; return `${b[0]} tournament · ${b[2]} · ${b[1]}`; };
+
+  function genFoe(L) {
+    L = clamp(L, 0.02, 0.99);
+    if (L > 0.86 && Math.random() < 0.6) { const f = foe(10 + Math.floor(Math.random() * 5)); f.skill = Math.max(f.skill, L - 0.05); return f; }
+    const q = Math.random(), ar = q < 0.34 ? 'pusher' : q < 0.68 ? 'belt' : q < 0.86 ? 'tech' : 'giant';
+    const off = { pusher: 0, belt: 2, tech: -20, giant: 26 }[ar]; // the top division averages around 160 kg; the bottom is full of teenagers
+    return { shp: shapeOf(ar, Math.random()), sek: L >= 0.56, name: genName(), arche: ar, mass: Math.round(lerp(96, 160, L) + off + rr(-8, 8)), skill: clamp(0.04 + 0.9 * L + rr(-0.03, 0.03), 0.03, 0.97), str: 0.72 + 0.4 * L + (ar === 'tech' ? 0.06 : 0), color: pick(FOE_COL), skin: pick(['#f3c9a0', '#eebf94', '#f9dcc0']), trait: pick(TRAITS), pref: Math.random() < 0.7 ? 'r' : 'l' };
+  }
+  function rivalCfg() { const L = clamp(lv(c.rank) + 0.03 + (c.rivalBoost || 0) + clamp((c.rv[0] - c.rv[1]) * 0.008, -0.03, 0.04), 0.04, 0.985), r = c.rival; return { study: c.rvStudy || null, name: r.name, arche: r.arche, shp: r.shp || (r.shp = shapeOf(r.arche, Math.random())), sek: sek(), mass: Math.round(Math.min(156, 84 + ((c.age || 15) - 15) * 13 + rr(-2, 2)) + ({ pusher: 0, belt: 2, tech: -14, giant: 18 })[r.arche]), skill: clamp(0.06 + 0.9 * L, 0.05, 0.97), str: 0.74 + 0.4 * L, color: r.color, skin: '#eebf94', trait: r.trait, pref: 'l', rival: true }; }
+  // the body you have built: belly from weight you carry beyond your muscle, chest from power, legs from balance and stamina
+  function bodyShape() { const s = c.s, lean = 78 + s.pow * 0.55 + ((c.cm || 175) - 170) * 0.9; return { belly: clamp(0.9 + (c.kg - lean) / 130, 0.86, 1.34), chest: 0.92 + s.pow / 100 * 0.24, leg: 0.9 + (s.bal + s.sta) / 200 * 0.32, tall: clamp(1 + ((c.cm || 175) - 180) * 0.004, 0.94, 1.06), brow: (c.age || 15) >= 19 ? 1 : 0 }; }
+  function pcfg() {
+    const s = c.s, inj = c.inj, it = c.items || {}, ideal = 95 + s.pow * 0.75, heavy = clamp(1 - Math.max(0, c.kg - ideal) / 180, 0.7, 1);
+    const lk = api.look ? api.look() : { color: stb().color, skin: '#f7d3ad', trait: 'mikan', wideK: 1 };
+    return { name: c.name, mass: Math.round(c.kg), skill: 1, arche: 'human', color: lk.low === 'black' && !sek() ? '#26262b' : lk.color, skin: lk.skin, trait: lk.trait, wideK: lk.wideK, sek: sek(), shp: bodyShape(), pref: S().pref,
+      compB: it.charm ? 0.2 : 0, str: (it.tape ? 1.03 : 1) * (0.70 + 0.42 * s.pow / 100) * (inj && inj.part === 'shoulder' ? 0.88 : 1), tek: (it.belt ? 1.03 : 1) * (0.80 + 0.36 * s.tec / 100) * (inj && inj.part === 'back' ? 0.88 : 1),
+      bal: (0.88 + 0.2 * s.bal / 100) * (inj && inj.part === 'knee' ? 0.9 : 1) * (c.chronic === 'knee' ? 0.95 : 1), reg: (0.7 + 0.7 * s.sta / 100) * heavy, stMax: clamp(1 - c.fat * 0.0035, 0.62, 1) };
+  }
+  function autoBout(e) {
+    const p = Object.assign(pcfg(), { arche: 'belt', skill: clamp(0.14 + 0.62 * c.s.tec / 100, 0, 0.9) });
+    for (let k = 0; k < 3; k++) {
+      const g = newGame(p, Object.assign({}, e)); step(g, 0); g.a.st = p.stMax; aiLaunch(g, g.a); aiLaunch(g, g.b); let n = 0;
+      while (n++ < 10800) { ai(g, g.a, g.b); ai(g, g.b, g.a); step(g, 1 / 120); g.ev.length = 0; if ((g.a.loseT != null || g.b.loseT != null) && g.endAt == null) g.endAt = g.t + 0.22; if (g.endAt != null && g.t >= g.endAt) { const d = decide(g); if (d.W) return { win: d.W === g.a, kim: d.kim }; break; } }
+    }
+    return { win: Math.random() < 0.5, kim: 'yorikiri' };
+  }
+
+  /* growth and wear */
+  function gain(st, base) {
+    const m = (stb().m[st] || 1) * (0.85 + 0.3 * c.appr / 100) * (c.inj ? 0.5 : 1) * (c.fat > 75 ? 0.7 : 1);
+    const g = base * (1 - c.s[st] / 115) * m; c.s[st] = Math.min(100, c.s[st] + g); return g;
+  }
+  const PART = { knee: 'Knee', shoulder: 'Shoulder', back: 'Lower back' }, HURT = { knee: 'balance', shoulder: 'power', back: 'technique' };
+  function hurt(lines, why) {
+    if (c.inj) { c.inj.weeks = Math.min(8, c.inj.weeks + 1); lines.push(`Your ${PART[c.inj.part].toLowerCase()} got worse ${why}. ${c.inj.weeks} weeks to heal.`); return; }
+    c.inj = { part: pick(['knee', 'shoulder', 'back']), weeks: 2 + Math.floor(Math.random() * 4) }; if (c.inj.part === 'knee' && c.inj.weeks >= 5 && !c.chronic && Math.random() < 0.5) { c.chronic = 'knee'; c.chronicQ = 1; }
+    lines.push(`<b>Injury.</b> You hurt your ${PART[c.inj.part].toLowerCase()} ${why}. About ${c.inj.weeks} weeks to heal. Your ${HURT[c.inj.part]} suffers until then.`);
+  }
+  function heal(n, lines) { if (!c.inj) return; c.inj.weeks -= n; if (c.inj.weeks <= 0) { lines.push(`Your ${PART[c.inj.part].toLowerCase()} has healed.`); c.inj = null; } }
+  const fatg = d => { c.fat = clamp(c.fat + d, 0, 100); };
+  const f1 = x => (Math.round(x * 10) / 10).toFixed(1);
+
+  /* screens */
+  const bar = (n, v) => `<div class="st"><span>${n}</span><i><u style="width:${Math.round(v)}%"></u></i><b>${Math.round(v)}</b></div>`;
+  function statBlock() {
+    const s = c.s;
+    return `<div class="stats">${bar('Power', s.pow)}${bar('Technique', s.tec)}${bar('Balance', s.bal)}${bar('Stamina', s.sta)}</div>
+    <div class="chips"><span>${Math.round(c.cm)} cm · ${Math.round(c.kg)} kg</span><span class="${c.fat > 65 ? 'bad' : ''}">Fatigue ${Math.round(c.fat)}</span>${c.inj ? `<span class="bad">${PART[c.inj.part]} · ${c.inj.weeks} wk</span>` : ''}<span>Stablemaster ${Math.round(c.appr)}</span>${sek() ? '' : `<span>Senior bond ${c.bond}</span>`}<span>${c.coins} coins</span><span>Fans ${Math.round(c.fans || 0)}</span><span>vs ${c.rival.name} ${c.rv[0]}–${c.rv[1]}${c.rival.out > 0 ? ' · he is injured' : ''}</span></div>`;
+  }
+  function story(q, then) { if (mute) { c.q = null; return; } c.q = q; c.then = then; nextStory(); }
+  function nextStory() {
+    if (!c.q || !c.q.length) { const t = c.then; c.q = null; c.then = null; keep(); return route(t || 'hub'); }
+    const e = c.q[0];
+    if (e && e.ch) { keep(); api.sfx(e.ch === 'lvl' ? 'fanfare' : 'sting'); return show(`<div class="manga">${castArt(e.t, e.e, e.h) || art(e.e, e.h)}<p class="chap">${e.e}</p><h2 class="mtitle">${e.h}</h2>${fmt(e.t)}</div><div class="btns">${e.o.map((o, i) => `<button data-a="c:ch${i}"${i ? '' : ' class="primary"'}>${o}</button>`).join('')}</div>`); }
+    c.q.shift(); keep();
+    if (/^(Champion|Promotion|The top|Goal met|Special prize|Gold star|Act )/.test(e[0])) api.sfx('fanfare'); else if (/^(The prodigy|Demotion|Warning)/.test(e[0])) api.sfx('sting');
+    show(`<div class="manga">${(/^Act /.test(e[0]) ? '' : castArt(e[2], e[0], e[1])) || art(e[0], e[1])}<p class="chap">${e[0]}</p><h2 class="mtitle">${e[1]}</h2>${fmt(e[2])}</div><div class="btns"><button data-a="c:story" class="primary">Continue</button></div>`);
+  }
+  function choose(i) { const e = c.q && c.q[0]; if (!e || !e.ch || !e.o[i]) return nextStory(); c.q.shift(); const r = CHO[e.ch](i, e); if (r) c.q.unshift(r); nextStory(); }
+  function route(t) { if (t === 'hub') hub(); else if (t === 'tour') tourCard(); else if (t === 'title') api.title(); }
+
+  function intro() {
+    draft = { rival: { name: genName(), arche: pick(['pusher', 'belt', 'tech']), color: pick(FOE_COL), trait: pick(TRAITS) } };
+    show(`<p class="eyebrow">Story mode</p><h2>The biggest kid in eighth grade</h2><p class="lede story">Second biggest, if you ask ${draft.rival.name}. He is the boy from the next town over, and he has beaten you in the final of the shrine meet two years running. He tells everyone about it. Today is the third final, on the dirt ring behind the shrine, and four men in kimono are watching from the gate.</p><p class="small">You start at the very bottom, unranked, and climb six divisions to the top rank, yokozuna. So will he.</p><div class="btns"><button data-a="c:prol" class="primary">Fight the final</button><button data-a="c:prolskip">Skip the bout</button><button data-a="title">Back</button></div>`);
+  }
+  function prologue() {
+    if (!draft) return intro(); draft.pend = 1; const r = draft.rival;
+    api.bout({ name: 'You', mass: 80, str: 0.8, skill: 1, arche: 'human', color: '#f08a24', skin: '#f7d3ad', trait: 'mikan', pref: S().pref }, { name: r.name, arche: r.arche, mass: 84, skill: 0.14, str: 0.76, color: r.color, skin: '#eebf94', trait: r.trait, pref: 'l', rival: true }, { spar: true, label: 'Shrine meet final' });
+  }
+  function afterPrologue(win) {
+    if (!draft) return intro(); draft.pend = 0; draft.pro = win; const n = draft.rival.name;
+    const txt = win === true ? `${n} sits in the dirt with his mouth open. Three years of finals and you finally have one. "Fluke," he says. He does not shake your hand.` : win === false ? `${n} helps you up and holds your hand a moment too long. "Three in a row," he says, loud enough for the whole shrine. "See you next year. Oh wait. There is no next year."` : `The priest calls the final off when the rain comes down, which satisfies nobody, ${n} least of all.`;
+    show(`<p class="eyebrow">Shrine meet</p><h2>${win === true ? 'Champion' : win === false ? 'Runner-up, again' : 'Rained off'}</h2><p class="lede story">${txt}</p><p class="lede story">The four men at the gate each run a stable in the city. They talk to both of you, and they say the same thing: finish junior high, then come and live with us.</p><div class="btns"><button data-a="c:pick" class="primary">Hear them out</button></div>`);
+  }
+  function pickStable() {
+    show(`<p class="eyebrow">Choose your stable</p><h2>Where will you live?</h2><div class="btns">${STABLES.map((s, i) => `<button data-a="c:sb${i}"><i class="dot" style="background:${s.color}"></i>${s.name} stable<small>${s.blurb}<br>${s.perk}</small></button>`).join('')}</div>`);
+  }
+  let draft = null;
+  function pickName() {
+    const ns = []; while (ns.length < 5) { const n = genName(); if (!ns.includes(n)) ns.push(n); } draft.names = ns;
+    show(`<p class="eyebrow">${STABLES[draft.stable].name} stable</p><h2>Your ring name</h2><p class="lede">The stablemaster gives every wrestler a ring name. He offers you a few.</p><div class="btns">${ns.map((n, i) => `<button data-a="c:nm${i}">${n}</button>`).join('')}<button data-a="c:names">Other names</button><button data-a="c:nmB">Build or type your own<small>Mix name parts, roll the dice, or write it yourself</small></button></div>`);
+  }
+  function fresh(name, stable, st) {
+    const w = { v: 2, name, stable, year: 1, bi: 1, wk: 3, rank: { d: 0, n: 0 }, s: { pow: 18, tec: 15, bal: 20, sta: 22 }, kg: 82, fat: 10, inj: null, appr: 50, bond: 0, les: 0, coins: 3, hist: [], fl: { seen: {}, kadoban: false, ozRet: false }, rv: [0, 0], t: null, plan: null, q: null, sk: {}, skp: {}, home: {},
+      rival: { name: genName(), arche: pick(['pusher', 'belt', 'tech'].filter(a => a !== st.style)), color: pick(FOE_COL.filter(x => x !== st.color)), trait: pick(TRAITS) } };
+    for (const k in st.start) { if (k === 'kg') w.kg += st.start.kg; else w.s[k] += st.start[k]; }
+    w.sk[SKST[st.style]] = 1; w.school = 0; w.prz = { op: 0, fs: 0, te: 0 }; w.kin = 0; extras(w); const me = c; c = w; w.world = mkWorld(); c = me; return w;
+  }
+  function begin(name) {
+    const st = STABLES[draft.stable];
+    c = fresh(name, draft.stable, st);
+    if (draft.rival) { const rs = pick([0, 1, 2, 3].filter(x => x !== draft.stable)); c.rival = Object.assign({}, draft.rival, { stable: rs, arche: STABLES[rs].style }); if (draft.pro != null) c.fl.pro = draft.pro ? 1 : 0; }
+    const rv = c.rival, rst = rv.stable != null ? STABLES[rv.stable].name : 'a rival';
+    story([
+      ['Act I', 'The Bottom Rung', ACTS[0][2]],
+      ['Graduation', 'You move in', `You are fifteen, ${Math.round(c.cm)} cm and ${Math.round(c.kg)} kg, and still growing. The day after junior high ends you carry one bag through the gate of ${st.name} stable. ${st.boss} looks you over once. "From today you are ${name}. You belong to the stable now."`],
+      ['Stable life', 'The bottom of the ladder', `You are woken before dawn. The lowest ranks do chores first, then train on an empty stomach. Baths and meals go by rank, so you bathe last and eat last. In the afternoon there is cleaning, laundry and your turn on kitchen duty.`],
+      ['Stable life', `Your senior, ${st.senior}`, `Every recruit is assigned to an experienced wrestler to learn how things are done. Yours is ${st.senior}. Fetch for him, listen, and he will teach you things the practice ring will not.`],
+      ['The rival', rv.name, `${rv.name} took the offer from ${rst} stable, four streets away. He sends a postcard of their front gate. On the back: "${c.fl.pro === 1 ? 'That final does not count. Professional rings only.' : 'Bigger stable. Better food. Try to keep up.'}" The seniors already compare the two of you.`],
+      ['Stable life', 'What you know', `Right now you can thrust, push, grab the belt and force a man out. That is all. You arrive already knowing one thing more, the ${st.name} way: <b>${SK.find(k => k[0] === SKST[st.style])[1]}</b>. Everything else is learned in technique lessons, one move at a time.`],
+      ['First steps', 'Maezumo', `New recruits wrestle in maezumo, a short tournament held before they have a rank. How you do there sets your first spot at the bottom of Jonokuchi, the lowest division. Your first bout as a professional is already drawn: ${rv.name}. You have two weeks to get ready.`]
+    ], 'hub');
+  }
+
+  let tab = 'train';
+  function youSpec() { return encodeURIComponent(JSON.stringify({ bg: 'hall', figs: [Object.assign(castFig('you', 'neutral'), { label: '', x: 0.5, sc: 1.25 })] })); }
+  function schoolCard(msg) {
+    const L = SCHOOL[c.school], un = L.un && !c.sk[L.un] ? SK.find(k => k[0] === L.un) : null, done = SCHOOL.slice(0, c.school).map(x => '✓ ' + x.n).join(' · ');
+    api.show(`<p class="eyebrow">Stable school · lesson ${c.school + 1} of ${SCHOOL.length}</p><h2>${L.n}</h2>${msg ? `<p class="lede">${msg}</p>` : ''}<p>${L.t}</p><p><b>How:</b> ${L.h}</p>${un ? `<p><b>Pass it to unlock:</b> ${un[1]} <small>(${un[2]})</small></p>` : L.real ? '<p><b>Pass it</b> to leave the school and start your first weeks in the stable.</p>' : ''}${done ? `<p class="small">${done}</p>` : ''}<div class="btns"><button data-a="c:school" class="primary">Step onto the practice ring</button><button data-a="c:schoolskip">Skip the school (moves stay locked)</button><button data-a="title">Title</button></div>`);
+  }
+  function schoolDone(win, used) {
+    const L = SCHOOL[c.school]; c.pend = null; if (!(L.goal === 'win' ? win : used)) { keep(); return schoolCard('Not yet. Have another go: there is no penalty for trying again.'); }
+    const un = L.un && !c.sk[L.un] ? SK.find(k => k[0] === L.un) : null; if (un) c.sk[un[0]] = 1; c.school++; keep(); api.sfx('pick');
+    if (c.school >= SCHOOL.length) return api.show(`<p class="eyebrow">Stable school</p><h2>You have graduated</h2><p class="lede">You can drive, pull, read a shove, read a throw and set up a finish. The rest of the techniques are taught in the stable's weekly lessons, and the harder ones need the strength or skill to match.</p><div class="btns"><button data-a="c:hub" class="primary">Begin your career</button></div>`);
+    schoolCard(`Passed: ${L.n}.${un ? ' Unlocked: ' + un[1] + '.' : ''}`);
+  }
+  function hub() {
+    sync(); if (!c) return dj() ? prospects() : intro(); if (c.q && c.q.length) return nextStory(); if (c.school != null && c.school < SCHOOL.length) return schoolCard(); if (c.t) return tourCard();
+    const ready = c.wk > 4, T = (k, n) => `<button data-a="c:tab:${k}" class="${tab === k ? 'on' : ''}">${n}</button>`, act = ACTS[actOf(c.rank)];
+    const body = { train: `<button data-a="c:moves">Techniques<small>${SK.filter(k => c.sk[k[0]]).length} of ${SK.length} learned</small></button><button data-a="c:tips">How career works</button>`,
+      wrestler: `<button data-a="look:c">Your wrestler<small>Look, belt, ceremonial apron</small></button><button data-a="c:gear">Gear</button>${dj() ? `<button data-a="c:dojo">Your stable</button>` : `<button data-a="c:home">Home and savings<small>${c.coins} coins</small></button>`}${!dj() && c.rank.d === 6 && c.rank.n === -3 ? `<button data-a="c:retire">Retire and open your stable</button>` : ''}`,
+      people: `<button data-a="c:rivals">Rivals<small>${c.rival.name} ${c.rv[0]}–${c.rv[1]}${c.bv[0] + c.bv[1] ? ` · ${c.boss.name} ${c.bv[0]}–${c.bv[1]}` : ''}</small></button><button data-a="c:sheet">Ranking sheet<small>Where you stand, and who is around you</small></button>`,
+      record: `<button data-a="c:troph">Trophy room<small>${c.hist.filter(h => h.yu === 1).length} championships</small></button><button data-a="c:hist">Career record<small>${c.hist.length} tournaments · ${c.prz.op + c.prz.fs + c.prz.te} special prizes · ${c.kin} gold stars</small></button><button data-a="ach:c">Achievements<small>${Object.keys(S().ach || {}).length} of ${ACH.length}</small></button>` }[tab] || '';
+    show(`<div class="hcard"><canvas class="mini" width="320" height="300" data-spec="${youSpec()}"></canvas><div><p class="eyebrow">${stb().name} stable · Age ${c.age}</p><h2>${c.name}</h2><p class="rank">${rankName(c.rank)}${c.fl.kadoban ? ' · kadoban' : ''}</p>${epithet() ? `<p class="small">“${EPI[epithet()]}”</p>` : ''}<p class="small">${act[0]} · ${act[1]}</p></div></div>
+    <div class="st"><span>Level ${c.lvl}</span><i><u style="width:${Math.round(c.xp / need() * 100)}%;background:#e8b93a"></u></i><b></b></div>${statBlock()}
+    <div class="next"><b>${ready ? 'Tournament time' : `Week ${c.wk} of 4`}</b><span>${bashoTxt()} · Year ${c.year}</span></div>
+    <div class="btns">${ready ? `<button data-a="c:enter" class="primary big">Enter the tournament</button>` : `<button data-a="c:plan" class="primary big">Plan this week</button>`}</div>
+    <div class="tabs">${T('train', 'Train')}${T('wrestler', 'Wrestler')}${T('people', 'Rivals')}${T('record', 'Record')}</div>
+    <div class="btns">${body}<button data-a="title">Save and quit to title</button></div>`);
+  }
+  function trophies() {
+    const yus = c.hist.filter(h => h.yu === 1), cup = d => d === 6 ? '#e8b93a' : d === 5 ? '#c9c2b0' : '#c98f5a';
+    show(`<h2>Trophy room</h2><p class="small">Everything ${c.name} has won.</p>
+    <div class="troph">${yus.length ? yus.map(h => `<div><svg viewBox="0 0 40 44" width="46" height="50"><path d="M8 4h24v10a12 12 0 0 1-24 0z" fill="${cup(h.d)}" stroke="#1d1a1f" stroke-width="2"/><path d="M8 7H3a6 6 0 0 0 6 8M32 7h5a6 6 0 0 1-6 8" fill="none" stroke="#1d1a1f" stroke-width="2"/><rect x="17" y="25" width="6" height="8" fill="${cup(h.d)}" stroke="#1d1a1f" stroke-width="2"/><rect x="10" y="33" width="20" height="7" fill="#5a3b22" stroke="#1d1a1f" stroke-width="2"/></svg><b>${DIV[h.d].name}</b><span>${BASHO[h.b][0]} · Y${h.y} · ${h.w}–${h.l}</span></div>`).join('') : '<p class="small">No championships yet. The first one is the hardest.</p>'}</div>
+    <div class="book one"><div class="${c.prz.op ? 'got' : ''}"><b>Outstanding Performance · ${c.prz.op}</b><span>Beat the best, or take the cup</span></div><div class="${c.prz.fs ? 'got' : ''}"><b>Fighting Spirit · ${c.prz.fs}</b><span>Eleven wins, or ten in your first top-division tournament</span></div><div class="${c.prz.te ? 'got' : ''}"><b>Technique · ${c.prz.te}</b><span>Ten wins, won three different ways</span></div><div class="${c.kin ? 'got' : ''}"><b>Gold stars · ${'★'.repeat(Math.min(10, c.kin)) || '–'}</b><span>A maegashira beating the yokozuna</span></div><div class="${c.fans >= 100 ? 'got' : ''}"><b>Fans · ${Math.round(c.fans || 0)}</b><span>They grow with wins, prizes and tours</span></div></div>
+    <div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
+  }
+  function rivals() {
+    const r = c.rival, warm = c.arc.resp > 0, spec = encodeURIComponent(JSON.stringify({ bg: 'duel', figs: [Object.assign(castFig('rival', warm ? 'grin' : 'angry'), { x: c.bv[0] + c.bv[1] ? 0.28 : 0.5 })].concat(c.bv[0] + c.bv[1] ? [Object.assign(castFig('boss', 'neutral'), { x: 0.72 })] : []) }));
+    const nem = (c.world || []).filter(e => e.yw + e.yl > 0).sort((a, b) => (b.yw + b.yl) - (a.yw + a.yl)).slice(0, 6);
+    const ARCN = { prodigy: 'Prodigy', legend: 'Legend', journey: 'Journeyman', yoyo: 'Up and down', late: 'Late bloomer', never: 'Still waiting', fade: 'Fading name' }, topW = (c.world || []).slice().sort((a, b) => b.lv - a.lv).slice(0, 8); topW.forEach(arcOf);
+    const who = (topW.length ? `<h3>Who's who at the top</h3><div class="book one">${topW.map(e => `<div class="got"><b>${e.name} · ${ARCN[e.arc] || ''}</b><span>${e.age} years old · turned professional at ${e.deb} · ${e.bn || 0} tournaments, ${e.kk || 0} winning records${e.yw + e.yl ? ` · you ${e.yw}–${e.yl}` : ' · not yet met'}</span></div>`).join('')}</div>` : '') + ((c.hof || []).length ? `<h3>Hall of fame</h3><div class="book one">${c.hof.slice().reverse().slice(0, 10).map(h => `<div class="got"><b>${h.n} · retired at ${h.a}</b><span>${ARCN[h.arc] || 'Wrestler'} · ${h.bn} tournaments, ${h.kk} winning records${h.yw + h.yl ? ` · you ${h.yw}–${h.yl}` : ''}</span></div>`).join('')}</div>` : '');
+    const show = h => { if (mute) return; const k = h.lastIndexOf('<div class="btns">'); api.show(k >= 0 ? h.slice(0, k) + who + h.slice(k) : h + who); };
+    show(`<h2>Rivals</h2><canvas class="cast" width="640" height="300" data-spec="${spec}"></canvas>
+    <div class="book one"><div class="got"><b>${r.name} · your rival</b><span>${r.stable != null ? STABLES[r.stable].name + ' stable · ' : ''}${STYLE[r.arche] || ''}<br>Head to head ${c.rv[0]}–${c.rv[1]} · ${warm ? 'friends, mostly' : c.arc.resp < 0 ? 'there is no love lost' : 'it is complicated'}${r.out > 0 ? ' · injured' : ''}</span></div>
+    ${c.bv[0] + c.bv[1] || c.rank.d >= 3 ? `<div class="got"><b>${c.boss.name} · the prodigy</b><span>${c.boss.ret ? 'Retired' : c.fl.byoko ? 'Yokozuna' : 'Unbeaten in his division'} · you against him ${c.bv[0]}–${c.bv[1]}</span></div>` : ''}
+    ${nem.map(e => `<div><b>${e.name}</b><span>${STYLE[e.arche]} · age ${e.age} · you ${e.yw}–${e.yl}</span></div>`).join('')}</div>
+    <div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
+  }
+  function sheet() {
+    const L0 = lv(c.rank), D = DIV[c.rank.d], rows = (c.world || []).map(e => ({ n: e.name, lv: e.lv, e })).concat([{ n: c.name, lv: L0, you: 1 }]);
+    if (!(c.rival.out > 0)) rows.push({ n: c.rival.name, lv: L0 + clamp((c.rv[1] - c.rv[0]) * 0.012, -0.05, 0.05) + 0.004, rival: 1 });
+    if (c.boss && !c.boss.ret && c.rank.d >= 3) rows.push({ n: c.boss.name, lv: c.fl.byoko ? 1 : 0.9, boss: 1 });
+    rows.sort((a, b) => b.lv - a.lv); const me = rows.findIndex(x => x.you), lo = Math.max(0, me - 7), part = rows.slice(lo, lo + 15);
+    const tl = {}; { let oz = 0, sk2 = 0, ko = 0, mg = 0; rows.forEach((x, i) => { const v = x.you ? null : x.lv; let L; if (x.you) { tl[i] = rankName(c.rank); if (c.rank.d === 6) { if (c.rank.n === -2) oz++; else if (c.rank.n === -1) sk2++; else if (c.rank.n === 0) ko++; else mg = Math.max(mg, c.rank.n * 2); } return; }
+      if (v >= 0.985 || x.boss && c.fl.byoko) L = 'Yokozuna'; else if (v >= 0.94 && oz < 3) { oz++; L = 'Ozeki'; } else if (v >= 0.9 && sk2 < 2) { sk2++; L = 'Sekiwake'; } else if (v >= 0.86 && ko < 2) { ko++; L = 'Komusubi'; } else if (v >= 0.68) { mg++; L = 'Maegashira ' + Math.min(17, Math.ceil(mg / 2)) + (mg % 2 ? ' E' : ' W'); }
+      else if (v < 0.04) L = 'Maezumo'; else { L = 'Jonokuchi'; for (let d2 = 5; d2 >= 1; d2--) { const D2 = DIV[d2]; if (v >= D2.lo) { L = D2.name + ' ' + clamp(Math.round(1 + (D2.hi - v) / (D2.hi - D2.lo) * (D2.n - 1)), 1, D2.n) + (i % 2 ? ' W' : ' E'); break; } } } tl[i] = L; }); }
+    const lab = i => tl[i];
+    show(`<p class="eyebrow">${BASHO[c.bi][0]} tournament · Year ${c.year}</p><h2>Ranking sheet</h2><p class="small">The men around you on the sheet. They climb, they age, they retire. Your record against each is on the right.</p>
+    <div class="banz">${part.map((x, k) => { const i = lo + k; return `<div class="${x.you ? 'me' : x.rival ? 'rv' : x.boss ? 'bs' : ''}"><i>${x.you ? rankName(c.rank) : lab(i)}</i><b>${x.n}</b><span>${x.e ? (x.e.yw + x.e.yl ? x.e.yw + '–' + x.e.yl : '·') : x.rival ? c.rv[0] + '–' + c.rv[1] : x.boss ? c.bv[0] + '–' + c.bv[1] : 'you'}</span></div>`; }).join('')}</div>
+    <div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
+  }
+  function tips() {
+    show(`<h2>How career works</h2><div class="help">
+    <p><b>The loop</b> Four weeks of stable life, then a tournament. Six tournaments a year. Below Juryo you fight 7 bouts a tournament. In Juryo and Makuuchi you fight 15.</p>
+    <p><b>Stats</b> Power is how hard you push and throw. Technique adds to every throw, pull and trip. Balance is how far you can lean before you fall. Stamina is how fast you recover in a bout.</p>
+    <p><b>Weight</b> Heavier hits harder and is harder to move. Too heavy for your power and your stamina recovers slower.</p>
+    <p><b>Fatigue</b> Hard training piles it up. Walk into a tournament tired and you start every bout short of breath, and injuries come easier.</p>
+    <p><b>Injuries</b> A hurt knee costs balance, a shoulder costs power, a back costs technique. Rest and the clinic heal faster. You can fight hurt and risk making it worse, or sit out. Every bout you miss counts as a loss.</p>
+    <p><b>Chores and your senior</b> Below Juryo, chores keep the stablemaster happy, and a happy stablemaster means better coaching. Attending your senior earns lessons.</p>
+    <p><b>Techniques</b> You start with the basics and one move from your stable. Take a technique lesson in the morning to drill a new move. Land it in the drill for double progress. Locked moves do nothing in a real bout.</p>
+    <p><b>Coins</b> Spend them under Home and savings: an apartment, a kitchen, a treatment room, and in the top division an elder share. With the share, a yokozuna can retire, open his own stable and raise new wrestlers.</p>
+    <p><b>Rising</b> A winning record moves you up, a losing record moves you down. Ozeki needs about 33 wins over three tournaments in the junior champion ranks. Yokozuna needs two championships in a row as ozeki, or close to it.</p>
+    <p class="small">Rank movement here is a simplified model of the real ranking sheet. Stables, wrestlers and coin amounts are invented.</p></div><div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
+  }
+  function hist() {
+    const rows = c.hist.slice().reverse().map(h => `<div class="got"><b>Y${h.y} ${BASHO[h.b][0]} · ${rankName(h)}</b><span>${h.w}–${h.l}${h.yu === 1 ? ' · Champion' : h.yu === 2 ? ' · Runner-up' : ''}</span></div>`).join('');
+    const yu = c.hist.filter(h => h.yu === 1).length, tw = c.hist.reduce((a, h) => a + h.w, 0), tl = c.hist.reduce((a, h) => a + h.l, 0);
+    show(`<h2>Career record</h2><p class="small">${tw} wins, ${tl} losses · ${yu} championship${yu === 1 ? '' : 's'} · vs ${c.rival.name}: ${c.rv[0]}–${c.rv[1]}</p><p class="small">Special prizes: Outstanding Performance ${c.prz.op} · Fighting Spirit ${c.prz.fs} · Technique ${c.prz.te} · Gold stars ${c.kin}</p><div class="book one">${rows || '<div><b>No tournaments yet</b></div>'}</div><div class="btns"><button data-a="c:hub" class="primary">Back</button><button data-a="c:wipe">Retire and start over</button></div>`);
+  }
+
+  /* the week */
+  function planM() {
+    show(`<p class="eyebrow">Week ${c.wk} · Morning practice</p><h2>What do you work on?</h2>${c.inj ? `<p class="small">You are injured. Hard training gives half the gain and can make it worse.</p>` : ''}<div class="btns">${MORN.filter(m => m.k !== 'degeiko' || !(c.rival.out > 0)).map(m => `<button data-a="c:m:${m.k}">${m.n}<small>${m.d} Fatigue ${m.f > 0 ? '+' : ''}${m.f}</small></button>`).join('')}<button data-a="c:hub">Back</button></div>`);
+  }
+  function aftOpts() {
+    const o = [];
+    if (!sek()) { o.push(['chores', 'Chores', 'Scrub the baths, do the laundry, take your turn in the kitchen. The stablemaster notices.']); o.push(['attend', `Attend ${stb().senior}`, 'Carry his bag, run his errands, listen. Builds your bond and earns advice.']); }
+    else { o.push(['fans', 'Supporters\' dinner', 'Shake hands and pose for photos. Coins and a full stomach.']); o.push(['mentor', 'Coach the juniors', 'Teach the recruits. The stablemaster approves, and teaching sharpens you.']); }
+    o.push(['eat', 'Second helping and a nap', 'Eat until it hurts, then sleep. Weight up, fatigue down a little.']);
+    o.push(['rest', 'Rest', 'Stay off your feet. Fatigue down a lot, injuries heal faster.']);
+    if (c.coins >= 3 || free()) o.push(['clinic', free() ? 'Clinic' : 'Clinic · 3 coins', 'Treatment and massage. Injuries heal much faster, fatigue down.']);
+    return o;
+  }
+  const free = () => !!(c.stable === 'own' && dj().fac.clinic);
+  function planA() {
+    show(`<p class="eyebrow">Week ${c.wk} · Afternoon</p><h2>And after the meal?</h2><div class="btns">${aftOpts().map(o => `<button data-a="c:a:${o[0]}">${o[1]}<small>${o[2]}</small></button>`).join('')}<button data-a="c:plan">Back</button></div>`);
+  }
+  function runWeek() {
+    if (c.plan.m === 'degeiko') { c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), rivalCfg(), bopt({ spar: true, label: 'At ' + c.rival.name + '\'s stable' })); }
+    if (c.plan.m === 'spar') { const e = genFoe(lv(c.rank) + rr(-0.02, 0.05)); e.name = pick(['Tetsu', 'Gonta', 'Kabu', 'Daizu', 'Hoshi']) + pick(NAME_B); c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), e, bopt({ spar: true, label: 'Practice bout' })); }
+    if (c.plan.m === 'lesson') { const k = SK.find(x => x[0] === c.plan.k); c.pend = { type: 'drill' }; keep(); return api.bout(pcfg(), { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, drill: k[0], label: 'Drill: ' + k[1], how: k[1] + ': ' + k[2] + '. Land it on your partner.' })); }
+    doWeek(null);
+  }
+  function lessonPick() {
+    const rows = SK.filter(k => !c.sk[k[0]]).map(k => { const ok = !k[5] || c.s[k[5]] >= k[6]; return `<button ${ok ? `data-a="c:k:${k[0]}"` : 'disabled'}>${k[1]}<small>${k[3]}<br>${k[2]} · ${ok ? `Progress ${c.skp[k[0]] || 0} of ${k[4]}` : `Needs ${STN[k[5]]} ${k[6]}`}</small></button>`; }).join('');
+    show(`<p class="eyebrow">Week ${c.wk} · Technique lesson</p><h2>What do you learn?</h2><p class="small">You drill it on a partner with the move switched on. Land it for double progress.</p><div class="btns">${rows || '<p class="small">You know every technique.</p>'}<button data-a="c:plan">Back</button></div>`);
+  }
+  function moves() {
+    show(`<h2>Techniques</h2><p class="small">Always available: thrust, steady push, grab the belt, tug, belly bump, force out.</p><div class="book one">${SK.map(k => `<div class="${c.sk[k[0]] ? 'got' : ''}"><b>${k[1]}${c.sk[k[0]] ? '' : ' · locked'}</b><span>${k[2]}${c.sk[k[0]] ? '' : ` · ${c.skp[k[0]] || 0} of ${k[4]}${k[5] ? ` · needs ${STN[k[5]]} ${k[6]}` : ''}`}</span></div>`).join('')}</div><div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
+  }
+  function doWeek(spar, used) {
+    const L = [], m = MORN.find(x => x.k === c.plan.m), a = c.plan.a, hard = m.k !== 'light';
+    if (m.st) { const g = gain(m.st, 3.2); L.push(`${m.n}: ${({ pow: 'Power', tec: 'Technique', bal: 'Balance', sta: 'Stamina' })[m.st]} +${f1(g)}.`); }
+    else if (m.k === 'spar') { const b = spar ? 1.5 : 0.8; for (const k of ['pow', 'tec', 'bal', 'sta']) gain(k, b); gain('tec', 0.8); L.push(spar ? 'You won the practice bout. Every stat rose, technique most.' : 'You lost the practice bout. You still learned from it.'); }
+    else if (m.k === 'degeiko') { const b = spar ? 1.7 : 1.1; for (const k of ['pow', 'tec', 'bal', 'sta']) gain(k, b); gain('tec', 1); c.arc.resp = (c.arc.resp || 0) + 1; c.dg = (c.dg || 0) + 1;
+      L.push(spar ? `You beat ${c.rival.name} in his own ring. Nobody in his stable says a word. Every stat rose.` : `${c.rival.name} put you down in front of his stablemates, then pulled you up by the arm. Every stat rose.`);
+      L.push(c.rvStudy ? `While you were there you saw what he drills: defence against your ${STUDY[c.rvStudy]}.` : pick([`On the way out he says, "Same time next month." It is not a question.`, `His stablemaster watches you leave and writes something down.`])); }
+    else if (m.k === 'lesson') { const k = SK.find(x => x[0] === c.plan.k), pts = (used ? 2 : 1) + (stb().own ? 1 : 0); c.skp[k[0]] = (c.skp[k[0]] || 0) + pts; gain('tec', 1.2);
+      if (c.skp[k[0]] >= k[4]) { c.sk[k[0]] = 1; L.push(`<b>Unlocked: ${k[1]}.</b> ${k[2]}. ${k[3]}`); } else L.push(`${k[1]}: ${used ? 'you landed it in the drill.' : 'you did not land it this time.'} Progress ${c.skp[k[0]]} of ${k[4]}.`); }
+    else L.push('An easy morning. Your body thanks you.');
+    fatg(m.f); if (hard) c.kg -= 0.3;
+    if (hard) { const p = (c.inj ? 0.22 : 0.02 + Math.max(0, c.fat - 55) * 0.004) * (1 + Math.max(0, (c.age || 15) - 30) * 0.1); if (Math.random() < p) hurt(L, 'in practice'); }
+    if (a === 'chores') { c.appr = Math.min(100, c.appr + 6); fatg(5); L.push('Chores done properly. The stablemaster nods.'); }
+    else if (a === 'attend') {
+      c.bond += c.appr > 60 ? 2 : 1; fatg(4); gain('tec', 0.6); c.appr = Math.min(100, c.appr + 1); L.push(`You attend ${stb().senior} all afternoon.`);
+      while (c.les < LESSONS.length && c.bond >= LESSONS[c.les][0]) { const l = LESSONS[c.les++]; for (const k in l[3]) c.s[k] = Math.min(100, c.s[k] + l[3][k]); L.push(`<b>Lesson: ${l[1]}.</b> "${l[2]}"`); }
+    }
+    else if (a === 'fans') { c.coins += 5; c.kg += 0.8; fatg(3); L.push('The supporters are generous. +5 coins.'); }
+    else if (a === 'mentor') { c.appr = Math.min(100, c.appr + 4); gain('tec', 0.9); fatg(3); L.push('You coach the recruits through belt drills.'); }
+    else if (a === 'eat') { const k = 1.6 * (stb().m.kg || 1) * (c.home.kitchen ? 1.4 : 1) * clamp((185 - c.kg) / 60, 0.15, 1); c.kg += k; fatg(-8); L.push(`Three bowls and a long nap. +${f1(k)} kg.`); }
+    else if (a === 'rest') { fatg(-22); heal(c.home.treat ? 2 : 1, L); L.push('A quiet afternoon off your feet.'); }
+    else if (a === 'clinic') { if (!free()) c.coins -= 3; fatg(-14); heal(2, L); L.push('The clinic works on you for an hour.'); }
+    if (!sek() && a !== 'chores' && a !== 'attend') { c.appr = Math.max(0, c.appr - 5); L.push('You skipped your chores. It was noticed.'); }
+    heal(1, L); fatg((c.home.apt ? -10 : -6) - (c.items && c.items.sandals ? 1 : 0)); { const a = c.age || 15, grow = a < 18 ? 0.8 : a < 21 ? 0.55 : a < 25 ? 0.25 : 0.05; if (c.kg < 150) c.kg += grow * (stb().m.kg ? 1.15 : 1); } c.kg = clamp(c.kg, 65, 200); c.coins += pay();
+    xp(m.k === 'light' ? 3 : m.k === 'spar' ? (spar ? 14 : 9) : 8); const ev = weekEvent(); c.wk++; c.plan = null; c.pend = null; keep();
+    show(`<p class="eyebrow">Week report</p><h2>${m.n}</h2><div class="help">${L.map(x => `<p>${x}</p>`).join('')}${ev ? `<p class="evt">${ev.t}</p>` : ''}</div>${statBlock()}<div class="btns">${ev && ev.o ? ev.o.map((o, i) => `<button data-a="c:ev${i}" class="${i ? '' : 'primary'}">${o}</button>`).join('') : `<button data-a="c:hub" class="primary">Continue</button>`}</div>`);
+  }
+  const EVENTS = [
+    { t: () => `${stb().senior} catches you in the kitchen at midnight with a bowl of rice.`, o: ['Offer him half', 'Say it is for the cat'], f: [() => { c.bond += 2; c.kg += 0.5; return 'He laughs and sits down. Bond +2.'; }, () => { c.kg += 1; c.appr = Math.max(0, c.appr - 3); return 'There is no cat. He tells the stablemaster.'; }] },
+    { t: () => 'The pot scorches on your kitchen shift.', o: ['Stay up and cook it again', 'Serve it and say nothing'], f: [() => { fatg(8); c.appr = Math.min(100, c.appr + 3); return 'Nobody ever knows. You are exhausted.'; }, () => { c.appr = Math.max(0, c.appr - 6); return 'Everybody knows.'; }], low: 1 },
+    { t: () => 'Another stable visits for a joint practice session. New bodies, new tricks.', e: () => { gain('tec', 1.6); fatg(6); } },
+    { t: () => 'A letter from home. Your mother has cut out every line the local paper printed about you.', e: () => { fatg(-8); } },
+    { t: () => 'You catch a cold going around the stable.', e: () => { fatg(12); } },
+    { t: () => `${stb().boss} watches your whole session without a word, then corrects your feet.`, e: () => { gain('bal', 1.4); c.appr = Math.min(100, c.appr + 2); } },
+    { t: () => `Word comes that ${c.rival.name} is training twice a day.`, e: () => { } },
+    { t: () => 'A supporter sends a crate of mandarins to the stable. They are gone in an hour.', e: () => { c.kg += 0.4; fatg(-3); } }
+  ];
+  function weekEvent() {
+    if (Math.random() > 0.4) { c.ev = null; return null; }
+    let i; do { i = Math.floor(Math.random() * EVENTS.length); } while (EVENTS[i].low && sek());
+    const e = EVENTS[i]; if (e.e) { e.e(); c.ev = null; return { t: e.t() }; }
+    c.ev = i; return { t: e.t(), o: e.o };
+  }
+  function evPick(k) { const e = EVENTS[c.ev]; if (!e) return hub(); const txt = e.f[k](); c.ev = null; keep(); show(`<p class="eyebrow">Week report</p><p class="lede story">${txt}</p>${statBlock()}<div class="btns"><button data-a="c:hub" class="primary">Continue</button></div>`); }
+
+  /* the tournament */
+  function enter() {
+    const D = DIV[c.rank.d];
+    const mkRace = t => { const n = t.n, names = []; if (!(c.rival.out > 0)) names.push([c.rival.name, 1]); if (c.boss && !c.boss.ret && c.rank.d >= 5) names.push([c.boss.name, 2]); while (names.length < 4) { const g2 = genFoe(lv(c.rank) + 0.03); if (!names.some(x => x[0] === g2.name)) names.push([g2.name, 0]); } const lead = Math.floor(Math.random() * names.length); return names.map((x, k) => { const fin = k === lead ? t.best : Math.max(0, t.best - 1 - Math.floor(Math.random() * 3)), losses = n - fin, days = []; for (let i = 0; i < n; i++) days.push(i); for (let i = days.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [days[i], days[j]] = [days[j], days[i]]; } const L = {}; days.slice(0, losses).forEach(dd => { L[dd] = 1; }); return { n: x[0], k: x[1], L }; }); };
+    c.t = { i: 0, n: D.b, w: 0, l: 0, opp: null, out: false, best: D.b === 15 ? pick([11, 12, 12, 13, 13, 13, 14, 14]) : 7, po: null, rivalAt: c.rival.out > 0 ? -1 : c.rank.d === 0 ? 0 : c.rank.d >= 5 ? D.b - 1 : Math.floor(D.b * 0.7), bossAt: c.boss && c.boss.ret ? -1 : (c.rank.d === 5 && !c.bv[0] && !c.bv[1]) || (c.rank.d === 6 && c.rank.n <= 4) ? D.b - 2 : -1 }; try { c.t.race = mkRace(c.t); } catch (e) { c.t.race = null; }
+    { const t = c.t, r = Math.random(), cats = ['push', 'belt'].concat(c.sk.throw ? ['throw'] : [], c.sk.pull ? ['pull'] : [], c.sk.trip ? ['trip'] : []); t.goal = !mute && c.rank.d >= 1 ? (t.rivalAt >= 0 && r < 0.3 ? { k: 'rival' } : r < 0.6 ? { k: 'kim', c: pick(cats) } : { k: 'wins', n: t.n === 15 ? 9 : 5 }) : null; if (c.items && c.items.tonic) { c.items.tonic = 0; c.fat = 0; } }
+    if (c.cup && !mute) { c.cup = 0; c.cupBack = 1; }
+    if (c.sitNext && !mute) { c.sitNext = 0; const t = c.t; t.l = t.n; t.i = t.n; t.out = true; keep(); return show(`<p class="eyebrow">${bashoTxt()}</p><h2>Recovering</h2><p class="lede">You watch the tournament from a hospital bed with your leg in a brace. Every bout is a loss by default. The knee feels better than it has in years.</p><div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
+    keep(); tourCard();
+  }
+  function nextOpp() {
+    const t = c.t, L0 = lv(c.rank); if (t.i === t.rivalAt) return rivalCfg(); if (t.i === t.bossAt) return { shp: { belly: 1.08, chest: 1.16, leg: 1.12, tall: 1.06, brow: 2 }, sek: true, name: c.boss.name, arche: 'belt', mass: 158, skill: clamp(Math.max(L0 + 0.08, c.rank.d === 6 ? 0.93 : 0), 0.3, 0.985), str: 0.74 + 0.4 * clamp(L0 + 0.1, 0, 1), color: c.boss.color, skin: '#eebf94', trait: c.boss.trait, pref: 'r', boss: true };
+    const base = L0 > 0.86 ? 0.84 + (L0 - 0.86) * 0.4 : L0, tgt = base + rr(-0.05, 0.03) + (t.n === 15 ? (t.i / 14 - 0.5) * 0.07 : 0) + (t.w - t.l) * 0.006;
+    if (!c.world || !c.world.length) return genFoe(tgt); t.met = t.met || []; const cand = c.world.filter(e => !t.met.includes(e.id)).sort((a, b) => Math.abs(a.lv - tgt) - Math.abs(b.lv - tgt)).slice(0, 5); if (!cand.length) return genFoe(tgt); const e = pick(cand); t.met.push(e.id); return stakeOf(foeFrom(e), e);
+  }
+  function tourCard() {
+    const t = c.t; if (!t) return hub(); if (t.po) return playoffCard(); if (t.i >= t.n) return tourEnd();
+    if (!t.opp) { t.opp = nextOpp(); if (c.rank.d === 6) t.opp.kensho = 1 + Math.floor(Math.random() * 3) + Math.floor((c.fans || 0) / 120) + (t.opp.rival ? 3 : 0) + (t.opp.boss ? 10 : 0) + (c.rank.n <= 0 ? 2 : 0) + (c.rank.n <= -2 ? 4 : 0) + (t.i >= t.n - 3 ? 2 : 0); keep(); } const f = t.opp, p = pcfg();
+    if (t.pre !== t.i) { const F = c.fl, rn = c.rival.name, once = k => { if (F['p_' + k]) return false; F['p_' + k] = 1; return true; }; let sc = null;
+      if (f.rival && c.rank.d === 0 && once('r0')) sc = ['Maezumo', 'Bout one', `The first bout of your professional life. Of course it is him.¶@rival:Three finals and now this. Try not to cry in front of the professionals.¶@you:You first.`];
+      else if (f.rival && c.rank.d >= 5 && once('r5')) sc = ['Juryo', 'Silk belts', `Two boys from one shrine meet, both in silk now, both paid. The crowd does not know the story yet. You both do.¶@rival:Same as always?¶@you:Same as always.`];
+      else if (f.rival && t.n === 15 && t.i === t.n - 1 && t.w >= t.best - 2 && once('fin' + c.hist.length)) sc = ['Senshuraku', 'The final day', `Day fifteen. ${t.w} wins. Somewhere a man is working out who takes the cup depending on this bout. ${rn} is working out nothing at all. He is just looking at you.¶@rival:${c.rv[0] > c.rv[1] ? 'Not today. Not this one.' : 'You know how this ends.'}`];
+      else if (f.boss && once('b0')) sc = ['The prodigy', c.boss.name, `He does not warm up. He stands at the edge of the ring and waits for you like a man waiting for a train.¶@boss:Do not waste my time.`];
+      else if (f.boss && c.rank.n <= -2 && once('b2')) sc = ['The mountain', 'Ozeki against the summit', `Everyone in the hall has been waiting years for this bout. So have you.¶@boss:You got here. Good. Now we find out what it was for.`];
+      if (sc) { t.pre = t.i; keep(); return story([sc], 'tour'); } }
+    const raceHtml = (() => { if (!t.race || t.i === 0) return ''; const rec = r => { let l = 0; for (let i = 0; i < t.i; i++) if (r.L[i]) l++; return [t.i - l, l]; }; const rows = t.race.map(r => ({ n: r.n, k: r.k, w: rec(r)[0], l: rec(r)[1] })).concat([{ n: c.name, k: 9, w: t.w, l: t.l }]).sort((a, b) => b.w - a.w || a.l - b.l).slice(0, 5), top = rows[0].w, me = rows.find(r => r.k === 9), ldr = rows.filter(r => r.w === top), yest = t.race.filter(r => r.L[t.i - 1] && rec(r)[0] >= top - 1).map(r => r.n);
+      const line = me && me.w === top ? (ldr.length === 1 ? 'You lead the race alone.' : `You share the lead with ${ldr.filter(r => r.k !== 9).map(r => r.n).join(' and ')}.`) : me && top - t.w === 1 ? `One win behind ${ldr[0].n}. One slip from him and it is level.` : me && top - t.w <= t.n - t.i ? `${top - t.w} behind ${ldr[0].n} with ${t.n - t.i} to go.` : 'The title is out of reach this time. Fight for your record.';
+      return `<p class="lbl">Title race</p><table class="fd">${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.k === 9 ? '<b>' + r.n + ' (you)</b>' : r.n + (r.k === 1 ? ' · rival' : r.k === 2 ? ' · the prodigy' : '')}</td><td>${r.w}–${r.l}</td></tr>`).join('')}</table><p class="small">${line}${yest.length ? ` ${yest[0]} lost yesterday.` : ''}</p>`; })();
+    const cupLine = c.cupBack && t.i === 0 ? '<p class="small"><b>Day one.</b> After the ring-entering ceremony you carry the Emperor\'s Cup and the flag back up to the ring and hand them over. You want them back.</p>' : ''; if (c.cupBack && t.i > 0) { c.cupBack = 0; }
+    show(`<p class="eyebrow">${bashoTxt()}</p><p class="small">${rankName(c.rank)} · ${t.n === 15 ? 'Day' : 'Bout'} ${t.i + 1} of ${t.n} · You ${t.w}–${t.l}</p>${raceHtml}${cupLine}${t.n === 15 && t.i === 14 ? '<p class="small"><b>Senshuraku.</b> The last day. The hall is full to the rafters.</p>' : ''}
+    <div class="vs"><div><i style="background:${p.color}"></i><b>${c.name}</b><span>${p.mass} kg</span></div><em>vs</em><div><i style="background:${f.color}"></i><b>${f.name}</b><span>${f.mass} kg</span></div></div>
+    ${t.goal ? `<p class="small"><b>Stablemaster's goal:</b> ${t.goal.k === 'rival' ? 'beat ' + c.rival.name : t.goal.k === 'wins' ? `win ${t.goal.n} of ${t.n}` : 'win a bout with ' + GOALCAT[t.goal.c]}${(t.goal.k === 'wins' ? t.w >= t.goal.n : t.goal.k === 'rival' ? t.gr === 1 : t.gk && t.gk[t.goal.c] > 0) ? ' ✓' : ''}</p>` : ''}${f.wid != null ? (() => { const e = (c.world || []).find(x => x.id === f.wid); return e && e.yw + e.yl ? `<p class="small">You have met ${e.yw + e.yl} time${e.yw + e.yl > 1 ? 's' : ''}: ${e.yw}–${e.yl}${f.age ? ` · he is ${f.age}` : ''}</p>` : f.age ? `<p class="small">First meeting · he is ${f.age}</p>` : ''; })() : ''}${tale(f)}<p class="small">${f.rival ? `<b>Your rival.</b> Head to head ${c.rv[0]}–${c.rv[1]}. ` : f.boss ? `<b>The prodigy.</b> You against him: ${c.bv[0]}–${c.bv[1]}. ` : ''}${STYLE[f.arche]}</p><p class="small"><b>${TEMPER[temperOf(f)][0]}.</b> ${TEMPER[temperOf(f)][1]}</p>${(() => { const sg = sigOf(f); return sg.sig ? `<p class="small"><b>Signature:</b> ${SIGN[sg.sig]}, faster and harder than most. <b>Blind spot:</b> he reads ${SIGN[sg.weak]} badly.</p>` : ''; })()}${f.study ? `<p class="small"><b>He has studied you.</b> He reads your ${STUDY[f.study]} better than anything else. Beat him another way.</p>` : ''}<p class="small"><b>Scouting:</b> ${SCOUT[f.arche] || ''}</p>${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[c.inj.part]} · ${c.inj.weeks} wk</span>` : ''}${c.fat > 65 ? `<span class="bad">Fatigue ${Math.round(c.fat)}</span>` : ''}</div>` : ''}
+    <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button><button data-a="c:auto">Auto bout<small>Let it play out on your stats</small></button><button data-a="c:autoall">Auto the rest of the tournament</button>${c.inj ? `<button data-a="c:sit">Sit this one out<small>A loss by default. No risk to the injury.</small></button><button data-a="c:wd">Withdraw from the tournament<small>Every remaining bout is a loss. Heals 2 weeks.</small></button>` : ''}<button data-a="title">Save and leave</button></div>`);
+  }
+  function settle(win, lines) {
+    const t = c.t, f = t.opp; if (win) t.w++; else t.l++; t.i++;
+    if (f && f.rival) c.rv[win ? 0 : 1]++; if (f && f.boss) { c.bv[win ? 0 : 1]++; t.bossRes = Math.max(t.bossRes || 0, win ? 1 : 2) === 2 && !win ? 2 : 1; if (win && c.rank.d === 6 && c.rank.n >= 1 && c.fl.byoko) t.kin = 1; }
+    c.fans = Math.max(0, (c.fans || 0) + (win ? 1 + (c.rank.d >= 5 ? 1 : 0) + (f && (f.rival || f.boss) ? 3 : 0) : -0.3));
+    if (f && f.wid != null && c.world) { const e = c.world.find(x => x.id === f.wid); if (e) { if (win) e.yw++; else e.yl++; } } if (win) grant('firstwin');
+    xp((win ? 20 : 8) + (f && f.rival && win ? 15 : 0) + (f && f.boss && win ? 40 : 0), t.xq = t.xq || []);
+    fatg(2);
+    if (win && f && f.kensho && !t.out) { c.coins += f.kensho; lines.push(`${f.kensho} prize banner${f.kensho > 1 ? 's' : ''} on that bout: +${f.kensho} coins.`); }
+    if (c.inj) { if (Math.random() < 0.18) hurt(lines, 'fighting on it'); }
+    else if (!win && Math.random() < 0.015 + Math.max(0, c.fat - 60) * 0.003) hurt(lines, 'in the fall');
+    t.opp = null;
+  }
+  function afterBout(win, kim, auto) {
+    const t = c.t, f = t.opp, L = []; settle(win, L); c.pend = null; if (win && kim) { const k = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : null); if (k) { c.kw[k]++; t.gk = t.gk || {}; t.gk[k] = (t.gk[k] || 0) + 1; } } if (f && f.rival && win) t.gr = 1; if (f && f.rival && win && kim) { const k2 = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : 'thrust'), cls = k2 === 'push' || k2 === 'thrust' ? 'thrust' : k2 === 'belt' ? 'grab' : k2; c.rvHow = c.rvHow || {}; c.rvHow[cls] = (c.rvHow[cls] || 0) + 1; const top = Object.keys(c.rvHow).sort((a, b) => c.rvHow[b] - c.rvHow[a])[0]; if (c.rvHow[top] >= 2 && c.rvStudy !== top) { c.rvStudy = top; c.rvNew = 1; } } keep();
+    if (f && f.boss) L.unshift(win ? `${f.name} looks at his own hands as if they belong to someone else. You against him: ${c.bv[0]}–${c.bv[1]}.` : `${f.name} is already walking away before you hit the clay. You against him: ${c.bv[0]}–${c.bv[1]}.`);
+    if (f && f.rival && c.rvNew) { c.rvNew = 0; L.push(`Word comes back from his stable: ${f.name} has started drilling against your ${STUDY[c.rvStudy]}, every morning, before anyone else is up. Beat him another way next time.`); keep(); }
+    if (f && f.rival) L.unshift(win ? pick([`${f.name} stares at the clay for a long time. Head to head: ${c.rv[0]}–${c.rv[1]}.`, `"Enjoy it," ${f.name} says on the way past. Head to head: ${c.rv[0]}–${c.rv[1]}.`]) : pick([`${f.name} taps his chest twice at you and walks off. Head to head: ${c.rv[0]}–${c.rv[1]}.`, `"Still mine," ${f.name} says. Head to head: ${c.rv[0]}–${c.rv[1]}.`]));
+    checkAch(); { const al = achLine(); if (al) L.push(al); }
+    show(`<p class="eyebrow">${t.n === 15 ? 'Day' : 'Bout'} ${t.i} of ${t.n}${auto ? ' · auto' : ''}</p><h1 class="${win ? 'win' : 'loss'}">${win ? 'Win' : 'Loss'}</h1>
+    ${kim && KIM[kim] ? `<p class="kim"><i>${KIM[kim][0]}</i><b>${kim}</b><span>${KIM[kim][1]}</span></p>` : ''}<p class="lede">${win ? c.name + ' defeats ' + f.name : f.name + ' defeats ' + c.name} · You are ${t.w}–${t.l}</p>${L.length ? `<div class="help">${L.map(x => `<p>${x}</p>`).join('')}</div>` : ''}
+    <div class="btns"><button data-a="c:tour" class="primary">${t.i >= t.n ? 'Final day is done' : 'Next'}</button></div>`);
+  }
+  function autoAll() { const t = c.t, L = []; let s = ''; while (t.i < t.n) { if (!t.opp) t.opp = nextOpp(); const r = autoBout(t.opp); s += r.win ? '○' : '●'; settle(r.win, L); } if (mute) return; keep();
+    show(`<p class="eyebrow">${bashoTxt()}</p><h2>${t.w}–${t.l}</h2><p class="marks">${s}</p>${L.length ? `<div class="help">${L.map(x => `<p>${x}</p>`).join('')}</div>` : ''}<div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
+  function sit() { const t = c.t; t.l++; t.i++; t.opp = null; keep(); show(`<p class="eyebrow">${t.n === 15 ? 'Day' : 'Bout'} ${t.i} of ${t.n}</p><h1 class="loss">Fusenpai</h1><p class="lede">A loss by default. You watch from the dressing room with ice on your ${PART[c.inj.part].toLowerCase()}. You are ${t.w}–${t.l}.</p><div class="btns"><button data-a="c:tour" class="primary">Next</button></div>`); }
+  function withdraw() { const t = c.t, L = []; t.l += t.n - t.i; t.i = t.n; t.opp = null; t.out = true; heal(2, L); keep(); show(`<p class="eyebrow">${bashoTxt()}</p><h2>Withdrawn</h2><p class="lede">The stablemaster files the papers. Every bout you miss goes down as a loss. You finish ${t.w}–${t.l}.</p>${L.length ? `<p class="small">${L.join(' ')}</p>` : ''}<div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
+  function playoffCard() {
+    const t = c.t, f = t.po, p = pcfg();
+    show(`<p class="eyebrow">${DIV[c.rank.d].name} championship</p><h2>Playoff</h2><p class="small">You and ${f.name} finished level at ${t.w}–${t.l}. One more bout decides it.</p><p class="small">Nobody leaves. The attendants sweep the ring twice and the two of you wait on opposite sides of the hall, not looking at each other. ${f.rival ? 'Of course it is him.' : 'You have watched him win all fortnight.'}</p>
+    <div class="vs"><div><i style="background:${p.color}"></i><b>${c.name}</b><span>${p.mass} kg</span></div><em>vs</em><div><i style="background:${f.color}"></i><b>${f.name}</b><span>${f.mass} kg</span></div></div>
+    <div class="btns"><button data-a="c:pfight" class="primary">Step onto the ring</button><button data-a="c:pauto">Auto bout</button></div>`);
+  }
+  function tourEnd() {
+    const t = c.t, d = c.rank.d;
+    if (t.yu == null) {
+      t.yu = 0;
+      if (d >= 1 && !t.out) {
+        if (t.n === 7) { if (t.w === 7) { if (d === 2 || Math.random() < 0.35) { t.po = !(c.rival.out > 0) && Math.random() < 0.5 ? rivalCfg() : genFoe(lv(c.rank) + 0.04); { const ld = t.race && t.race.find(r => Object.keys(r.L).length === t.n - t.best); if (ld && t.po) { if (ld.k === 1 && !(c.rival.out > 0)) t.po = rivalCfg(); else if (!t.po.rival && ld.k === 0) t.po.name = ld.n; } } keep(); return playoffCard(); } t.yu = 1; } }
+        else if (t.w > t.best) t.yu = 1; else if (t.w === t.best) { t.po = !(c.rival.out > 0) && Math.random() < 0.6 ? rivalCfg() : t.w >= 12 && c.rank.d === 6 ? foe(11 + Math.floor(Math.random() * 4)) : genFoe(lv(c.rank) + 0.05); { const ld = t.race && t.race.find(r => Object.keys(r.L).length === t.n - t.best); if (ld && t.po) { if (ld.k === 1 && !(c.rival.out > 0)) t.po = rivalCfg(); else if (!t.po.rival && ld.k === 0) t.po.name = ld.n; } } keep(); return playoffCard(); } else if (t.w === t.best - 1) t.yu = 2;
+      }
+    }
+    wrap();
+  }
+  function playoffDone(win) { const t = c.t; if (t.po && t.po.rival) { c.rv[win ? 0 : 1]++; t.poRival = win ? 1 : 2; } t.po = null; t.yu = win ? 1 : 2; c.pend = null; fatg(2); keep(); wrap(); }
+  function wrap() {
+    const t = c.t, old = c.rank, d = old.d, q = [], st = stb();
+    const h = { y: c.year, b: c.bi, d: old.d, n: old.n, w: t.w, l: t.l, yu: t.yu }; c.hist.push(h);
+    const wasKad = c.fl.kadoban, nr = banzuke(old, t.w, t.l); c.rank = { d: nr.d, n: nr.n };
+    const prize = t.yu === 1 ? (d < 5 ? 10 : d === 5 ? 25 : 60) : 0; c.coins += prize;
+    if (t.yu === 1) { S().unl = S().unl || {}; S().unl.cup = 1; grant('yusho'); if (d === 6) grant('topcup'); }
+    if (t.w > t.l) grant('kk'); if (t.n === 7 && t.w === 7) grant('allin'); if (t.n === 15 && t.w === 15) grant('zensho');
+    if (t.yu === 1 && d === 6) { c.cup = 1;
+      q.push(['Senshuraku', 'The last day', `${t.w}–${t.l}. The final bout is over and nobody has left. The hall stands for the anthem and you stand in the middle of it in your mawashi, still breathing hard.`]);
+      q.push(['Champion', "The Emperor's Cup", `The chairman of the association carries it to the ring himself: silver, over a metre tall, close to thirty kilos. He reads the certificate. You take the cup in both arms and for one bad second you think you will drop it. +${prize} coins.`]);
+      q.push(['Champion', 'The flag and the long line', `The championship flag comes next, then cup after cup from people you have never met. It takes most of an hour. Your arms shake. Your stablemaster stands at the foot of the ring and does not blink once.`]);
+      q.push(['Champion', 'The parade', `They sit you in an open car with the flag held beside you, and the street outside the hall is full. Back at the stable someone puts a red sea bream in your hands for the photograph. It is bigger than your head. Your stablemaster pours the sake himself.`]);
+    } else if (t.yu === 1) { q.push(['Senshuraku', 'Called to the ring', `When the last bout of the day is done they call the division champions up one at a time, lowest first. You wait at the foot of the ring in a borrowed kimono with your hands shaking.`]); q.push(['Champion', `${DIV[d].name} championship`, `${t.w}–${t.l}. Your name is read out to a half-empty hall on the last day. You walk up alone, bow, and take the certificate in both hands. It sounds very good. +${prize} coins.`]); }
+    else if (t.yu === 2) q.push(['So close', 'Runner-up', `${t.w}–${t.l}, one step short of the championship. ${st.boss}: "Remember how this feels."`]);
+    const up = nr.d > d || (nr.d === d && nr.n < old.n), same = nr.d === d && nr.n === old.n;
+    if (d === 0) q.push(['Chapter 1', 'The Bottom Rung', `${t.w} win${t.w === 1 ? '' : 's'} in maezumo. When the next ranking sheet is brushed your name is there at the very bottom: ${rankName(c.rank)}.`]);
+    if (c.hist.length % 6 === 0) { c.age++; const a = c.age; let note = '';
+      if (a <= 19) { const g = a <= 16 ? rr(3, 5) : a === 17 ? rr(2, 3.5) : a === 18 ? rr(1, 2.5) : rr(0.5, 1.5); c.cm = Math.round((c.cm + g) * 10) / 10; note = `You have grown again: ${Math.round(c.cm)} cm. The stable has stopped buying you new robes and started letting out the old ones.`; }
+      else if (a >= 31) { for (const k of ['pow', 'sta', 'bal']) c.s[k] = Math.max(10, c.s[k] - 1.5); note = `The mornings are harder than they were. Power, stamina and balance slip a little every year now. Technique does not.`; }
+      else note = a === 20 ? 'Twenty. You are not the youngest in the room any more.' : a === 25 ? 'Twenty-five. The body is as strong as it will ever be.' : '';
+      if (note && !mute) q.push(['Another year', `${a} years old`, `${note}¶${Math.round(c.cm)} cm · ${Math.round(c.kg)} kg.`]); }
+    c.chap++; { const a = c.arc; a.slump = t.w < t.l ? a.slump + 1 : 0; a.hot = t.w >= Math.ceil(t.n * 0.75) ? a.hot + 1 : 0; }
+    const chT = t.yu === 1 ? pick(['The Roar', 'Top of the Mountain']) : t.out ? 'Broken' : t.w === t.n ? 'Unstoppable' : t.w >= Math.ceil(t.n * 0.75) ? pick(['Rising Dragon', 'On Fire']) : t.w > t.l ? pick(['One Step Higher', 'Forward', 'Grinding']) : t.w === t.l ? 'On the Edge' : c.arc.slump >= 2 ? 'The Wall' : pick(['Mud', 'A Bitter Bowl']);
+    if (d !== 0) q.unshift([`Chapter ${c.chap} · ${t.w}–${t.l}`, chT, `${BASHO[c.bi][0]} tournament, ${BASHO[c.bi][2]}. ${rankName(old)}.`]);
+    if (d !== 0) q.push([`${t.w}–${t.l}`, up ? 'Moving up' : same ? 'Holding your rank' : 'Moving down', `${t.w > t.l ? 'A winning record.' : t.out ? 'You withdrew, and the missed bouts count as losses.' : t.w === t.l ? 'Dead level.' : 'A losing record.'} New rank: <b>${rankName(c.rank)}</b>${same ? '' : ` (was ${rankName(old)})`}.`]);
+    const first = k => { if (c.fl.seen[k]) return false; c.fl.seen[k] = 1; return true; };
+    if (nr.d > d) {
+      if (nr.d === 2 && first('jd')) q.push(['Promotion', 'Jonidan', 'The second division, and the biggest. Around two hundred men, most of them older than you. You still wear wooden sandals in every weather, and you still get every chore going.']);
+      if (nr.d === 3 && first('sd')) q.push(['Promotion', 'Sandanme', `The third division. You are allowed an overcoat over your cotton robe now, and you can finally put away the wooden sandals. ${st.senior} pretends not to be proud.`]);
+      if (nr.d === 4 && first('ms')) q.push(['Promotion', 'Makushita', 'The last unpaid division. One hundred and twenty men, and only a handful go up each time. A perfect 7–0 from the top thirty guarantees promotion. Everyone here can wrestle.']);
+      if (nr.d === 5 && first('jr')) q.push(['Promotion', 'Juryo: sekitori', `They say the step from Makushita to Juryo is like going from hell to heaven. You are a salaried professional now. You fight all fifteen days. Your hair goes up in the ōichō topknot that only sekitori wear. And the chores are over: the juniors wait on you.`], ['Stable life', 'Your apron', `A supporters' group presents you with a ceremonial apron for the ring-entering ceremony. Only the top two divisions wear one. You can choose its colour, emblem and fringe under Your wrestler.`], ['Stable life', 'The other side', `${st.senior} bows when you come down to practice. It is strange for both of you. In the afternoons you can meet supporters or coach the recruits.`]);
+      if (nr.d === 6 && first('mk')) q.push(['Promotion', 'Makuuchi', 'The top division. Forty-two men. The hall is loud when you walk out. Above the rank-and-file maegashira sit the champions: komusubi, sekiwake, ozeki, yokozuna.']);
+    } else if (nr.d < d) q.push(['Demotion', DIV[nr.d].name, d === 5 ? 'Back to Makushita. The salary stops, and the chores start again. Nobody says anything at breakfast.' : 'You drop a division. The only way out is back through the practice ring.']);
+    if (d === 6 || nr.d === 6) {
+      if (nr.n === 0 && old.n !== 0 && first('k')) q.push(['Promotion', 'Komusubi', 'The first of the champion ranks. From here every opponent is one of the best in the country, every day.']);
+      if (nr.n === -1 && old.n === 0 && first('s')) q.push(['Promotion', 'Sekiwake', 'One step below ozeki. To go further, a winning record is not enough: you need about 33 wins across three tournaments up here, with ten or more in the last.']);
+      if (nr.n === -2 && old.n !== -2) q.push(nr.back ? ['Restored', 'Ozeki again', 'Ten wins as sekiwake, and the rank is yours again.'] : ['Promotion', 'Ozeki', `The promotion is announced and ${st.boss} cannot stop smiling. An ozeki cannot be demoted for one bad tournament, but two losing records in a row and the rank is gone.`]);
+      if (old.n === -2 && nr.n === -2 && c.fl.kadoban && !wasKad) q.push(['Warning', 'Kadoban', 'A losing record as ozeki. You keep the rank, but you are on notice: a winning record next time clears it, another losing record sends you down to sekiwake.']);
+      if (old.n === -2 && nr.n === -1) q.push(['Demotion', 'Sekiwake', 'Two losing records in a row. The rank is gone. Win ten or more next tournament and you get it straight back.']);
+      if (nr.n === -3 && old.n !== -3) q.push(['The top', 'Yokozuna', `The council recommends you and the board agrees. ${capS(st.senior)} cries openly. A yokozuna can never be demoted. He is simply expected to win, or to retire.`], ['Yokozuna ' + c.name, 'From the dirt ring behind the shrine', `${c.hist.length} tournaments. ${c.hist.reduce((a, x) => a + x.w, 0)} wins. You are the grand champion. The story is told, but the ring is still there: keep going for as long as you like.`]);
+    }
+    { const rv = c.rival, rn = rv.name, lead = c.rv[0] - c.rv[1], F = c.fl, A = c.arc, warm = A.resp > 0, once = k => { if (F['r' + k]) return false; F['r' + k] = 1; return true; }, bn = c.boss.name;
+      if (t.bossRes === 1 && once('bw')) q.push(['The prodigy', 'A crack in the mountain', `${bn} had not lost to anyone below ozeki in two years. The hall does not cheer at first. It makes a sound like breath going in.¶@boss:...Again. Next tournament. Do not get hurt before then.¶@master:Did he just ask you for a rematch? He has never asked anyone for anything.`]);
+      else if (t.bossRes === 2 && once('bl')) q.push(['The prodigy', 'The gap', `It is over before you understand it started. ${bn} bows, exactly as deep as the rules require.¶@boss:You lean on your left foot before you move. Fix it.¶He was not being kind. He was bored.`]);
+      if (t.poRival) q.push(['The rival', 'A playoff, of course', t.poRival === 1 ? `Of everyone in the division it had to be ${rn} across the ring for the championship. You beat him with the whole hall watching.¶@rival:${warm ? 'Good. Now I know exactly how far I have to go.' : 'Do not smile at me. I will take it back.'}` : `Of everyone in the division it had to be ${rn}. He takes the championship off you in the playoff.¶@rival:Closest you have ever come.¶For once it is not a joke.`]);
+      if (d === 0 && once('first')) q.push(['The rival', 'Bout one', c.rv[0] > 0 ? `Your first professional win is over ${rn}.¶@rival:Beginner's luck. I slipped. The clay was wet. Stop smiling.` : `Your first professional bout is a loss to ${rn}. He has underlined his name above yours on the ranking sheet and posted you a copy.¶@rival:Frame it.`]);
+      if (c.rv[1] >= 1 && d >= 1 && once('lossch')) q.push({ ch: 'firstloss', e: 'That night', h: 'He beat you', t: `You cannot sleep. ${rn}'s face is on the ceiling every time you close your eyes.`, o: ['Train alone at the pole', `Ask ${stb().senior} what went wrong`, 'Eat, sleep, let it go'] });
+      if (nr.d >= 3 && once('boss')) q.push(['A new name', bn, `Everyone in the dressing room is talking about one man. ${bn}. Your age. Already in the paid ranks, and he has not lost in two tournaments. They call him the prodigy.¶@senior:Do not look at him yet. Look at the man in front of you.¶You look at him anyway. He looks straight through you.`]);
+      if (nr.d === 5 && d === 4 && once('inv')) q.push({ ch: 'invite', e: 'The prodigy', h: 'An invitation', t: `A junior from ${bn}'s stable brings a note. One line, no greeting.¶@boss:Come and train. I want to see what the fuss is about.¶@master:You train here. In my ring. You are not his practice dummy.`, o: ['Go anyway', 'Refuse him'] });
+      if (rv.out > 0) { rv.out--; if (rv.out === 0) q.push(['The rival', 'He is back', `${rn} is on the ranking sheet again, leaner, strapped at the knee.¶@rival:${warm ? 'Those mandarins were sour. I am going to throw you out of the ring for that.' : 'You did not come. Good. I hate owing people.'}`]); }
+      else if (nr.d >= 4 && !F.rinj && Math.random() < 0.35) { F.rinj = 1; rv.out = 2; q.push({ ch: 'visit', e: 'The rival', h: 'Bad news', t: `${rn} goes down badly in practice and is carried out on a board. Two tournaments at least. You expected to feel pleased.¶You do not.`, o: ['Go and see him', 'Send nothing. Train.'] }); }
+      else if (nr.d > d && nr.d >= 2 && once('p' + nr.d)) q.push(['The rival', rn, lead >= 0 ? `${rn} is promoted the same day, one rank below you.¶@rival:Enjoy the view. I am right behind it.` : `${rn} got to ${DIV[nr.d].name} a tournament before you.¶@rival:Saved you a spot. Near the bottom.`]);
+      else if (nr.n === -2 && old.n !== -2 && nr.d === 6 && once('oz')) q.push(['The rival', 'Two ozeki', `${rn} makes ozeki within the year. Two boys from one shrine meet, one rank from the top, and ${bn} sitting above you both.¶@rival:${warm ? 'One of us is going to pull him down off that mountain. I do not even mind if it is you. Much.' : 'Stay out of my way. He is mine.'}`]);
+      else if (nr.n === -3 && old.n !== -3 && nr.d === 6 && once('yk')) q.push(['The rival', 'The dirt ring', `${rn} is waiting outside the stable that evening, alone.¶@rival:${warm ? 'Took you long enough.' : 'I hate that it was you.'}¶He bows, properly, all the way down.¶@rival:Now I have someone worth chasing. Head to head, ${c.rv[1]}–${c.rv[0]}. I am counting.`], ...(c.bv[0] > 0 ? [['The prodigy', 'The era changes', `@boss:I was alone up here for a long time. It was very quiet.¶@boss:...It is better now.`]] : []));
+      else if (lead !== 0 && Math.sign(lead) !== (F.rlead || 0) && c.rv[0] + c.rv[1] >= 3) { F.rlead = Math.sign(lead); q.push(['The rival', 'Head to head', lead > 0 ? `You lead ${rn} now: ${c.rv[0]}–${c.rv[1]}. Word is he has stopped going home on his days off.` : `${rn} has the lead: ${c.rv[1]}–${c.rv[0]}.¶@rival:I wrote it on my wall. In ink.`]); }
+      else if (d >= 1 && Math.random() < 0.18) q.push(['The rival', rn, pick([`A reporter asks ${rn} about you.¶@rival:Who?¶He knows exactly who.`, `${rn} bows to you in the corridor, very slightly. Head to head it is ${c.rv[0]}–${c.rv[1]}.`, `Somebody leaves the sports page on your bed with ${rn}'s photograph circled. You suspect ${rn}.`])]);
+      if (nr.d === 5 && d === 4 && once('sal')) q.push({ ch: 'salary', e: 'First salary', h: 'Real money', t: `For the first time in your life somebody hands you an envelope with your name on it for doing sumo.`, o: ['Send it home', 'Feed the whole stable', 'Save it'] });
+      if (c.bi === 5 && once('ny')) q.push({ ch: 'newyear', e: 'New Year', h: 'The stable shuts for three days', t: `The last tournament of the year is done. There is a party tonight.`, o: ['Go to the party', 'Train alone'] });
+      if (nr.d === 6 && d === 5 && once('mom')) q.push({ ch: 'mother', e: 'The top division', h: 'Somebody in the crowd', t: `@senior:Your mother wrote to the stable. She has a ticket for your first day. She said not to tell you.¶@senior:So I am telling you.`, o: ['Look for her', 'Do not look'] });
+      if (nr.d >= 3 && once('jun')) q.push(['A new recruit', 'Somebody below you', `A boy arrives with one bag. He is given the broom that used to be yours. He watches everything you do and copies it badly.¶@you:Hips lower. No. Lower.¶It is very strange to be somebody's senior.`]);
+      if (nr.d >= 5 && c.year >= 2 && stb().senior !== 'the stablemaster' && once('bye')) { c.s.bal = Math.min(100, c.s.bal + 2); c.s.tec = Math.min(100, c.s.tec + 2); q.push(['Farewell', `${capS(stb().senior)} retires`, `His knees have been finished for a year and everybody knew it except him.¶@senior:Fifteen years and I never got where you are standing now. Do not waste it.¶He leaves his practice belt folded on your bedding. You never see him put it there.¶Balance +2. Technique +2.`]); }
+      if (t.goal) { const G = t.goal, ok = G.k === 'wins' ? t.w >= G.n : G.k === 'rival' ? t.gr === 1 : (t.gk && t.gk[G.c] > 0); if (ok) { c.coins += 5; c.appr = Math.min(100, c.appr + 6); q.push(['Goal met', 'The stablemaster nods', `@master:${G.k === 'rival' ? 'You beat him. Good. Do it again.' : G.k === 'wins' ? 'That is what I asked for. Next time I ask for more.' : 'So you can do it when you try.'}¶+5 coins. XP +40.`]); xp(40, q); } else { c.appr = Math.max(0, c.appr - 3); q.push(['The stablemaster', 'Goal missed', `@master:${G.k === 'rival' ? 'He is in your head. Get him out.' : 'I asked for one thing.'}`]); } }
+      // the top division's special prizes and gold stars
+      if (d === 6 && old.n >= -1 && t.w > t.l && !t.out) { const firstMk = c.hist.filter(x => x.d === 6).length === 1, cats = Object.keys(t.gk || {}).filter(k => t.gk[k] > 0).length, got = [];
+        if (t.bossRes === 1 || t.yu === 1) got.push(['op', 'Outstanding Performance prize', t.bossRes === 1 ? `for beating ${bn}` : 'for the championship']);
+        if (t.w >= 11 || (firstMk && t.w >= 10)) got.push(['fs', 'Fighting Spirit prize', firstMk ? 'for double figures in your first top-division tournament' : `for ${t.w} wins`]);
+        if (t.w >= 10 && cats >= 3) got.push(['te', 'Technique prize', `for winning ${cats} different ways`]);
+        if (got.length) { for (const x of got) { c.prz[x[0]]++; c.coins += 15; } grant('sansho'); if (c.prz.op && c.prz.fs && c.prz.te) grant('triple'); q.push(['Special prize', got.length > 1 ? `${got.length} special prizes` : got[0][1], `On the last day the committee reads out the special prizes. Not every tournament has one, and only the top division below ozeki can win them.¶${got.map(x => `<b>${x[1]}</b>, ${x[2]}.`).join('¶')}¶+${15 * got.length} coins.`]); xp(40 * got.length, q); } }
+      if (t.kin) { c.kin++; S().unl = S().unl || {}; S().unl.gold = 1; grant('kinboshi'); q.push(['Gold star', 'Kinboshi', `A maegashira beating the yokozuna. They mark it with a gold star, and it pays you a little extra every tournament for the rest of your career as a sekitori.¶@boss:...¶He says nothing at all. He does not need to.¶Gold stars: ${c.kin}.`]); }
+      if (nr.d >= 5 && c.kin) c.coins += 2 * c.kin;
+      if (nr.d === 6 && d === 5 && !F.byoko) { F.byoko = 1; q.push(['The prodigy', `Yokozuna ${bn}`, `${bn} was promoted to yokozuna while you were climbing. Beat him as a maegashira and you earn a gold star.¶@boss:Come up here and try.`]); }
+      if (c.bv[0] >= 3 && c.rank.n <= -2 && !c.boss.ret && once('bret')) { c.boss.ret = 1; q.push(['The prodigy', 'The mountain steps down', `${bn} announces his retirement at twenty-nine. Bad knees, the papers say. He visits your stable the night before the ceremony.¶@boss:Three times. Nobody else ever did it twice.¶@boss:Keep the summit warm.`]); }
+      if (nr.d === 4 && d < 4 && once('joint')) q.push({ ch: 'joint', e: 'Joint practice', h: `${rn}'s stable visits`, t: `His stable comes for a joint session. He throws you three times in a row, each time with something new.¶@rival:You stopped improving. I did not.`, o: ['Ask how he did it', 'Ask for one more round'] });
+      if (nr.d === 5 && d < 5 && once('promise')) { F.promise = 1; q.push(['The rival', 'A promise', `@rival:First one into the top division buys dinner. The good place. Not the stable pot.¶@you:Deal.`]); }
+      if (nr.d === 6 && d < 6 && F.promise === 1) { F.promise = 2; q.push(['The rival', 'Dinner', `${lead >= 0 ? `You got there first. He pays, eats twice as much as you, and complains about the bill all night.¶@rival:Next time I order for both of us. You eat like a bird.` : `He got there first. You pay. He orders the most expensive thing on the menu, twice.¶@rival:Hurry up. It is lonely up here.`}`]); }
+      if (nr.d === 6 && nr.n <= 0 && old.n > 0 && once('tv')) q.push({ ch: 'interview', e: 'On television', h: 'The question', t: `A national broadcaster puts a microphone in front of you.¶"Everybody wants to know about you and ${rn}. What is he to you?"`, o: ['Praise him', 'Call him out'] });
+      { const na = actOf(nr); if (c.act == null) c.act = actOf(old); if (na > c.act) { c.act = na; const A2 = ACTS[na]; q.push([A2[0], A2[1], A2[2]]); } }
+      if (nr.d >= 5) grant('juryo'); if (nr.d >= 5 && c.stable === 'own') grant('pupil'); if (nr.d === 6) grant('makuuchi'); if (nr.d === 6 && nr.n <= -2) grant('ozeki'); if (nr.d === 6 && nr.n === -3) { grant('yokozuna'); S().unl = S().unl || {}; S().unl.rope = 1; }
+      if (nr.d >= 3 && c.bi % 2 === 1 && Math.random() < 0.55) q.push({ ch: 'tour', e: 'The regional tour', h: 'Between tournaments', t: `The association sends wrestlers out on tour between tournaments: exhibition bouts, demonstrations, towns that never see sumo up close.¶@master:You can go, or you can rest. Your choice.`, o: ['Wrestle every town', 'Teach children\'s sumo', 'Stay behind and rest'] });
+      if (c.chronicQ) { c.chronicQ = 0; q.push({ ch: 'surgery', e: 'The knee', h: 'It is not getting better', t: `The doctor holds up your scan and shakes his head.¶@master:It will not heal on its own. Surgery now and you miss a tournament. Or tape it and live with it.`, o: ['Have the surgery', 'Tape it and fight'] }); }
+      if (lead >= 5 && nr.d >= 4 && once('rslump')) q.push({ ch: 'rslump', e: 'The rival', h: `${rn} is falling`, t: `${rn} has lost his way. Loss after loss, and the papers have started using the word "finished".`, o: ['Tell him what you see', 'Say nothing'] });
+      if (nr.d === 6 && c.bv[0] + c.bv[1] >= 1 && once('rboss')) q.push({ ch: 'rboss', e: 'The rival', h: 'A visitor at the other stable', t: `Word gets round: ${rn} has been training with ${bn}. Every morning, for a month.¶@rival:I go where the best sumo is. Do not take it personally.`, o: ['Train harder alone', 'Ask him what he learned'] });
+      if (A.slump === 2 && once('slump' + c.year)) q.push({ ch: 'slump', e: 'The slump', h: 'Two losing records', t: `Nothing works. Your feet are a half-beat late and everyone can see it.¶@master:Well? What are you going to do about it?`, o: ['Back to basics', 'Tear it up and learn something new', 'Go home for a week'] });
+      if (A.hot === 2 && once('hot' + c.year)) q.push({ ch: 'hype', e: 'The spotlight', h: 'Everybody wants a piece', t: `Two big tournaments in a row. There are reporters at the gate, a supporter wants to take you to dinner, and somebody has printed your face on a towel.`, o: ['Enjoy it', 'Lock the door and train'] });
+      const ep = epithet(); if (ep && F.epi !== ep) { F.epi = ep; q.push(['The papers', `“${EPI[ep]}”`, `The sports pages have a name for you now: ${c.name}, ${EPI[ep]}. It comes from the way you win.¶@rival:${EPI[ep]}? I have seen you trip over a bucket.`]); }
+      xp(t.yu === 1 ? 100 : 0, q); xp(nr.d > d ? 50 : 0, q); if (t.xq) for (const e of t.xq) q.push(e); }
+    if (c.world) worldTick(q); checkAch(); { const al = achLine(); if (al) q.push(['Achievement', 'Unlocked', al]); }
+    c.t = null; c.wk = 1; c.bi++; if (c.bi > 5) { c.bi = 0; c.year++; } fatg(-20); { const L = []; heal(1, L); }
+    c.last = `${t.w}–${t.l} → ${rankName(c.rank)}`;
+    if (!mute && dj() && dj().bench.length) { const me = c, news = []; for (const w of dj().bench) { benchCycle(w); w.year = me.year; w.bi = me.bi; w.wk = 1; me.coins += w.coins; w.coins = 0; news.push(`<b>${w.name}</b> ${w.last}`); } c = me; q.push(['Stable news', 'Your other wrestlers', news.join('<br>')]); }
+    story(q, 'hub');
+  }
+  function benchCycle(w) {
+    const me = c; c = w; mute = true;
+    try {
+      for (let i = 0; i < 4; i++) { c.wk = i + 1; const need = c.fat > 60 || c.inj; c.plan = { m: need ? 'light' : pick(['teppo', 'belt', 'feet', 'push']), a: need ? 'rest' : sek() ? 'mentor' : pick(['chores', 'attend', 'eat']) }; doWeek(null); if (c.ev != null) { EVENTS[c.ev].f[0](); c.ev = null; } }
+      c.wk = 5; enter(); autoAll(); tourEnd(); if (c.t && c.t.po) playoffDone(autoBout(c.t.po).win);
+    } finally { mute = false; c = me; }
+  }
+
+  /* home, retirement and your own stable */
+  function gear() {
+    c.items = c.items || {};
+    show(`<p class="eyebrow">${c.coins} coins</p><h2>Gear</h2><div class="btns">${ITEMS.map(h => c.items[h[0]] ? `<button disabled>${h[1]} · owned<small>${h[3]}</small></button>` : `<button ${c.coins >= h[2] ? `data-a="c:gear:${h[0]}"` : 'disabled'}>${h[1]} · ${h[2]} coins<small>${h[3]}</small></button>`).join('')}<button data-a="c:hub" class="primary">Back</button></div>`);
+  }
+  function home() {
+    const ok = k => k === 'apt' ? sek() : k === 'share' ? c.rank.d === 6 : !!c.home.apt, why = k => k === 'apt' ? 'Sekitori only' : k === 'share' ? 'Top division only' : 'Needs the apartment';
+    show(`<p class="eyebrow">${c.coins} coins</p><h2>Home and savings</h2><div class="btns">${HOME.map(h => c.home[h[0]] ? `<button disabled>${h[1]} · owned<small>${h[3]}</small></button>` : `<button ${ok(h[0]) && c.coins >= h[2] ? `data-a="c:buy:${h[0]}"` : 'disabled'}>${h[1]} · ${h[2]} coins<small>${h[3]}${ok(h[0]) ? '' : '<br>' + why(h[0])}</small></button>`).join('')}<button data-a="c:hub" class="primary">Back</button></div><p class="small">The apartment rule, prices and coins are this game's own. Stables really are owned by elders.</p>`);
+  }
+  function retireAsk() {
+    if (!c.home.share) return show(`<h2>Not yet</h2><p class="lede">To stay in sumo and open a stable you need an elder share. Buy one under Home and savings.</p><div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
+    show(`<h2>Retire as yokozuna?</h2><p class="lede">${c.name} leaves the ring for good. You open ${c.name} stable, take your savings with you, and start raising wrestlers of your own.</p><div class="btns"><button data-a="c:retire2">Yes, retire</button><button data-a="c:hub" class="primary">Not yet</button></div>`);
+  }
+  function found() {
+    const yu = c.hist.filter(h => h.yu === 1).length;
+    S().dojo = { master: { name: c.name, s: c.s, basho: c.hist.length, yu, wins: c.hist.reduce((a, h) => a + h.w, 0) }, name: c.name, color: stb().color, fac: {}, home: c.home, bench: [], year: c.year, bi: c.bi, coins: c.coins, pros: null, gen: 0, rival: c.rival, rv: c.rv }; grant('dojo');
+    c = null; S().career = null; api.store();
+    show(`<p class="eyebrow">Retirement</p><h2>${dj().name} stable</h2><p class="lede story">You bow to the ring one last time. A month later there is a new nameplate on a quiet street, a clay ring that nobody has bled on yet, and an empty dormitory. Time to find someone to fill it.</p><div class="btns"><button data-a="c:pros" class="primary">Go scouting</button></div>`);
+  }
+  function prospects() {
+    const D = dj(); if (!D.pros) { D.pros = []; while (D.pros.length < 3) { const b = Math.floor(Math.random() * BUILDS.length); if (!D.pros.some(x => x.b === b)) D.pros.push({ name: genName(), b }); } api.store(); }
+    const cost = c ? 30 : 0, coins = c ? c.coins : D.coins;
+    show(`<p class="eyebrow">${D.name} stable · scouting</p><h2>Three boys, one bed</h2><p class="small">Each starts unranked in maezumo and trains in your stable. They inherit a little of what you knew.${cost ? ` Scouting costs ${cost} coins. You have ${coins}.` : ''}</p><div class="btns">${D.pros.map((x, i) => `<button ${coins >= cost ? `data-a="c:pr${i}"` : 'disabled'}>${x.name}<small>${BUILDS[x.b][0]}</small></button>`).join('')}${c ? '<button data-a="c:dojo" class="primary">Back</button>' : ''}</div>`);
+  }
+  function recruit(i) {
+    const D = dj(), x = D.pros[i]; if (!x) return prospects(); const st0 = c ? null : 1, me = c;
+    const prev = c; c = { stable: 'own' }; const w = fresh(x.name, 'own', own()); c = prev;
+    for (const k in D.master.s) w.s[k] += Math.round(D.master.s[k] * 0.08); const b = BUILDS[x.b][1]; for (const k in b) { if (k === 'kg') w.kg += b.kg; else w.s[k] += b[k]; }
+    w.wk = 1; D.pros = null; D.gen++; if (D.rival) w.rival = { name: genName(), arche: D.rival.arche, color: D.rival.color, trait: pick(TRAITS), stable: D.rival.stable, heir: D.rival.name };
+    if (me) { me.coins -= 30; w.year = me.year; w.bi = me.bi; w.coins = 0; D.bench.push(w); keep(); return stable(); }
+    w.year = D.year; w.bi = D.bi; w.coins = D.coins; D.coins = 0; c = w;
+    story([['A new face', w.name, `He arrives with one bag, the way you did. ${BUILDS[x.b][0]}. You give him the name ${w.name} and show him where the brooms are kept.`], ...(w.rival && w.rival.heir ? [['The rival', 'Next generation', `${w.rival.heir} retired the same year you did and opened a stable across the river. His first recruit is a boy called ${w.rival.name}. Naturally the two of them are drawn together in maezumo.`]] : []), ['Your stable', 'Raising a wrestler', `You play as ${w.name} now. The coins are the stable's. His lessons go faster with a yokozuna teaching, and what the stable earns can buy a better ring, a kitchen, and room for more wrestlers.`]], 'hub');
+  }
+  function stable() {
+    const D = dj(), canSw = c.wk === 1 && !c.t, cap2 = D.fac.dorm ? 4 : 2, n = 1 + D.bench.length;
+    show(`<p class="eyebrow">Stablemaster ${D.master.name} · ${c.coins} coins</p><h2>${D.name} stable</h2><p class="small">Former yokozuna · ${D.master.yu} championship${D.master.yu === 1 ? '' : 's'} · ${D.master.wins} career wins</p>
+    <div class="book one"><div class="got"><b>${c.name} · you are playing him</b><span>${rankName(c.rank)}${c.last ? ' · last: ' + c.last : ''}</span></div>${D.bench.map(w => `<div class="got"><b>${w.name}</b><span>${rankName(w.rank)}${w.last ? ' · last: ' + w.last : ''}</span></div>`).join('')}</div>
+    <div class="btns">${D.bench.map((w, i) => `<button ${canSw ? `data-a="c:sw${i}"` : 'disabled'}>Play as ${w.name}<small>${canSw ? 'The others train and fight on their own.' : 'Only in week 1, before training starts.'}</small></button>`).join('')}
+    <button ${n < cap2 && canSw && c.coins >= 30 ? 'data-a="c:pros"' : 'disabled'}>Scout a recruit · 30 coins<small>${n >= cap2 ? 'The dormitory is full.' : canSw ? `${n} of ${cap2} beds taken.` : 'Only in week 1.'}</small></button>
+    ${FAC.map(f => D.fac[f[0]] ? `<button disabled>${f[1]} · built<small>${f[3]}</small></button>` : `<button ${c.coins >= f[2] ? `data-a="c:fac:${f[0]}"` : 'disabled'}>${f[1]} · ${f[2]} coins<small>${f[3]}</small></button>`).join('')}<button data-a="c:hub" class="primary">Back</button></div>`);
+  }
+  function swap(i) { const D = dj(), w = D.bench[i]; if (!w || c.wk !== 1 || c.t) return stable(); w.coins = c.coins; c.coins = 0; w.year = c.year; w.bi = c.bi; w.wk = 1; D.bench[i] = c; c = w; keep(); hub(); }
+  function banzuke(r, w, l) {
+    const net = w - l, d = r.d, n = r.n, D = DIV[d], fl = c.fl, H = c.hist;
+    if (d === 0) return { d: 1, n: 25 - w * 5 };
+    if (d <= 4) {
+      const stp = d === 4 ? (n > 15 ? 6 : 3) : D.step; let nt = net; if (d === 1 && w >= 3 && nt < 1) nt = 1;
+      let pos = n - Math.round(nt * stp * (w === 7 ? 1.4 : 1)); if (d === 4 && w === 7) pos = n <= 15 ? 0 : Math.min(pos, 15);
+      if (pos < 1) { const nx = DIV[d + 1]; return { d: d + 1, n: clamp(Math.round(nx.n - (1 - pos) * (d === 4 ? 0.5 : 0.8)), Math.ceil(nx.n * 0.45), nx.n) }; }
+      if (pos > D.n) { if (d === 1) return { d: 1, n: 25 }; return { d: d - 1, n: clamp(Math.round((pos - D.n) * 0.6) + 1, 1, Math.ceil(DIV[d - 1].n * 0.5)) }; }
+      return { d, n: pos };
+    }
+    if (d === 5) { const pos = n - net; if (pos < 1) return { d: 6, n: clamp(17 + pos, 10, 17) }; if (pos > 14) return { d: 4, n: clamp(pos - 14, 1, 15) }; return { d, n: pos }; }
+    if (n >= 1) { const pos = n - net; if (pos < 1) return (w >= 8 && n <= 5) ? { d, n: 0 } : { d, n: 1 }; if (pos > 17) return { d: 5, n: clamp(pos - 17, 1, 14) }; return { d, n: pos }; }
+    if (n === 0) return w >= 8 ? { d, n: -1 } : { d, n: clamp(l - w, 1, 10) };
+    if (n === -1) {
+      if (fl.ozRet) { fl.ozRet = false; if (w >= 10) return { d, n: -2, back: true }; }
+      const h3 = H.slice(-3); if (h3.length === 3 && h3.every(x => x.d === 6 && (x.n === 0 || x.n === -1)) && h3.reduce((a, x) => a + x.w, 0) >= 33 && w >= 10) return { d, n: -2 };
+      return w >= 8 ? { d, n } : w === 7 ? { d, n: 0 } : { d, n: clamp(l - w - 1, 1, 10) };
+    }
+    if (n === -2) {
+      const h2 = H.slice(-2), h3 = H.slice(-3), oz = x => x.d === 6 && x.n === -2;
+      if (h2.length === 2 && h2.every(x => oz(x) && x.yu === 1)) return { d, n: -3 };
+      if (h3.length === 3 && h3.every(x => oz(x) && x.w >= 12) && h3.some(x => x.yu === 1) && h3.filter(x => x.yu === 1 || x.yu === 2).length >= 2 && H[H.length - 1].yu) return { d, n: -3 };
+      if (w < 8) { if (fl.kadoban) { fl.kadoban = false; fl.ozRet = true; return { d, n: -1 }; } fl.kadoban = true; return { d, n }; }
+      fl.kadoban = false; return { d, n };
+    }
+    return { d, n };
+  }
+
+  /* routing */
+  function act(a) {
+    sync();
+    if (a === 'open') return hub(); if (a === 'prol') return prologue(); if (a === 'prolskip') return afterPrologue(null); if (a === 'pick') { if (!draft) return intro(); return pickStable(); } if (a === 'names') return pickName();
+    if (c && a === 'school' && c.school != null && c.school < SCHOOL.length) { const L = SCHOOL[c.school]; c.pend = { type: 'school' }; keep(); return api.bout(pcfg(), L.real ? { name: 'Junior stablemate', arche: 'pusher', mass: Math.round(c.kg + 4), skill: 0.14, str: 0.72, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' } : { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, school: 1, drill: L.drill || '_', goal: L.goal, dummy: L.dummy, label: L.n, how: L.h })); }
+    if (c && a === 'schoolskip' && c.school != null) { c.school = SCHOOL.length; keep(); return hub(); }
+    if (a.slice(0, 2) === "sb") { draft = Object.assign(draft || {}, { stable: +a.slice(2) }); return pickName(); }
+    if (a === 'nmB') { if (!draft) return intro(); if (api.nameB) return api.nameB('', n => begin(n), () => pickName()); return pickName(); }
+    if (a === 'nmT') { if (!draft) return intro(); const v = api.clean ? api.clean((typeof document !== 'undefined' && document.getElementById('cnm') || {}).value) : ''; return v ? begin(v) : pickName(); }
+    if (a.slice(0, 2) === 'nm') { if (!draft) return intro(); return begin(draft.names[+a.slice(2)]); }
+    if (a === 'pros') { if (!dj()) return hub(); return prospects(); }
+    if (a.slice(0, 2) === 'pr' && dj()) return recruit(+a.slice(2));
+    if (!c) return hub();
+    if (a.slice(0, 4) === 'tab:') { tab = a.slice(4); return hub(); } if (a === 'rivals') return rivals(); if (a === 'troph') return trophies(); if (a === 'sheet') return sheet();
+    if (a === 'moves') return moves(); if (a === 'home') return home(); if (a === 'retire') return retireAsk();
+    if (a === 'retire2') { if (c.home.share && c.rank.n === -3 && c.rank.d === 6) return found(); return hub(); }
+    if (a === 'gear') return gear(); if (a.slice(0, 5) === 'gear:') { const h = ITEMS.find(x => x[0] === a.slice(5)); c.items = c.items || {}; if (h && !c.items[h[0]] && c.coins >= h[2]) { c.coins -= h[2]; c.items[h[0]] = 1; api.sfx('coin'); keep(); } return gear(); }
+    if (a.slice(0, 4) === 'buy:') { const h = HOME.find(x => x[0] === a.slice(4)); if (h && !c.home[h[0]] && c.coins >= h[2]) { c.coins -= h[2]; c.home[h[0]] = 1; api.sfx('coin'); keep(); } return home(); }
+    if (dj()) { if (a === 'dojo') return stable(); if (a.slice(0, 2) === 'sw') return swap(+a.slice(2)); if (a.slice(0, 4) === 'fac:') { const f = FAC.find(x => x[0] === a.slice(4)); if (f && !dj().fac[f[0]] && c.coins >= f[2]) { c.coins -= f[2]; dj().fac[f[0]] = 1; keep(); } return stable(); } }
+    if (a === 'hub') return hub(); if (a === 'story') return nextStory(); if (a.slice(0, 2) === 'ch') return choose(+a.slice(2)); if (a === 'tips') return tips(); if (a === 'hist') return hist();
+    if (a === 'wipe') return show(`<h2>Retire ${c.name}?</h2><p class="lede">${dj() ? 'He leaves the stable for good.' : 'This ends the career for good and starts a new story.'}</p><div class="btns"><button data-a="c:wipe2">Yes, retire</button><button data-a="c:hub" class="primary">No, keep going</button></div>`);
+    if (a === 'wipe2') { const D = dj(); if (D && D.bench.length) { const w = D.bench.shift(); w.coins = c.coins; c = w; keep(); return hub(); } if (D) { D.coins = c.coins; D.year = c.year; D.bi = c.bi; } c = null; S().career = null; api.store(); return hub(); }
+    if (a === 'plan') { if (c.wk > 4) return hub(); return planM(); }
+    if (a === 'm:lesson') return lessonPick(); if (a.slice(0, 2) === 'k:') { const k = SK.find(x => x[0] === a.slice(2)); if (!k || c.sk[k[0]]) return lessonPick(); c.plan = { m: 'lesson', k: k[0] }; return planA(); }
+    if (a.slice(0, 2) === 'm:') { c.plan = { m: a.slice(2) }; return planA(); }
+    if (a.slice(0, 2) === 'a:') { if (!c.plan) return planM(); c.plan.a = a.slice(2); return runWeek(); }
+    if (a === 'ev0' || a === 'ev1') return evPick(+a.slice(2));
+    if (a === 'enter') { if (c.wk <= 4) return hub(); return enter(); }
+    if (!c.t) return hub();
+    if (a === 'tour') return tourCard();
+    if (a === 'fight') { c.pend = { type: 'bout' }; keep(); return api.bout(pcfg(), c.t.opp, bopt({ label: rankName(c.rank) + ' · ' + (c.t.n === 15 ? 'Day ' : 'Bout ') + (c.t.i + 1) })); }
+    if (a === 'auto') { const r = autoBout(c.t.opp); return afterBout(r.win, r.kim, true); }
+    if (a === 'autoall') return autoAll(); if (a === 'sit' && c.inj) return sit(); if (a === 'wd' && c.inj) return withdraw();
+    if (a === 'pfight' && c.t.po) { c.pend = { type: 'playoff' }; keep(); return api.bout(pcfg(), c.t.po, bopt({ label: 'Championship playoff', kensho: c.rank.d === 6 ? 6 : 0 })); }
+    if (a === 'pauto' && c.t.po) return playoffDone(autoBout(c.t.po).win);
+    hub();
+  }
+  function result(win, kim, used) {
+    sync(); if (!c && draft && draft.pend) return afterPrologue(!!win); if (!c || !c.pend) return hub(); const ty = c.pend.type;
+    if (ty === 'school') return schoolDone(win, used); if (ty === 'drill') return doWeek(null, used); if (ty === 'spar') return doWeek(win); if (ty === 'playoff') return playoffDone(win); afterBout(win, kim, false);
+  }
+  sync();
+  return { body: () => { sync(); return c ? { shp: bodyShape(), sc: clamp(0.8 + (c.kg - 80) / 400 + ((c.cm || 175) - 170) * 0.004, 0.78, 1.08), txt: `Age ${c.age} · ${Math.round(c.cm)} cm · ${Math.round(c.kg)} kg` } : null; }, st: () => { sync(); return { sek: !!c && sek(), oz: !!c && c.rank.d === 6 && c.rank.n <= -2 }; }, act, result, has: () => { sync(); return !!c || !!dj(); }, label: () => { sync(); return c ? `${c.name} · ${rankName(c.rank)}${dj() ? ' · ' + dj().name + ' stable' : ''}` : 'Your stable'; }, _c: () => c, _banzuke: (cc, r, w, l) => { c = cc; return banzuke(r, w, l); } };
+}
