@@ -20,6 +20,7 @@ const MOVES = {
   bump_legthrow:{ grip: 2, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'thrust' }); if (f === 8) S.cmd(g, a, b, { t: 'hand', k: 'r', dir: 'fwd' }); toward(a, 0.5); a.pushing = f > 50; } },
   bump_trip:    { grip: 2, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'thrust' }); if (f === 8) S.cmd(g, a, b, { t: 'trip', dir: 'fwd' }); toward(a, 0.5); a.pushing = f > 60; } },
   bump_lift:    { grip: 2, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'thrust' }); if (f === 8) S.cmd(g, a, b, { t: 'lift' }); toward(a, 0.8); a.pushing = true; } },
+  shove_trip:   { grip: 1, raw: 1, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'nodowa' }); if (f === 30) S.cmd(g, a, b, { t: 'trip', dir: 'fwd' }); toward(a, 0.5); a.pushing = f > 80; } },
   raw_trip:     { grip: 1, raw: 1, f(g, a, b, f) { if (f === 0) S.cmd(g, a, b, { t: 'trip', dir: 'fwd' }); toward(a, 0.5); a.pushing = f > 60; } },
   belt_drive:   { grip: 2, raw: 1, f(g, a, b, f) { toward(a, 1); a.pushing = true; } },
 };

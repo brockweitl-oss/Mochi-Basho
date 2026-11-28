@@ -107,8 +107,8 @@ bump_trip     drive          MOVE  MOVE  MOVE  MOVE  MOVE
 bump_trip     back_away      MOVE  MOVE  MOVE  MOVE  MOVE  
 bump_trip     pull_down      MOVE  MOVE  MOVE  MOVE  MOVE  
 bump_trip     swat           MOVE  MOVE  MOVE  MOVE  MOVE  
-bump_trip     shove          cntr  MOVE  MOVE  MOVE  MOVE  
-bump_trip     jab            MOVE  MOVE  cntr  cntr  MOVE  
+bump_trip     shove          cntr  MOVE  MOVE  MOVE   --   
+bump_trip     jab            MOVE  cntr  cntr  cntr  cntr  
 bump_trip     counter_throw  MOVE  MOVE  MOVE  MOVE  MOVE  
 bump_lift     no_answer      MOVE  MOVE  MOVE  MOVE  MOVE  
 bump_lift     recover         --    --    --   move  move  
@@ -120,12 +120,22 @@ bump_lift     swat            --    --   CNTR  cntr  move
 bump_lift     shove          MOVE  MOVE  MOVE  move  move  
 bump_lift     jab             --    --    --    --   move  
 bump_lift     counter_throw  CNTR  CNTR  CNTR  CNTR  move  
+shove_trip    no_answer      cntr  cntr  cntr  cntr  cntr  
+shove_trip    recover        cntr  cntr  cntr  cntr  cntr  
+shove_trip    brace          cntr   --    --    --    --   
+shove_trip    drive          cntr  cntr  cntr  cntr  cntr  
+shove_trip    back_away      cntr   --    --    --    --   
+shove_trip    pull_down       --   MOVE  MOVE  MOVE   --   
+shove_trip    swat            --   MOVE  MOVE   --    --   
+shove_trip    shove           --   cntr  cntr  cntr  cntr  
+shove_trip    jab            cntr  cntr  cntr  cntr  cntr  
+shove_trip    counter_throw   --    --    --    --   cntr  
 raw_trip      no_answer      cntr  cntr  cntr  cntr  cntr  
 raw_trip      recover        cntr  cntr  cntr  cntr  cntr  
 raw_trip      brace          cntr  cntr  cntr  cntr  cntr  
 raw_trip      drive          cntr  cntr  cntr  cntr  cntr  
 raw_trip      back_away      cntr  cntr  cntr  cntr  cntr  
-raw_trip      pull_down      MOVE  MOVE  MOVE   --    --   
+raw_trip      pull_down      MOVE   --    --    --    --   
 raw_trip      swat           cntr  cntr  cntr  cntr  cntr  
 raw_trip      shove          cntr  cntr  cntr  cntr  cntr  
 raw_trip      jab            cntr  cntr  cntr  cntr  cntr  
@@ -144,4 +154,4 @@ belt_drive    counter_throw  CNTR  CNTR  CNTR  CNTR  CNTR
 UNBEATABLE: nothing ever beats "belt_pull"
 NEEDS NO ANSWER: "shove" does not beat a man who does nothing
 NEEDS NO ANSWER: "nodowa_shove" does not beat a man who does nothing
-(timing made no difference in 81 of 140 pairings)
+(timing made no difference in 85 of 150 pairings)
