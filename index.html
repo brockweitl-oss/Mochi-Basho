@@ -2723,7 +2723,9 @@ function boot() {
     return proj(f.x, f.y, f.z);
   }
   const lp = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
-  function handPt(w, o, k) {
+  // an arm is only so long: whatever a hand is aiming at, it never reaches further than this from its shoulder
+  function handPt(w, o, k) { const r = handPt0(w, o, k); if (!r) return r; const sh = w.pose.sh(k), dx = r.x - sh.x, dy = r.y - sh.y, d = Math.hypot(dx, dy), mx = w.pose.br * 2.4; return d > mx ? Object.assign({}, r, { x: sh.x + dx / d * mx, y: sh.y + dy / d * mx }) : r; }
+  function handPt0(w, o, k) {
     const p = w.pose, q = o.pose, hd = hand(w, k), s = k === 'r' ? 1 : -1, sh = p.sh(k), ok = OTH[k], br = p.br, fw = p.sgF;
     const idle = { x: sh.x + p.fx * br * 0.5 + p.rx * s * br * 0.12, y: sh.y + br * 0.4 + p.fy * br * 0.5 * KY };
     const flail = (sp2, amp) => ({ x: sh.x + s * br * 0.6 * Math.cos(time * sp2 + s * 2), y: sh.y - br * amp + Math.sin(time * sp2 + s) * br * 0.35 });
