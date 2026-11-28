@@ -2044,7 +2044,24 @@ function boot() {
   }
   function toOnline() { const hh = Object.entries(save.h2h || {}).map(([n, r]) => `${String(n).replace(/[<>&]/g, '')} ${r[0]}–${r[1]}`).slice(-6).join(' · '); show(`<h2>Head to head</h2><p class="lede">Wrestle a friend, each on your own phone.</p>${hh ? `<p class="small"><b>Your records:</b> ${hh}</p>` : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns"><button data-a="onhost" class="primary">Create a match</button></div><p class="lbl">Or join with a code</p><div class="nmrow"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><div class="btns"><button data-a="title">Back</button></div>`); }
   /* panels */
-  function show(html) { try { rpBtn.hidden = true; } catch (e) { } panel.innerHTML = html; panel.hidden = false; skipBtn.hidden = true; storyOn = html.indexOf('class="manga"') >= 0; panel.scrollTop = 0; try { panel.querySelectorAll('canvas[data-spec]').forEach(drawCast); } catch (e) { } }
+  // The coach: a log of who read whom during the bout, turned into plain advice on the result card.
+  let coach = { g: null, log: [], pun: 0 }, coachNote = null;
+  const coachLog = o => { if (coach.g !== g) coach = { g, log: [], pun: 0 }; if (o === 'pun') coach.pun++; else coach.log.push(o); };
+  const MVN = { shove: 'shove', nodowa: 'throat push', lift: 'lift', trip: 'leg trip', throw: 'throw', pull: 'pull-down', pullthrow: 'dragging throw', twist: 'twist', legthrow: 'leg throw', swat: 'swat', tug: 'tug', slap: 'slap-down', bump: 'belly bump', kime: 'arm bar', shoot: 'shoot inside', arm: 'arm throw', henka: 'sidestep' }, mvn = m => MVN[m] || m || 'move';
+  function coachBuild(win, kim) {
+    if (coach.g !== g || mode === 'practice' || lesson) return null; const L = coach.log, his = L.filter(x => x.by === 'E' && x.k !== 'denied' && x.k !== 'perfect'), hisStopped = L.filter(x => x.by === 'E' && (x.k === 'denied' || x.k === 'perfect')), mineStopped = L.filter(x => x.by === 'P' && (x.k === 'denied' || x.k === 'perfect')), mineGood = L.filter(x => x.by === 'P' && (x.k === 'caught' || x.k === 'combo' || x.k === 'chain' || x.k === 'answer'));
+    const top = a => { const n = {}; let b = null; for (const x of a) { n[x.m] = (n[x.m] || 0) + 1; if (!b || n[x.m] > n[b]) b = x.m; } return b ? [b, n[b]] : null; }, tell = c2 => c2 === 'F' ? 'a red ▶ over his head while he loads it' : 'a blue ↺ over his head while he loads it', ans = c2 => c2 === 'F' ? 'as the red mark shows, swipe PUSH away from him to slap him down, or step sideways and let him run past' : 'as the blue mark shows, let go of the stick and sink. He bounces off and is open: hit him then';
+    const out = [], kn = KIM[kim] ? KIM[kim][1] : kim, nm = E.name;
+    if (!win) { out.push(`<b>You lost by ${kim}</b> (${kn}).`); const f = his[his.length - 1];
+      if (f) out.push(`<b>Notice:</b> the finish was his ${mvn(f.m)}${f.rn ? `, set up as “${f.rn}”` : f.k === 'caught' ? ', timed as you loaded your own move' : ''}. The tell is ${tell(f.c)}. <b>Counter:</b> ${ans(f.c)}.`);
+      else out.push(`<b>Notice:</b> no big technique beat you. He won with plain pressure: thrusts and a steady drive. <b>Counter:</b> do not back up in a straight line. Circle along the straw, or slap him down when he leans (swipe PUSH away from him).`);
+      const hh = top(his); if (hh && hh[1] >= 2 && (!f || hh[0] !== f.m)) out.push(`His ${mvn(hh[0])} landed ${hh[1]} times. It is his main weapon today: watch for it first.`); }
+    else { out.push(`<b>You won by ${kim}</b> (${kn}).`); const g2 = top(mineGood); if (g2) out.push(`<b>What worked:</b> your ${mvn(g2[0])} landed clean ${g2[1]} time${g2[1] > 1 ? 's' : ''}${mineGood.some(x => x.rn) ? ', including the combo “' + mineGood.filter(x => x.rn).pop().rn + '”' : ''}.`); if (hisStopped.length) out.push(`You read ${hisStopped.length} of his moves and shut them down.`); }
+    const ms = top(mineStopped); if (ms && ms[1] >= (win ? 2 : 1)) { const c2 = mineStopped.find(x => x.m === ms[0]).c; out.push(`<b>He read you:</b> your ${mvn(ms[0])} was stopped ${ms[1]} time${ms[1] > 1 ? 's' : ''}. A raw ${mvn(ms[0])} is slow and he saw it coming. Set it up first (${c2 === 'F' ? 'a one-two, or a tug to pull him onto it' : 'a tug, or a shove to rock him back'}), or switch to a ${c2 === 'F' ? 'throw or pull' : 'drive'}, which he was not guarding.`); }
+    if (coach.pun >= 2) out.push(`You swung at air and were punished ${coach.pun} times. Thrust only inside arm's length.`);
+    if (!win) out.push('<b>Try next:</b> ' + ({ pusher: 'against a pusher, let him lean on you, slap him down (swipe PUSH away), then throw as he stumbles in.', belt: 'against a belt man, keep him off the belt with the one-two; if he gets a grip, tap that HAND to break it before he sets his feet.', tech: 'against a technician, do not overcommit. Sink when you see blue, then drive him while he recovers.', giant: 'against a giant, do not push him straight back. Take the belt, tug him forward, then throw: tug, throw is two beats.' }[E.arche] || 'one-two, then pull him down, then throw as he stumbles: thrust, thrust, pull, throw.'));
+    return `<div class="coach"><p class="small" style="text-align:left"><b>Coach:</b> ${out.join(' ')}</p></div>`; }
+  function show(html) { if (coachNote && typeof html === 'string' && html.indexOf('<div class="btns">') >= 0 && phase !== 'title') { html = html.replace('<div class="btns">', coachNote + '<div class="btns">'); coachNote = null; } try { rpBtn.hidden = true; } catch (e) { } panel.innerHTML = html; panel.hidden = false; skipBtn.hidden = true; storyOn = html.indexOf('class="manga"') >= 0; panel.scrollTop = 0; try { panel.querySelectorAll('canvas[data-spec]').forEach(drawCast); } catch (e) { } }
   function hide() { panel.hidden = true; }
   panel.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; audioOn(); { const a0 = b.getAttribute('data-a'); if (a0 === 'c:story') jingle.page(); else if (/^c:ch\d/.test(a0)) jingle.pick(); else sfx.clack(); }
@@ -2295,6 +2312,7 @@ function boot() {
     const d = dec.d; dec.shown = true;
     if (d.rematch) { say('Torinaoshi', 'Too close to call. Rematch!', 1.8); return; }
     if (!gx()) for (const w of [P, E]) { release(w, 'l'); release(w, 'r'); }
+    try { coachNote = gx() ? null : coachBuild(d.W === P, d.kim); } catch (er) { coachNote = null; }
     const win = d.W === (gx() ? E : P); if (mode === 'online') { const nm = (gx() ? P : E).name, h = save.h2h = save.h2h || {}, r = h[nm] = h[nm] || [0, 0]; r[win ? 0 : 1]++; store(); say('You ' + r[0] + '–' + r[1] + ' ' + nm, 'Head to head record', 2.2); } d.W.happy = 1; d.W.happyT = time; say(cap(d.kim) + '!', KIM[d.kim][1] + ' · ' + d.W.name + ' wins', 2.4, KIM[d.kim][0]);
     gyoji_('Shobu-ari!'); gySay.until = time + 1.6; voice([420, 500, 520, 470, 380], 0.9, 0.22);
     if (win) jingle.win(); else jingle.lose();
@@ -2467,7 +2485,7 @@ function boot() {
       }
       else if (e.t === 'wind') { if (w === P) { const sp = e.sp, nm = sp.charge > 0.4 ? 'Heavy…' : '…'; floatTxt(w, nm, '#ffd97a'); } else { sfx.clack(); } }
       else if (e.t === 'stuffed') { floatTxt(w, 'Stuffed! 💢', '#ff5a4a'); shake = Math.max(shake, 7); hitStop = 0.06; }
-      else if (e.t === 'read') { const o2 = w === P ? E : P; if (lesson) { lesson.f = lesson.f || {}; lesson.f[e.k + (w === P ? 'P' : 'E')] = g.t; if (e.rn && w === P) lesson.f['rn:' + e.rn] = g.t; }
+      else if (e.t === 'read') { const o2 = w === P ? E : P; try { coachLog({ by: w === P ? 'P' : 'E', k: e.k, m: e.sp ? MK(e.sp) : '', c: e.sp ? CLS(e.sp) : 'F', rn: e.rn || '' }); } catch (er) { } if (lesson) { lesson.f = lesson.f || {}; lesson.f[e.k + (w === P ? 'P' : 'E')] = g.t; if (e.rn && w === P) lesson.f['rn:' + e.rn] = g.t; }
         if (cb && cb.o.goal) { const gl = cb.o.goal; if ((gl === 'caught' && w === P && (e.k === 'caught' || e.k === 'answer')) || (gl === 'denied' && w === E && (e.k === 'denied' || e.k === 'perfect')) || (gl === 'combo' && w === P && (e.k === 'combo' || e.k === 'chain'))) schoolHit(); }
         if (e.k === 'caught') { floatTxt(o2, 'CAUGHT!', '#ff5a4a', 1); shake = Math.max(shake, 9); hitStop = Math.max(hitStop, 0.09); }
         else if (e.k === 'denied') { floatTxt(o2, 'READ!', '#8fe3a0', 1); sfx.clack(); hitStop = Math.max(hitStop, 0.05); }
@@ -2493,7 +2511,7 @@ function boot() {
       else if (e.t === 'foul') { floatTxt(w, 'Foul!', '#ff5a4a'); gyoji_('Kinjite!'); }
       else if (e.t === 'whiff') { sfx.swish(); for (let i = 0; i < 3; i++) fx.push({ k: 'sweat', x: w.x + w.nx * 0.5, y: w.y + w.ny * 0.5, z: 1.3, vx: w.nx * 2.5 + (Math.random() - 0.5), vy: w.ny * 2.5 + (Math.random() - 0.5), vz: 0.6, life: 0.35 }); }
       else if (e.t === 'onetwo') { if (w === P && cb && cb.o.goal === 'onetwo') schoolHit(); if (w === P) { floatTxt(w, 'One-two!', '#ffd97a'); if (lesson) { lesson.f = lesson.f || {}; lesson.f.onetwo = g.t; } } }
-      else if (e.t === 'punish') { if (lesson && w === P) { lesson.f = lesson.f || {}; lesson.f.punish = g.t; } hitStop = Math.max(hitStop, 0.07); shake = Math.max(shake, 7); excite = Math.max(excite, 0.8); floatTxt(w, 'Whiff punished!', '#ffd97a'); }
+      else if (e.t === 'punish') { if (w === E) coachLog('pun'); if (lesson && w === P) { lesson.f = lesson.f || {}; lesson.f.punish = g.t; } hitStop = Math.max(hitStop, 0.07); shake = Math.max(shake, 7); excite = Math.max(excite, 0.8); floatTxt(w, 'Whiff punished!', '#ffd97a'); }
       else if (e.t === 'circle') { floatTxt(w, 'Circling the straw', '#9be58f'); puff(w.x, w.y, 8); excite = Math.max(excite, 0.7); }
       else if (e.t === 'laststand') { floatTxt(w, 'Last stand!', '#ffd97a'); sfx.gasp(); excite = 1; }
       else if (e.t === 'stumble') { floatTxt(w, '!? Stumble', '#ff9d8a'); puff(w.x, w.y, 6); }
