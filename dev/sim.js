@@ -3,7 +3,7 @@
 const R = 2.275, TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, lerp = (a, b, t) => a + (b - a) * t;
 let rnd = Math.random;
-const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.16, setThr: 1.18, kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
+const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, momT: 1.3, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.16, setThr: 1.18, kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
 // Sweep-tuned (node sweep.js):
 //  kzFast 0.35 -> 0.7 and kzPow 1.25 -> 1.12: rows "tug_throw vs *" were all MOVE at every timing (UNBEATABLE). A set-up finish must still be answerable by a counter throw at f6.
 //  rdDeny 0.45 -> 0.3 and denyOpen 0.6 -> 0.8: rows "belt_twist vs *" never lost (UNBEATABLE) and brace beat only pull_down. A read throw now costs the thrower enough that "belt_twist vs brace" at f6 goes to the counter.
@@ -78,7 +78,8 @@ function pre(g, w, o, dt) {
   // weight: how far forward he has committed. More weight pushes harder and is easier to pull down.
   { let tgt = fwd > 0 ? fwd * 0.8 : fwd * 0.6; if (pushOn) tgt = Math.min(1, Math.max(tgt, 0.55) + 0.25); const rate = tgt > w.wt ? 2.4 : 1.5; w.wt = clamp(w.wt + clamp(tgt - w.wt, -rate * dt, rate * dt), -0.6, 1); }
   const wp = Math.max(0, w.wt);
-  w.brace = sm < 0.2 || fwd < -0.3;
+  { const b0 = w.brace; w.brace = sm < 0.2 || fwd < -0.3; if (w.brace && !b0) w.braceT0 = g.t; }
+  if (!pushOn || w.stagger > 0 || w.open > 0) w.mom = Math.max(0, (w.mom || 0) - (w.stagger > 0 || w.open > 0 ? 6 : 2) * dt);
   // hips: a light stick keeps them low (sliding feet); a full push raises them
   const hipT = w.lifted > 0 ? 0.9 : (w.brace ? 0.12 : lerp(0.16, 0.44, clamp((sm - 0.45) / 0.55, 0, 1)));
   w.hip += clamp(hipT - w.hip, -2.2 * dt, 2.2 * dt); w.hipBump = Math.max(0, w.hipBump - 0.55 * dt);
@@ -90,7 +91,8 @@ function pre(g, w, o, dt) {
   let acc = 9 * pf * tr * (1 + 0.07 * mc) * Math.sqrt(135 / w.mass) * (0.85 + 0.45 * wp);
   // sustained pushing: push (free hands), crush (on the belt), arm bar (against a double inside grip)
   if (pushOn) {
-    const km = w.str * stf * Math.sqrt(w.mass / o.mass) * (1 + 0.4 * wp);
+    { const ob = o.vx * nx + o.vy * ny; if (ob > 0.12 && w.open <= 0) { const m0 = w.mom || 0; w.mom = Math.min(1, m0 + dt / TUNE.momT); if (m0 < 1 && w.mom >= 1) g.ev.push({ t: 'surge', w }); } else w.mom = Math.max(0, (w.mom || 0) - 1.2 * dt); }
+    const km = w.str * stf * Math.sqrt(w.mass / o.mass) * (1 + 0.4 * wp) * (1 + TUNE.momK * (w.mom || 0));
     if (ins(o) === 2 && ins(w) === 0) { w.mode = 'kime'; o.hl.kimeAt = o.hr.kimeAt = g.t; o.kimeK = km; o.kimedT = g.t; acc *= TUNE.kimeAcc; o.hipBump = Math.max(o.hipBump, 0.25); }
     else if (grips(w) === 1) { // one hand on the belt, the other shoving: upper-arm force out
       const k = 4.4 * clamp(0.6 + (o.h - w.h), 0.2, 1.5) * km;
@@ -148,7 +150,7 @@ function pre(g, w, o, dt) {
       else hd.reach = Math.max(0, hd.reach - 2 * dt);
     }
     if (!hd.want && hd.mk <= 0) { hd.g = false; hd.reach = 0; }
-    if (hd.g) { w.hadGripT = g.t; if (d > 1.25 || hd.over >= GRIP.breakSteps || w.lifted > 0) { hd.g = false; hd.cd = 0.9; w.lock = Math.max(w.lock, 0.2); g.ev.push({ t: 'break', w, k: kk }); } }
+    if (hd.g) { w.hadGripT = g.t; if (d > 1.25 || hd.over >= GRIP.breakSteps || w.lifted > 0) { hd.g = false; hd.cd = 0.9; w.lock = Math.max(w.lock, 0.2); w.kz = { d: 'side', t: g.t, ch: 1 }; g.ev.push({ t: 'break', w, k: kk }); } }
   }
 }
 function post(g, w, o, dt) {
@@ -222,7 +224,7 @@ function mark(g, w, act, extra) {
 }
 function inReach(w, o, x) { return w.d < w.rad + o.rad + (x || 0.42); }
 const clinch = (w, o) => w.d < w.rad + o.rad + 0.16;
-function fwdOf(g, o, w) { return (o.lx * -w.nx + o.ly * -w.ny) / supOf(g, o) + 0.15 * (o.vx * -w.nx + o.vy * -w.ny) + 0.75 * Math.max(0, o.wt); }
+function fwdOf(g, o, w) { return (o.lx * -w.nx + o.ly * -w.ny) / supOf(g, o) + 0.15 * (o.vx * -w.nx + o.vy * -w.ny) + 0.75 * Math.max(0, o.wt) + TUNE.momPull * (o.mom || 0); }
 function tpow(g, w, o, base, pushK) {
   const hf = clamp(1 + 0.9 * (o.h - w.h), 0.5, 1.7), push = 1.1 * Math.max(0, o.wt);
   return base * w.str * (w.tek || 1) * (0.55 + 0.45 * w.st) * hf * (1 + pushK * push) * Math.sqrt(w.mass / o.mass) * (o.stagger > 0 ? 1.2 : 1) * (o.legOut > 0 ? 1.25 : 1) * (o.stepT > 0 ? 1.15 : 1) * (1 + 0.2 * (1 - clamp(o.fd, 0, 1))) * (g.t - w.kimedT < 0.3 ? 0.6 : 1) * (o.open > 0 ? 1.2 : 1);
@@ -417,7 +419,7 @@ const WIND = { shove: 0.34, slap: 0.32, swat: 0.08, nodowa: 0.16, lift: 0.4, tri
 // every heavy move is either a forward attack (F) or a redirect that uses his weight (R)
 const CLS = sp => sp.t === 'shove' || sp.t === 'nodowa' || sp.t === 'lift' || sp.t === 'trip' || (sp.t === 'hand' && sp.dir === 'fwd') ? 'F' : sp.t === 'swat' ? null : 'R';
 const KZM = { fwd: 'R', back: 'F' };
-const setUp = (g, o, sp) => o.kz && g.t - o.kz.t < TUNE.kzWin && (o.kz.d === 'side' ? sp.t !== 'swat' : KZM[o.kz.d] === CLS(sp));
+const setUp = (g, o, sp) => !!o.kz && g.t - o.kz.t < TUNE.kzWin && (o.kz.d === 'side' ? sp.t !== 'swat' : KZM[o.kz.d] === CLS(sp));
 // the reply: he has just landed something and you are still standing. A pull is answered by driving him out as he gives ground; a drive or a throw is answered by using it.
 const answers = (g, w, sp) => { const r = w.rep, c = CLS(sp); return !!(r && c && g.t - r.t < TUNE.repWin && w.stagger <= 0 && (r.c === 'P' ? c === 'F' : c === 'R')); };
 const driving = o => o.wt > 0.5 || o.pushing || (o.wind && CLS(o.wind.sp) === 'F');
@@ -446,9 +448,11 @@ function exec(g, w, o, sp) {
   // the read: what was he doing when it landed?
   let rm = 1, rk = null; { const cls = CLS(sp), su = setUp(g, o, sp), free = o.lifted > 0 || o.stagger > 0 || o.open > 0;
     if (cls && !free && inReach(w, o, 0.5)) {
-      if (su) { rm = TUNE.kzPow; rk = 'combo'; }
-      else if (cls === 'R') { if (driving(o)) { rm = TUNE.rdCatch; rk = 'caught'; } else if (braced(o)) { rm = TUNE.rdDeny; rk = 'denied'; } else rm = TUNE.rdRaw; }
-      else { if (braced(o)) { rm = TUNE.rdBreak; rk = 'broke'; o.hipBump = Math.min(0.5, o.hipBump + 0.12); } else if (!driving(o)) rm = TUNE.rdRaw; }
+      const bt = g.t - (o.braceT0 || 0), light = su && !o.kz.ch; // a true set-up beats a brace; a chained follow-up only comes out fast
+      if (light) { rm = TUNE.kzPow; rk = 'combo'; }
+      else if (cls === 'R') { if (driving(o)) { rm = TUNE.rdCatch * (1 + TUNE.momCatch * (o.mom || 0)); rk = 'caught'; } else if (braced(o)) { const fresh = bt < TUNE.freshT; rm = TUNE.rdDeny * (fresh ? 0.6 : 1); rk = fresh ? 'perfect' : 'denied'; } else rm = su ? 1 : TUNE.rdRaw; }
+      else { if (braced(o)) { rm = bt > TUNE.staleT ? TUNE.rdBreak : 1.06; rk = bt > TUNE.staleT ? 'broke' : null; if (rk) o.hipBump = Math.min(0.5, o.hipBump + 0.12); } else if (!driving(o)) rm = su ? 1 : TUNE.rdRaw; }
+      if (su && !light && rk !== 'denied' && rk !== 'perfect') { rm *= 1 + TUNE.chainPow * Math.min(3, w.chain || 0); rk = rk || 'chain'; }
     } else if (su) { rm = TUNE.kzPow; rk = 'combo'; } }
   const ans = answers(g, w, sp); if (ans) { rm *= TUNE.repPow; w.rep = null; }
   w.rdm = rm;
@@ -457,8 +461,12 @@ function exec(g, w, o, sp) {
     case 'nodowa': ok = nodowa(g, w, o); heavy = false; break; case 'lift': ok = lift(g, w, o); heavy = false; break;
     case 'trip': ok = trip(g, w, o, sp.dir); break; case 'hand': ok = handTech(g, w, o, sp.k, sp.dir); break;
   }
+  if (ok && (rk === 'combo' || rk === 'chain' || rk === 'caught' || rk === 'broke')) { w.chain = (g.t - (w.chainT || -9) < TUNE.chainWin ? (w.chain || 0) : 0) + 1; w.chainT = g.t; } else if (ok && rk) w.chain = 0;
   w.rdm = 1; if (ok && ans) g.ev.push({ t: 'read', w, k: 'answer', sp }); if (ok && CLS(sp) && o.state === 'stand' && o.lifted <= 0) o.rep = { t: g.t, c: sp.t === 'slap' || (sp.t === 'hand' && sp.dir === 'down') ? 'P' : CLS(sp) };
-  if (ok && rk) { g.ev.push({ t: 'read', w, k: rk, sp }); if (rk === 'denied') { w.open = Math.max(w.open, TUNE.denyOpen); w.lock = Math.max(w.lock, 0.3); } if (rk === 'combo') o.kz = null; }
+  if (ok && rk) { g.ev.push({ t: 'read', w, k: rk, sp, n: w.chain || 0 }); if (rk === 'denied' || rk === 'perfect') { w.open = Math.max(w.open, TUNE.denyOpen + (rk === 'perfect' ? 0.3 : 0)); w.lock = Math.max(w.lock, 0.3); if (rk === 'perfect') w.stagger = Math.max(w.stagger, 0.2); w.kz = { d: 'side', t: g.t }; }
+    if (rk === 'combo' || rk === 'chain') o.kz = null; }
+  // what just landed sets up what comes next: dragged forward, rocked back, or turned
+  if (ok && CLS(sp) && rk !== 'denied' && rk !== 'perfect' && o.state === 'stand' && o.lifted <= 0 && (w.chain || 0) < TUNE.chainMax) o.kz = { d: sp.t === 'slap' || (sp.t === 'hand' && sp.dir === 'down') ? 'fwd' : CLS(sp) === 'F' ? 'back' : 'side', t: g.t, ch: 1 };
   w.chg = 1; if (ok && heavy && o.lifted <= 0 && o.state === 'stand') w.chk = { t: g.t + 0.45, steps, pen: 0.36 + 0.2 * c + (sp.t === 'trip' ? 0.25 : 0) }; if (ok && c > 0) w.st = Math.max(0, w.st - 0.03 * c);
   return ok;
 }
