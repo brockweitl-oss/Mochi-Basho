@@ -16,6 +16,7 @@ async def main():
         await ctx.add_init_script(MOCK); await ctx.route('**/peerjs.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body='//'))
         T = await ctx.new_page(); errs=[]; T.on('pageerror', lambda e: errs.append(str(e))); T.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
         await T.set_viewport_size({'width':800,'height':800})
+        await T.route('**/twin.html', lambda route: route.fulfill(content_type='text/html', body='<style>*{margin:0;border:0}iframe{width:390px;height:780px}</style><iframe id="fa" src="/index.html"></iframe><iframe id="fb" src="/index.html"></iframe>'))
         await T.goto('http://localhost:8765/twin.html'); await T.wait_for_timeout(1500)
         A = T.frame_locator('#fa'); B = T.frame_locator('#fb')
         A = await (await T.query_selector('#fa')).content_frame(); B = await (await T.query_selector('#fb')).content_frame()
@@ -51,12 +52,19 @@ async def main():
             if await A.evaluate("__game.phase")!='bout': break
             await pe(B,'pointerdown',8,BT['push']['x'],BT['push']['y']); await T.wait_for_timeout(50); await pe(B,'pointerup',8,BT['push']['x'],BT['push']['y']); await T.wait_for_timeout(150)
         await pe(B,'pointerup',5,STK['x']-40,STK['y'])
-        await T.wait_for_timeout(6000)
-        print('end A', await A.evaluate("__game.phase"), (await A.inner_text('#panel'))[:60].replace('\n',' | '))
-        print('end B', await B.evaluate("__game.phase"), (await B.inner_text('#panel'))[:60].replace('\n',' | '))
-        await T.screenshot(path='o3.png')
-        await B.click('[data-a=onagain]'); await T.wait_for_timeout(2000)
-        print('rematch A', await A.evaluate("__game.phase"), 'B', await B.evaluate("[__game.phase, document.getElementById('panel').hidden]"))
+        if await A.evaluate("__game.phase") == 'bout':
+            await A.evaluate("__game.g.b.x = 500")
+        again = '[data-a=onagain]'
+        for pg in (A, B): await pg.wait_for_selector(again, timeout=30000)
+        old_id = await A.evaluate('__game.net.bid')
+        await B.click(again)
+        await A.wait_for_function("document.querySelector('[data-a=onagain]')?.textContent === 'Accept rematch'")
+        assert await B.locator(again).is_disabled()
+        assert await A.evaluate('__game.net.bid') == old_id
+        await A.click(again)
+        await A.wait_for_function('__game.net.bid > ' + str(old_id))
+        await B.wait_for_function('__game.net.gbid > ' + str(old_id))
+        print('Both players accepted rematch', old_id, '->', await B.evaluate('__game.net.gbid'))
         print('big presence', await A.evaluate("[window.__big||0, window.__max]"), await B.evaluate("window.__big||0"))
         print('errors', errs); await b.close()
 asyncio.run(main())

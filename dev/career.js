@@ -94,6 +94,18 @@ const NAME_A = ['Mikan', 'Mochi', 'Kuri', 'Yuzu', 'Goma', 'Momo', 'Kaki', 'Anko'
 const NAME_B = ['maru', 'yama', 'umi', 'fuji', 'nishiki', 'ryu', 'shio', 'zakura', 'kaze', 'nosato', 'hikari', 'arashi'];
 const FOE_COL = ['#e2557a', '#2f3b52', '#8a5a2b', '#3d8f6b', '#6b3fa0', '#d9486e', '#4b6cb7', '#b23a2e', '#c9a227', '#317a86', '#7a4a8c', '#5b6b2f'];
 
+function opponentFigure(f) {
+  return { skin: f.skin, belt: f.color, trait: f.trait, shp: f.shp, sek: f.sek, sc: clamp(0.88 + (f.mass - 96) / 400, 0.84, 1.08), mood: 'neutral' };
+}
+function cardArt(figs, bg) {
+  const spec = encodeURIComponent(JSON.stringify({ bg, figs }));
+  return `<canvas class="match-art" width="640" height="224" data-spec="${spec}" aria-hidden="true"></canvas>`;
+}
+function matchBill(p, f, playerFigure, opponent = opponentFigure(f)) {
+  return `<div class="match-bill">${cardArt([Object.assign({}, playerFigure, { x: 0.25, label: '' }), Object.assign({}, opponent, { x: 0.75, label: '' })], f.rival || f.boss ? 'duel' : 'hall')}
+    <div class="match-names"><div><b>${p.name}</b><small>${p.mass} kg</small></div><em>vs</em><div><b>${f.name}</b><small>${f.mass} kg</small></div></div></div>`;
+}
+
 function mkCareer(api) {
   const rr = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
   const S = () => api.save(); let c = null, mute = false;
@@ -335,16 +347,33 @@ function mkCareer(api) {
     <div class="book one"><div class="${c.prz.op ? 'got' : ''}"><b>Outstanding Performance · ${c.prz.op}</b><span>Beat the best, or take the cup</span></div><div class="${c.prz.fs ? 'got' : ''}"><b>Fighting Spirit · ${c.prz.fs}</b><span>Eleven wins, or ten in your first top-division tournament</span></div><div class="${c.prz.te ? 'got' : ''}"><b>Technique · ${c.prz.te}</b><span>Ten wins, won three different ways</span></div><div class="${c.kin ? 'got' : ''}"><b>Gold stars · ${'★'.repeat(Math.min(10, c.kin)) || '–'}</b><span>A maegashira beating the yokozuna</span></div><div class="${c.fans >= 100 ? 'got' : ''}"><b>Fans · ${Math.round(c.fans || 0)}</b><span>They grow with wins, prizes and tours</span></div></div>
     <div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
   }
+  const arcNames = { prodigy: 'Prodigy', legend: 'Legend', journey: 'Journeyman', yoyo: 'Up and down', late: 'Late bloomer', never: 'Still waiting', fade: 'Fading name' };
+  function profileButton(e, from) {
+    return `<button class="wrestler-link" data-a="c:folio:${from}:${c.world.indexOf(e)}">${e.name}</button>`;
+  }
+  function wrestlerProfile(from, slot) {
+    const e = c.world && c.world[slot], back = from === 'sheet' ? 'sheet' : from === 'tour' ? 'tour' : 'rivals';
+    if (!e) return rivals();
+    const f = foeFrom(e), arc = e.arc;
+    show(`<p class="eyebrow">Career record</p><h2>${e.name}</h2>${cardArt([opponentFigure(f)], 'hall')}
+      <p class="small">${arc ? arcNames[arc] + ' · ' : ''}${STYLE[e.arche]} · ${f.mass} kg</p>
+      <dl class="folio"><div><dt>Your head-to-head</dt><dd>${e.yw + e.yl ? e.yw + '–' + e.yl : 'Yet to meet'}</dd></div><div><dt>Age / pro debut</dt><dd>${e.age} / ${e.deb ?? 'unrecorded'}</dd></div>
+      <div><dt>Winning records</dt><dd>${e.bn == null ? 'Unrecorded' : (e.kk || 0) + ' of ' + e.bn}</dd></div>
+      ${e.rec ? `<div><dt>Last tournament</dt><dd>${e.rec[0]}–${e.rec[1]}</dd></div>` : ''}
+      </dl>
+      <p class="small">${SCOUT[e.arche] || ''}</p><div class="btns"><button class="primary" data-a="c:${back}">Back to ${back === 'sheet' ? 'rankings' : back === 'tour' ? 'bout card' : 'rivals'}</button></div>`);
+  }
   function rivals() {
     const r = c.rival, warm = c.arc.resp > 0, spec = encodeURIComponent(JSON.stringify({ bg: 'duel', figs: [Object.assign(castFig('rival', warm ? 'grin' : 'angry'), { x: c.bv[0] + c.bv[1] ? 0.28 : 0.5 })].concat(c.bv[0] + c.bv[1] ? [Object.assign(castFig('boss', 'neutral'), { x: 0.72 })] : []) }));
     const nem = (c.world || []).filter(e => e.yw + e.yl > 0).sort((a, b) => (b.yw + b.yl) - (a.yw + a.yl)).slice(0, 6);
-    const ARCN = { prodigy: 'Prodigy', legend: 'Legend', journey: 'Journeyman', yoyo: 'Up and down', late: 'Late bloomer', never: 'Still waiting', fade: 'Fading name' }, topW = (c.world || []).slice().sort((a, b) => b.lv - a.lv).slice(0, 8); topW.forEach(arcOf);
-    const who = (topW.length ? `<h3>Who's who at the top</h3><div class="book one">${topW.map(e => `<div class="got"><b>${e.name} · ${ARCN[e.arc] || ''}</b><span>${e.age} years old · turned professional at ${e.deb} · ${e.bn || 0} tournaments, ${e.kk || 0} winning records${e.yw + e.yl ? ` · you ${e.yw}–${e.yl}` : ' · not yet met'}</span></div>`).join('')}</div>` : '') + ((c.hof || []).length ? `<h3>Hall of fame</h3><div class="book one">${c.hof.slice().reverse().slice(0, 10).map(h => `<div class="got"><b>${h.n} · retired at ${h.a}</b><span>${ARCN[h.arc] || 'Wrestler'} · ${h.bn} tournaments, ${h.kk} winning records${h.yw + h.yl ? ` · you ${h.yw}–${h.yl}` : ''}</span></div>`).join('')}</div>` : '');
-    const show = h => { if (mute) return; const k = h.lastIndexOf('<div class="btns">'); api.show(k >= 0 ? h.slice(0, k) + who + h.slice(k) : h + who); };
+    const ARCN = arcNames, topW = (c.world || []).slice().sort((a, b) => b.lv - a.lv).slice(0, 8); topW.forEach(arcOf);
+    const who = (topW.length ? `<h3>Who's who at the top</h3><div class="book one">${topW.map(e => `<div class="got"><b>${profileButton(e, 'rivals')} · ${ARCN[e.arc] || ''}</b><span>${e.age} years old · turned professional at ${e.deb} · ${e.bn || 0} tournaments, ${e.kk || 0} winning records${e.yw + e.yl ? ` · you ${e.yw}–${e.yl}` : ' · not yet met'}</span></div>`).join('')}</div>` : '') + ((c.hof || []).length ? `<h3>Hall of fame</h3><div class="book one">${c.hof.slice().reverse().slice(0, 10).map(h => `<div class="got"><b>${h.n} · retired at ${h.a}</b><span>${ARCN[h.arc] || 'Wrestler'} · ${h.bn} tournaments, ${h.kk} winning records${h.yw + h.yl ? ` · you ${h.yw}–${h.yl}` : ''}</span></div>`).join('')}</div>` : '');
+    const directory = `<details class="bout-detail"><summary>All active world wrestlers (${c.world.length})</summary><div class="folio-list">${c.world.slice().sort((a,b) => a.name.localeCompare(b.name)).map(e => profileButton(e, 'rivals')).join('')}</div></details>`;
+    const show = h => { if (mute) return; const k = h.lastIndexOf('<div class="btns">'); api.show(k >= 0 ? h.slice(0, k) + who + directory + h.slice(k) : h + who + directory); };
     show(`<h2>Rivals</h2><canvas class="cast" width="640" height="300" data-spec="${spec}"></canvas>
     <div class="book one"><div class="got"><b>${r.name} · your rival</b><span>${r.stable != null ? STABLES[r.stable].name + ' stable · ' : ''}${STYLE[r.arche] || ''}<br>Head to head ${c.rv[0]}–${c.rv[1]} · ${warm ? 'friends, mostly' : c.arc.resp < 0 ? 'there is no love lost' : 'it is complicated'}${r.out > 0 ? ' · injured' : ''}</span></div>
     ${c.bv[0] + c.bv[1] || c.rank.d >= 3 ? `<div class="got"><b>${c.boss.name} · the prodigy</b><span>${c.boss.ret ? 'Retired' : c.fl.byoko ? 'Yokozuna' : 'Unbeaten in his division'} · you against him ${c.bv[0]}–${c.bv[1]}</span></div>` : ''}
-    ${nem.map(e => `<div><b>${e.name}</b><span>${STYLE[e.arche]} · age ${e.age} · you ${e.yw}–${e.yl}</span></div>`).join('')}</div>
+    ${nem.map(e => `<div><b>${profileButton(e, 'rivals')}</b><span>${STYLE[e.arche]} · age ${e.age} · you ${e.yw}–${e.yl}</span></div>`).join('')}</div>
     <div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
   }
   function sheet() {
@@ -357,7 +386,7 @@ function mkCareer(api) {
       else if (v < 0.04) L = 'Maezumo'; else { L = 'Jonokuchi'; for (let d2 = 5; d2 >= 1; d2--) { const D2 = DIV[d2]; if (v >= D2.lo) { L = D2.name + ' ' + clamp(Math.round(1 + (D2.hi - v) / (D2.hi - D2.lo) * (D2.n - 1)), 1, D2.n) + (i % 2 ? ' W' : ' E'); break; } } } tl[i] = L; }); }
     const lab = i => tl[i];
     show(`<p class="eyebrow">${BASHO[c.bi][0]} tournament · Year ${c.year}</p><h2>Ranking sheet</h2><p class="small">The men around you on the sheet. They climb, they age, they retire. Your record against each is on the right.</p>
-    <div class="banz">${part.map((x, k) => { const i = lo + k; return `<div class="${x.you ? 'me' : x.rival ? 'rv' : x.boss ? 'bs' : ''}"><i>${x.you ? rankName(c.rank) : lab(i)}</i><b>${x.n}</b><span>${x.e ? (x.e.yw + x.e.yl ? x.e.yw + '–' + x.e.yl : '·') : x.rival ? c.rv[0] + '–' + c.rv[1] : x.boss ? c.bv[0] + '–' + c.bv[1] : 'you'}</span></div>`; }).join('')}</div>
+    <div class="banz">${part.map((x, k) => { const i = lo + k; return `<div class="${x.you ? 'me' : x.rival ? 'rv' : x.boss ? 'bs' : ''}"><i>${x.you ? rankName(c.rank) : lab(i)}</i><b>${x.e ? profileButton(x.e, 'sheet') : x.n}</b><span>${x.e ? (x.e.yw + x.e.yl ? x.e.yw + '–' + x.e.yl : '·') : x.rival ? c.rv[0] + '–' + c.rv[1] : x.boss ? c.bv[0] + '–' + c.bv[1] : 'you'}</span></div>`; }).join('')}</div>
     <div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
   }
   function tips() {
@@ -479,14 +508,22 @@ function mkCareer(api) {
       else if (f.boss && once('b0')) sc = ['The prodigy', c.boss.name, `He does not warm up. He stands at the edge of the ring and waits for you like a man waiting for a train.¶@boss:Do not waste my time.`];
       else if (f.boss && c.rank.n <= -2 && once('b2')) sc = ['The mountain', 'Ozeki against the summit', `Everyone in the hall has been waiting years for this bout. So have you.¶@boss:You got here. Good. Now we find out what it was for.`];
       if (sc) { t.pre = t.i; keep(); return story([sc], 'tour'); } }
+    let raceLine = '';
     const raceHtml = (() => { if (!t.race || t.i === 0) return ''; const rec = r => { let l = 0; for (let i = 0; i < t.i; i++) if (r.L[i]) l++; return [t.i - l, l]; }; const rows = t.race.map(r => ({ n: r.n, k: r.k, w: rec(r)[0], l: rec(r)[1] })).concat([{ n: c.name, k: 9, w: t.w, l: t.l }]).sort((a, b) => b.w - a.w || a.l - b.l).slice(0, 5), top = rows[0].w, me = rows.find(r => r.k === 9), ldr = rows.filter(r => r.w === top), yest = t.race.filter(r => r.L[t.i - 1] && rec(r)[0] >= top - 1).map(r => r.n);
       const line = me && me.w === top ? (ldr.length === 1 ? 'You lead the race alone.' : `You share the lead with ${ldr.filter(r => r.k !== 9).map(r => r.n).join(' and ')}.`) : me && top - t.w === 1 ? `One win behind ${ldr[0].n}. One slip from him and it is level.` : me && top - t.w <= t.n - t.i ? `${top - t.w} behind ${ldr[0].n} with ${t.n - t.i} to go.` : 'The title is out of reach this time. Fight for your record.';
+      raceLine = line;
       return `<p class="lbl">Title race</p><table class="fd">${rows.map((r, i) => `<tr><td>${i + 1}</td><td>${r.k === 9 ? '<b>' + r.n + ' (you)</b>' : r.n + (r.k === 1 ? ' · rival' : r.k === 2 ? ' · the prodigy' : '')}</td><td>${r.w}–${r.l}</td></tr>`).join('')}</table><p class="small">${line}${yest.length ? ` ${yest[0]} lost yesterday.` : ''}</p>`; })();
     const cupLine = c.cupBack && t.i === 0 ? '<p class="small"><b>Day one.</b> After the ring-entering ceremony you carry the Emperor\'s Cup and the flag back up to the ring and hand them over. You want them back.</p>' : ''; if (c.cupBack && t.i > 0) { c.cupBack = 0; }
-    show(`<p class="eyebrow">${bashoTxt()}</p><p class="small">${rankName(c.rank)} · ${t.n === 15 ? 'Day' : 'Bout'} ${t.i + 1} of ${t.n} · You ${t.w}–${t.l}</p>${raceHtml}${cupLine}${t.n === 15 && t.i === 14 ? '<p class="small"><b>Senshuraku.</b> The last day. The hall is full to the rafters.</p>' : ''}
-    <div class="vs"><div><i style="background:${p.color}"></i><b>${c.name}</b><span>${p.mass} kg</span></div><em>vs</em><div><i style="background:${f.color}"></i><b>${f.name}</b><span>${f.mass} kg</span></div></div>
-    ${t.goal ? `<p class="small"><b>Stablemaster's goal:</b> ${t.goal.k === 'rival' ? 'beat ' + c.rival.name : t.goal.k === 'wins' ? `win ${t.goal.n} of ${t.n}` : 'win a bout with ' + GOALCAT[t.goal.c]}${(t.goal.k === 'wins' ? t.w >= t.goal.n : t.goal.k === 'rival' ? t.gr === 1 : t.gk && t.gk[t.goal.c] > 0) ? ' ✓' : ''}</p>` : ''}${f.wid != null ? (() => { const e = (c.world || []).find(x => x.id === f.wid); return e && e.yw + e.yl ? `<p class="small">You have met ${e.yw + e.yl} time${e.yw + e.yl > 1 ? 's' : ''}: ${e.yw}–${e.yl}${f.age ? ` · he is ${f.age}` : ''}</p>` : f.age ? `<p class="small">First meeting · he is ${f.age}</p>` : ''; })() : ''}${tale(f)}<p class="small">${f.rival ? `<b>Your rival.</b> Head to head ${c.rv[0]}–${c.rv[1]}. ` : f.boss ? `<b>The prodigy.</b> You against him: ${c.bv[0]}–${c.bv[1]}. ` : ''}${STYLE[f.arche]}</p><p class="small"><b>${TEMPER[temperOf(f)][0]}.</b> ${TEMPER[temperOf(f)][1]}</p>${(() => { const sg = sigOf(f); return sg.sig ? `<p class="small"><b>Signature:</b> ${SIGN[sg.sig]}, faster and harder than most. <b>Blind spot:</b> he reads ${SIGN[sg.weak]} badly.</p>` : ''; })()}${f.study ? `<p class="small"><b>He has studied you.</b> He reads your ${STUDY[f.study]} better than anything else. Beat him another way.</p>` : ''}<p class="small"><b>Scouting:</b> ${SCOUT[f.arche] || ''}</p>${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[c.inj.part]} · ${c.inj.weeks} wk</span>` : ''}${c.fat > 65 ? `<span class="bad">Fatigue ${Math.round(c.fat)}</span>` : ''}</div>` : ''}
-    <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button><button data-a="c:auto">Auto bout<small>Let it play out on your stats</small></button><button data-a="c:autoall">Auto the rest of the tournament</button>${c.inj ? `<button data-a="c:sit">Sit this one out<small>A loss by default. No risk to the injury.</small></button><button data-a="c:wd">Withdraw from the tournament<small>Every remaining bout is a loss. Heals 2 weeks.</small></button>` : ''}<button data-a="title">Save and leave</button></div>`);
+    show(`<p class="eyebrow">${bashoTxt()}</p><p class="small">${rankName(c.rank)} · ${t.n === 15 ? 'Day' : 'Bout'} ${t.i + 1} of ${t.n} · You ${t.w}–${t.l}</p>${cupLine}${t.n === 15 && t.i === 14 ? '<p class="small"><b>Senshuraku.</b> The last day. The hall is full to the rafters.</p>' : ''}
+    ${matchBill(p, f, castFig('you', 'neutral'), f.rival ? castFig('rival', 'neutral') : f.boss ? castFig('boss', 'neutral') : opponentFigure(f))}
+    ${f.arc || f.rival || f.boss ? `<p class="match-story">${f.rival ? 'Your stable rival' : f.boss ? 'The prodigy' : arcNames[f.arc]}${f.stake === 'kk' ? ' · one win from a winning record' : f.stake === 'mk' ? ' · fighting to avoid a losing record' : f.stake === 'title' ? ' · in the title race' : ''}</p>` : ''}
+${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[c.inj.part]} · ${c.inj.weeks} wk</span>` : ''}${c.fat > 65 ? `<span class="bad">Fatigue ${Math.round(c.fat)}</span>` : ''}</div>` : ''}
+    <p class="match-stakes">${t.w === Math.floor(t.n / 2) ? 'Win today for a winning record.' : t.l === Math.floor(t.n / 2) ? 'A loss today seals a losing record.' : f.rival ? `Rivalry record · you ${c.rv[0]}–${c.rv[1]}` : f.boss ? `Against the prodigy · you ${c.bv[0]}–${c.bv[1]}` : f.rec ? `${f.name} enters at ${f.rec[0]}–${f.rec[1]}.` : STYLE[f.arche]}</p>
+    <p class="small">${SCOUT[f.arche] || STYLE[f.arche]}</p>
+    <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button></div>
+    <details class="bout-detail"><summary>Form &amp; scouting</summary>
+    ${t.goal ? `<p class="small"><b>Stablemaster's goal:</b> ${t.goal.k === 'rival' ? 'beat ' + c.rival.name : t.goal.k === 'wins' ? `win ${t.goal.n} of ${t.n}` : 'win a bout with ' + GOALCAT[t.goal.c]}${(t.goal.k === 'wins' ? t.w >= t.goal.n : t.goal.k === 'rival' ? t.gr === 1 : t.gk && t.gk[t.goal.c] > 0) ? ' ✓' : ''}</p>` : ''}${f.wid != null ? (() => { const e = (c.world || []).find(x => x.id === f.wid); return e && e.yw + e.yl ? `<p class="small">You have met ${e.yw + e.yl} time${e.yw + e.yl > 1 ? 's' : ''}: ${e.yw}–${e.yl}${f.age ? ` · he is ${f.age}` : ''}</p>` : f.age ? `<p class="small">First meeting · he is ${f.age}</p>` : ''; })() : ''}${tale(f)}<p class="small">${f.rival ? `<b>Your rival.</b> Head to head ${c.rv[0]}–${c.rv[1]}. ` : f.boss ? `<b>The prodigy.</b> You against him: ${c.bv[0]}–${c.bv[1]}. ` : ''}${STYLE[f.arche]}</p><p class="small"><b>${TEMPER[temperOf(f)][0]}.</b> ${TEMPER[temperOf(f)][1]}</p>${(() => { const sg = sigOf(f); return sg.sig ? `<p class="small"><b>Signature:</b> ${SIGN[sg.sig]}, faster and harder than most. <b>Blind spot:</b> he reads ${SIGN[sg.weak]} badly.</p>` : ''; })()}${f.study ? `<p class="small"><b>He has studied you.</b> He reads your ${STUDY[f.study]} better than anything else. Beat him another way.</p>` : ''}${(() => { const e = f.wid != null && (c.world || []).find(x => x.id === f.wid && x.name === f.name); return e ? profileButton(e, 'tour') : ''; })()}
+    </details>${raceHtml ? `<details class="bout-detail"><summary>Title race · ${raceLine}</summary>${raceHtml}</details>` : ''}<div class="btns"><button data-a="c:auto">Auto bout<small>Let it play out on your stats</small></button><button data-a="c:autoall">Auto the rest of the tournament</button>${c.inj ? `<button data-a="c:sit">Sit this one out<small>A loss by default. No risk to the injury.</small></button><button data-a="c:wd">Withdraw from the tournament<small>Every remaining bout is a loss. Heals 2 weeks.</small></button>` : ''}<button data-a="title">Save and leave</button></div>`);
   }
   function settle(win, lines) {
     const t = c.t, f = t.opp; if (win) t.w++; else t.l++; t.i++;
@@ -715,6 +752,7 @@ function mkCareer(api) {
     if (a === 'pros') { if (!dj()) return hub(); return prospects(); }
     if (a.slice(0, 2) === 'pr' && dj()) return recruit(+a.slice(2));
     if (!c) return hub();
+    if (a.startsWith('folio:')) { const [, from, slot] = a.split(':'); return wrestlerProfile(from, Number(slot)); }
     if (a.slice(0, 4) === 'tab:') { tab = a.slice(4); return hub(); } if (a === 'rivals') return rivals(); if (a === 'troph') return trophies(); if (a === 'sheet') return sheet();
     if (a === 'moves') return moves(); if (a === 'home') return home(); if (a === 'retire') return retireAsk();
     if (a === 'retire2') { if (c.home.share && c.rank.n === -3 && c.rank.d === 6) return found(); return hub(); }
