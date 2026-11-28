@@ -30,7 +30,7 @@ steady_push   back_away      move  move  move  move  move
 steady_push   pull_down       --    --   CNTR  CNTR  CNTR  
 steady_push   swat           move  move  cntr  cntr  cntr  
 steady_push   shove           --    --    --    --    --   
-steady_push   jab             --    --    --    --    --   
+steady_push   jab             --    --   cntr  cntr  cntr  
 steady_push   counter_throw  CNTR  CNTR  CNTR  CNTR  CNTR  
 pull_down     brace          cntr  cntr  cntr  cntr  cntr  
 pull_down     drive          move  move  cntr  cntr  cntr  
@@ -105,4 +105,4 @@ belt_drive    shove           --   move  move  move  move
 belt_drive    jab            move  move  move  move  move  
 belt_drive    counter_throw  CNTR  CNTR  CNTR  CNTR  CNTR  
 
-(timing made no difference in 56 of 104 pairings)
+(timing made no difference in 55 of 104 pairings)
