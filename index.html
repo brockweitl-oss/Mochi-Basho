@@ -2586,16 +2586,25 @@ function boot() {
     if (w.state !== 'fall') { if (Math.abs(p.rot) < 0.01) { fn(); return; } ctx.save(); ctx.translate(p.b.x, p.b.y); ctx.rotate(p.rot); ctx.translate(-p.b.x, -p.b.y); fn(); ctx.restore(); return; }
     const t = Math.min(1, w.fallT / 0.32), br = p.br, k = w.fallKind || 'twist', sg = w.fallSg || 1, fs = w.faceSg || 1, hop = Math.sin(Math.PI * t), bx = p.b.x, by = p.b.y, piv = br * 0.9;
     let tx = w.fdx * br * 0.5 * t, ty = w.fdy * br * 0.4 * t * KY, ang = 0, sx = 1, sy = 1, lift = 0;
-    if (k === 'flip') { ang = t * 4.71 * sg; lift = hop * br * 1.1; tx = w.fdx * br * 0.8 * t; }            // thrown: three-quarter turn onto his back
-    else if (k === 'over') { ang = -t * 5.2 * fs; lift = hop * br * 1.9; tx = fs * br * 1.5 * t; }            // over the hip or over the top
+    let pitch = 0, rim = 0; const depth = clamp((Math.abs(w.fdy) - 0.25) / 0.6, 0, 1), eio = t * t * (3 - 2 * t);
+    // thrown: he tumbles in depth, not like a card on a table. The body pitches over (foreshortens, passes edge-on, comes up inverted) while it turns a little in the picture plane and swells toward the camera at the top of the arc.
+    if (k === 'flip') { pitch = eio * Math.PI * 1.22; ang = t * 1.5 * sg; lift = hop * br * 1.25; tx = w.fdx * br * 0.9 * t; }
+    else if (k === 'over') { pitch = eio * Math.PI * 1.5; ang = -t * 1.7 * fs; lift = hop * br * 2.0; tx = fs * br * 1.5 * t; }
     else if (k === 'face') { ang = t * 1.5 * fs; lift = hop * br * 0.2; tx = fs * br * 1.0 * t; }             // pulled down: face first, sliding forward
     else if (k === 'back' || k === 'legs') { ang = -t * 1.5 * fs; lift = hop * br * (k === 'legs' ? 0.5 : 0.15); tx = -fs * br * 0.6 * t; }  // onto his back, feet in the air
     else if (k === 'crushb') { ang = -t * 1.5 * fs; tx = -fs * br * 0.4 * t; sy = 1 - 0.12 * t; }               // crushed flat under the winner
-    else if (k === 'twist') { ang = t * 1.35 * sg; sx = Math.cos(t * Math.PI * 1.5); sx = Math.sign(sx || 1) * Math.max(0.3, Math.abs(sx)); lift = -br * 0.15 * t; }  // corkscrews down
+    else if (k === 'twist') { ang = t * 1.35 * sg; sx = Math.cos(t * Math.PI * 1.5); sx = Math.sign(sx || 1) * Math.max(0.42, Math.abs(sx)); lift = -br * 0.15 * t; }  // corkscrews down
     else if (k === 'knee') { ang = t * 0.3 * fs; lift = -br * 0.5 * t; sy = 1 - 0.22 * t; }                    // forced onto his knees
     else if (k === 'sit') { ang = -t * 0.4 * fs; lift = -br * 0.45 * t + hop * br * 0.2; }                     // hops, then sits
     else if (k === 'slam') { ang = -t * 1.5 * fs; lift = br * 0.9 * (1 - t) * (1 - t); sy = t >= 1 ? 0.85 : 1; } // dropped from the lift
+    if (pitch) { const c = Math.cos(pitch), per = 1 + 0.24 * hop; rim = clamp(1 - Math.abs(c) / 0.38, 0, 1); sy = (Math.abs(c) < 0.34 ? 0.34 * (c < 0 ? -1 : 1) : c) * per; sx = per; }
+    else if (depth > 0 && (k === 'face' || k === 'back' || k === 'legs' || k === 'crushb' || k === 'slam')) { ang *= 1 - 0.75 * depth; sy *= 1 - 0.5 * depth * eio; ty += Math.sign(w.fdy) * br * 0.55 * depth * eio; sx *= 1 + 0.08 * depth * eio; } // falling toward or away from the camera: he foreshortens instead of pivoting sideways
+    else if (k === 'twist') { const per = 1 + 0.1 * hop; sy *= per; rim = clamp(1 - Math.abs(sx) / 0.45, 0, 1) * 0.8; }
     if (w.fallT > 0.32) { const e = w.fallT - 0.32, bnc = Math.abs(Math.sin(e * 16)) * Math.exp(-e * 9); lift += bnc * br * 0.22; sy *= 1 - 0.12 * Math.exp(-e * 14); sx *= 1 + 0.08 * Math.exp(-e * 14) * Math.sign(sx || 1); }
+    if (lift > 2) { const sh = clamp(1 - lift / (br * 2.6), 0.35, 1); ctx.save(); ctx.globalAlpha = 0.22 * sh; ell(bx + tx, by + ty, br * 1.15 * sh, br * 0.4 * sh, '#000'); ctx.restore(); } // his shadow stays on the clay and shrinks as he leaves it
+    if (rim > 0.05) { // edge-on: you see the thickness of the body, belt and all
+      ctx.save(); ctx.translate(bx + tx, by + ty - lift - piv); ctx.rotate(ang); ctx.globalAlpha = Math.min(1, rim * 1.4); const th = br * 0.5 * rim, vert = k === 'twist';
+      ell(0, 0, vert ? th : br * 1.02, vert ? br * 0.95 : th, w.skinD || '#d9a878', OUT, 3); ell(vert ? 0 : 0, vert ? br * 0.28 : 0, vert ? th * 0.95 : br * 0.5, vert ? br * 0.2 : th * 0.9, w.colD || w.color || '#333', OUT, 2); ctx.restore(); }
     ctx.save(); ctx.translate(bx + tx, by + ty - lift - piv); ctx.rotate(ang); ctx.scale(sx, sy); ctx.translate(-bx, -by + piv); fn(); ctx.restore();
   }
   function limb(a, b, bend, wd, col, oc, len, taper) { // two bones with a joint; the upper bone is thicker
