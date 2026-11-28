@@ -2725,6 +2725,7 @@ function boot() {
   // A thrown or falling wrestler is built from solids (spheres and round limbs) and turned in three dimensions,
   // so every angle on the way over is a real view of the body: front, side, back, top of the head, soles of the feet.
   function ball(x, y, r, c, flat) { if (flat) { ell(x, y, r, r, c); ell(x - r * 0.2, y - r * 0.3, r * 0.5, r * 0.4, 'rgba(255,255,255,0.14)'); return; } ell(x, y, r + 2.2, r + 2.2, OUT); ell(x, y, r, r, c); const gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.42, r * 0.1, x, y, r * 1.05); gr.addColorStop(0, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(40,10,20,0)'); gr.addColorStop(1, 'rgba(40,10,20,0.3)'); ell(x, y, r, r, gr); }
+  function band(x1, y1, x2, y2, r, c) { ctx.lineCap = 'round'; ctx.strokeStyle = c; ctx.lineWidth = 2 * r; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = r * 0.45; ctx.beginPath(); ctx.moveTo(x1, y1 - r * 0.5); ctx.lineTo(x2, y2 - r * 0.5); ctx.stroke(); ctx.strokeStyle = 'rgba(30,10,20,0.28)'; ctx.lineWidth = r * 0.4; ctx.beginPath(); ctx.moveTo(x1, y1 + r * 0.7); ctx.lineTo(x2, y2 + r * 0.7); ctx.stroke(); }
   function draw3(w) {
     const p = w.pose, b = p.b, br = p.br, k = w.fallKind || 'twist', TD = k === 'flip' || k === 'over' ? FLIP_T : 0.32, t = Math.min(1, w.fallT / TD), eio = t * t * (3 - 2 * t), hop = Math.sin(Math.PI * t), sg = w.fallSg || 1;
     let dx = w.fdx || 0, dy = w.fdy || 0; const dl = hyp(dx, dy); if (dl < 0.05) { dx = Math.cos(w.face); dy = Math.sin(w.face); } else { dx /= dl; dy /= dl; }
@@ -2747,7 +2748,8 @@ function boot() {
     const S3 = (x, y, z, r, c, tag) => { const q = P3(x, y, z); items.push({ q, r, c, tag }); return q; };
     S3(0.06, 0, 1.0, 1.0 * SB, skin, 'T'); S3(0.08, 0, 1.55, 0.8 * SC, skin, 'T'); for (const s of [-1, 1]) S3(0.08, s * 0.72 * SC, 1.72, 0.36, skin, 'T');
     const hd = S3(0.12, 0, 2.2, 0.5, skin, 'H'); S3(-0.07, 0, 2.33, 0.47, hair, 'T'); S3(-0.22, 0, 2.8, 0.15, hair);
-    S3(0.06, 0, 0.3, 0.52 * SB, belt); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; S3(0.06 + Math.cos(a) * 0.88 * SB, Math.sin(a) * 0.88 * SB, 0.62, 0.23, belt, 'B'); } S3(0.06 + 0.88 * SB, 0, 0.36, 0.2, belt);
+    S3(0.06, 0, 0.3, 0.52 * SB, belt); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; S3(0.06 + Math.cos(a) * 0.88 * SB, Math.sin(a) * 0.88 * SB, 0.62, 0.23, belt, 'B'); } { const b0 = items.length - 40; for (let i = 0; i < 40; i++) items[b0 + i].q2 = items[b0 + (i + 1) % 40].q; } S3(0.06 - 0.94 * SB, 0, 0.7, 0.24, w.colD || belt);
+    { const tr = w.trait, fruit = { mikan: '#f08a24', yuzu: '#f2cf3a', peach: '#f7a8b8', dango: '#f4e6c8' }[tr], ear = { cat: hair, rabbit: '#fbf6ea', fox: '#e8932b', panda: '#2a2130' }[tr]; if (fruit) S3(-0.2, 0, 3.02, 0.17, fruit); if (ear) for (const s of [-1, 1]) { S3(-0.02, s * 0.3, 2.72, 0.15, ear); if (tr === 'rabbit') S3(-0.04, s * 0.32, 2.95, 0.12, ear); } } S3(0.06 + 0.88 * SB, 0, 0.36, 0.2, belt);
     // the body settles on the clay whichever way up it is; loose limbs flatten against it
     let mn = 1e9; for (const it of items) if (it.tag === 'T' || it.tag === 'H') mn = Math.min(mn, it.q[2] - it.r); const up = mn < 0 ? -mn : 0; for (const it of items) it.q[2] += up;
     const L3 = (x, y, z, r) => { const q = P3(x, y, z); q[2] = Math.max(r, q[2] + up); return q; }, fl = 1 - eio, caps = [];
@@ -2766,7 +2768,7 @@ function boot() {
     for (const it of items) {
       if (it.cap) { const a = it.cap.a, c = it.cap.b, r = it.r * br; ctx.lineCap = 'round'; ctx.strokeStyle = OUT; ctx.lineWidth = 2 * r + 4; ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(c), Y(c)); ctx.stroke(); ctx.strokeStyle = it.c; ctx.lineWidth = 2 * r; ctx.stroke();
         ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = r * 0.7; ctx.beginPath(); ctx.moveTo(X(a) - r * 0.3, Y(a) - r * 0.35); ctx.lineTo(X(c) - r * 0.3, Y(c) - r * 0.35); ctx.stroke(); continue; }
-      const x = X(it.q), y = Y(it.q), r = it.r * br; if (it.tag === 'B') { ell(x, y, r, r, it.c); ell(x - r * 0.2, y - r * 0.3, r * 0.5, r * 0.4, 'rgba(255,255,255,0.14)'); continue; } ell(x, y, r + 2, r + 2, OUT); ell(x, y, r, r, it.c);
+      const x = X(it.q), y = Y(it.q), r = it.r * br; if (it.tag === 'B') { band(x, y, X(it.q2), Y(it.q2), r, it.c); continue; } ell(x, y, r + 2, r + 2, OUT); ell(x, y, r, r, it.c);
       const gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.42, r * 0.1, x, y, r * 1.05); gr.addColorStop(0, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(40,10,20,0)'); gr.addColorStop(1, 'rgba(40,10,20,0.3)'); ell(x, y, r, r, gr);
       if (it.tag === 'H' && facing > 0.12) { // the face rides on the head and is hidden when he turns away
         const F = (f, s, u2) => { const q = [hd[0] + fw[0] * f + rt[0] * s + upv[0] * u2, hd[1] + fw[1] * f + rt[1] * s + upv[1] * u2, hd[2] + fw[2] * f + rt[2] * s + upv[2] * u2]; return [X(q), Y(q)]; }, e = br * 0.07 * Math.min(1, facing * 2 + 0.3);
@@ -2811,11 +2813,12 @@ function boot() {
       { const rx = -fy, ry = fx_, SB = (w.shp ? w.shp.belly : 1) * (w.wide || 1), SC = (w.shp ? w.shp.chest : 1) * (w.wide || 1), belt = w.color || '#f08a24', its = [];
         const A3 = (f, s, u2, r, c, tag) => its.push({ x: (f * fx_ + s * rx) * br, y: -u2 * br + (f * fy + s * ry) * br * KY, d: f * fy + s * ry + u2 * 0.5, r: r * br, c, tag });
         A3(0.06, 0, -0.14, 0.98 * SB, skin); A3(0.08, 0, 0.36, 0.8 * SC, skin); for (const s of [-1, 1]) A3(0.08, s * 0.7 * SC, 0.52, 0.36, skin); A3(0.1, 0, 0.82, 0.4, skin);
-        A3(0.06, 0, -0.8, 0.5 * SB, belt, 'U'); for (let i = 0; i < 40; i++) { const a2 = i / 40 * TAU; A3(0.06 + Math.cos(a2) * 0.9 * SB, Math.sin(a2) * 0.9 * SB, -0.5, 0.23, belt, 'B'); } A3(0.06 + 0.92 * SB, 0, -0.52, 0.2, w.colL || belt, 'K');
+        A3(0.06, 0, -0.8, 0.5 * SB, belt, 'U'); for (let i = 0; i < 40; i++) { const a2 = i / 40 * TAU; A3(0.06 + Math.cos(a2) * 0.9 * SB, Math.sin(a2) * 0.9 * SB, -0.5, 0.23, belt, 'B'); } { const b0 = its.length - 40; for (let i = 0; i < 40; i++) { const n2 = its[b0 + (i + 1) % 40]; its[b0 + i].x2 = n2.x; its[b0 + i].y2 = n2.y; } } A3(0.06 + 0.92 * SB, 0, -0.52, 0.2, w.colL || belt, 'K'); A3(0.06 - 0.96 * SB, 0, -0.42, 0.24, w.colD || belt);
         its.sort((m, n) => m.d - n.d);
-        for (const it of its) { ball(it.x, it.y, it.r, it.c, it.tag === 'B');
+        for (const it of its) { if (it.tag === 'B') band(it.x, it.y, it.x2, it.y2, it.r, it.c); else ball(it.x, it.y, it.r, it.c);
           if (it.tag === 'K' && fy > -0.45) { ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 1.5; for (let i = -2; i <= 2; i++) { const sw = Math.sin(time * 6 + i) * 1.5 - clamp(w.vx * S * 0.04, -6, 6), x0 = it.x + i * br * 0.07 * (0.4 + 0.6 * Math.abs(fy)); ctx.beginPath(); ctx.moveTo(x0, it.y + br * 0.12); ctx.lineTo(x0 + sw, it.y + br * 0.42); ctx.stroke(); } } }
-        if (fy > -0.35) { const nx2 = (1.02 * SB * fx_) * br * (1 - Math.max(0, fy) * 0.9), ny2 = -(-0.12) * br + 1.02 * SB * fy * br * KY * 0.6; ell(nx2 * 0.96, ny2, 2, 2.5, 'rgba(120,70,40,0.5)'); } }
+        if (fy > -0.35) { const nx2 = (1.02 * SB * fx_) * br * (1 - Math.max(0, fy) * 0.9), ny2 = -(-0.12) * br + 1.02 * SB * fy * br * KY * 0.6; ell(nx2 * 0.96, ny2, 2, 2.5, 'rgba(120,70,40,0.5)'); }
+        ctx.strokeStyle = 'rgba(120,70,40,0.4)'; ctx.lineWidth = 2; ctx.lineCap = 'round'; if (fy > 0.2) { for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * br * 0.3 * SC + fx_ * br * 0.2, -br * 0.42, br * 0.27, 0.3, Math.PI - 0.3); ctx.stroke(); } } else if (fy > -0.2) { ctx.beginPath(); ctx.arc(fx_ * br * 0.42 * SC, -br * 0.42, br * 0.3, 0.35, Math.PI - 0.6); ctx.stroke(); } else { ctx.beginPath(); ctx.moveTo(-fx_ * br * 0.15, -br * 0.75); ctx.quadraticCurveTo(-fx_ * br * 0.22, -br * 0.3, -fx_ * br * 0.12, br * 0.1); ctx.stroke(); } }
       ctx.restore();
       // head
       const hr = p.hr, hx = p.hx, hy = p.hy, fp = Math.max(0, fy);
