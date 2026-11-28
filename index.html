@@ -101,7 +101,7 @@ canvas.hero,canvas.cast{display:block;width:100%;height:auto;border:3px solid va
 const R = 2.275, TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, lerp = (a, b, t) => a + (b - a) * t;
 let rnd = Math.random;
-const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, tallH: 0.2, shoveStag: 0.24, pushThr: 1.1, aiBeat: 0, bufT: 0.28, sigFast: 0.85, sigPow: 1.12, kiaiPow: 1.2, spHit: 0.2, spRead: 0.24, sitBack: 4.5, sitDown: 2.6, pullDenySt: 0.32, massCd: 1, rideDot: 0.55, rideK: 0.4, fightK: 1.3, aiRide: 0.08, edgeThrust: 0.7, edgeShove: 1.18, tripWin: 0.42, tripSet: 1.35, chargeV: 4.3, tKnock: 2.0, tThrust: 1.22, tSlap: 0.82, tGrab: 0.86, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
+const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, whiffWin: 0.5, whiffPun: 1.3, tipAt: 0.24, tipK: 1.12, aiWhiff: 0.24, utchK: 1.22, circV: 2.6, circOpen: 0.3, strawSp: 0.22, aiCirc: 0.4, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, tallH: 0.2, shoveStag: 0.24, pushThr: 1.1, aiBeat: 0, bufT: 0.28, sigFast: 0.85, sigPow: 1.12, kiaiPow: 1.2, spHit: 0.2, spRead: 0.24, sitBack: 4.5, sitDown: 2.6, pullDenySt: 0.32, massCd: 1, rideDot: 0.55, rideK: 0.4, fightK: 1.3, aiRide: 0.08, edgeThrust: 0.7, edgeShove: 1.18, tripWin: 0.42, tripSet: 1.35, chargeV: 4.3, tKnock: 2.0, tThrust: 1.22, tSlap: 0.82, tGrab: 0.86, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
 // Sweep-tuned (node sweep.js):
 //  kzFast 0.35 -> 0.7 and kzPow 1.25 -> 1.12: rows "tug_throw vs *" were all MOVE at every timing (UNBEATABLE). A set-up finish must still be answerable by a counter throw at f6.
 //  rdDeny 0.45 -> 0.3 and denyOpen 0.6 -> 0.8: rows "belt_twist vs *" never lost (UNBEATABLE) and brace beat only pull_down. A read throw now costs the thrower enough that "belt_twist vs brace" at f6 goes to the counter.
@@ -225,7 +225,7 @@ function pre(g, w, o, dt) {
   const r = hyp(w.x, w.y); w.edgeBrace = false;
   if (r > R - 0.3) {
     const ex = w.x / r, ey = w.y / r, vo = w.vx * ex + w.vy * ey, sin_ = w.sx * ex + w.sy * ey;
-    if (vo > 0 && (w.brace || sin_ < -0.2) && w.stagger <= 0) { const k = Math.min(1, (grips(o) > 0 ? 5 : 8) * dt); w.vx -= ex * vo * k; w.vy -= ey * vo * k; w.edgeBrace = true; }
+    if (vo > 0 && (w.brace || sin_ < -0.2) && w.stagger <= 0) { const k = Math.min(1, (grips(o) > 0 ? 5 : 8) * dt); w.vx -= ex * vo * k; w.vy -= ey * vo * k; w.edgeBrace = true; if (driving(o) && !w.kiai) { w.sp = Math.min(1, (w.sp || 0) + TUNE.strawSp * dt); if (w.sp >= 1) { w.kiai = true; g.ev.push({ t: 'kiai', w }); } } }
   }
   // rooted: low hips resist being driven back, unless he has got inside on the belt
   if (w.stagger <= 0 && w.hop <= 0 && w.slip <= 0 && w.lifted <= 0 && o.state === 'stand') {
@@ -366,13 +366,14 @@ function thrust(g, w, o) {
   const mashK = w.mash >= 2 ? 1 / (1 + TUNE.mashPen * (w.mash - 1)) : w.setT ? TUNE.setThr : 1;
   w.thrustCD = 0.24 * clamp(Math.pow(w.mass / 140, TUNE.massCd), 0.85, 1.5); w.armT = 0.18; w.armBoth = false; w.armSide = -w.armSide; w.st = Math.max(0, w.st - 0.022 * (1 + 0.45 * (w.mash || 0))); w.wt = Math.min(1, w.wt + 0.08);
   if (inReach(w, o) && o.state === 'stand') {
-    const timing = 1 + 0.35 * clamp((w.vx * w.nx + w.vy * w.ny) / 1.5, 0, 1), hf = clamp(1 + 0.7 * (o.h - w.h), 0.5, 1.6);
-    const J = 1.9 * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * timing * hf * (grips(o) > 0 ? 0.55 : (o.hl.reach > 0 || o.hr.reach > 0) ? 1.25 : 1) * (o.behind ? 1.5 : 1) * (myG === 1 ? 0.7 : 1) * (o.open > 0 ? 1.2 : 1) * (o.brace && o.h < 0.2 ? 0.75 : 1) * mashK * (o.edgeBrace ? TUNE.edgeThrust : 1) * (w.arche === 'pusher' ? TUNE.pushThr : 1); // a thrusting specialist's hands are heavier
+    const timing = 1 + 0.35 * clamp((w.vx * w.nx + w.vy * w.ny) / 1.5, 0, 1), hf = clamp(1 + 0.7 * (o.h - w.h), 0.5, 1.6), pun = g.t - (o.whiffT || -9) < TUNE.whiffWin && grips(o) === 0;
+    if (pun) { o.whiffT = -9; o.stagger = Math.max(o.stagger, 0.16); o.kz = { d: 'back', t: g.t, src: 'punish' }; g.ev.push({ t: 'punish', w }); }
+    const J = 1.9 * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * timing * hf * (grips(o) > 0 ? 0.55 : (o.hl.reach > 0 || o.hr.reach > 0) ? 1.25 : 1) * (o.behind ? 1.5 : 1) * (myG === 1 ? 0.7 : 1) * (o.open > 0 ? 1.2 : 1) * (o.brace && o.h < 0.2 ? 0.75 : 1) * mashK * (o.edgeBrace ? TUNE.edgeThrust : 1) * (w.arche === 'pusher' ? TUNE.pushThr : 1) * (w.d - w.rad - o.rad > TUNE.tipAt ? TUNE.tipK : 1) * (pun ? TUNE.whiffPun : 1); // a thrusting specialist's hands are heavier
     { const kb = grips(o) > 0 ? 0.26 : 0.5; push2(o, w.nx * J, w.ny * J); o.vx += w.nx * J * kb; o.vy += w.ny * J * kb; }
     o.hipBump = Math.min(0.5, o.hipBump + 0.14); o.st = Math.max(0, o.st - (grips(o) > 0 ? 0.004 : 0.018));
     cutGrips(o, 0.3, o.h < w.h - TUNE.under); if (J > 1.2 && o.wind && CLS(o.wind.sp) === 'F') stuff(g, o); if (J > 1.7) o.kz = { d: 'back', t: g.t, ch: 1, src: 'thrust' };
     w.lx += w.nx * 0.04; w.ly += w.ny * 0.04; mark(g, w, 'thrust'); g.ev.push({ t: 'hit', w: o, v: J });
-  } else { w.lx += w.nx * 0.07; w.ly += w.ny * 0.07; w.wt = Math.min(1, w.wt + 0.2); w.open = Math.max(w.open, TUNE.whiffOpen); w.thrustCD = 0.34; g.ev.push({ t: 'whiff', w }); }
+  } else { w.lx += w.nx * 0.07; w.ly += w.ny * 0.07; w.wt = Math.min(1, w.wt + 0.2); w.open = Math.max(w.open, TUNE.whiffOpen); w.thrustCD = 0.34; w.whiffT = g.t; g.ev.push({ t: 'whiff', w }); }
   return true;
 }
 function shove(g, w, o) { // two-handed thrust
@@ -382,7 +383,7 @@ function shove(g, w, o) { // two-handed thrust
     const hf = clamp(1 + 0.7 * (o.h - w.h), 0.5, 1.6), J = 3.1 * TUNE.shoveK * (o.edgeBrace ? TUNE.edgeShove : 1) * w.str * (0.55 + 0.45 * w.st) * MH(w, o) * hf * (grips(o) > 0 ? 0.5 : 1) * (w.chg || 1) * (w.rdm || 1) * (o.open > 0 ? 1.3 : 1); stuff(g, o);
     push2(o, w.nx * J, w.ny * J); o.vx += w.nx * J * 0.3; o.vy += w.ny * J * 0.3; o.hipBump = Math.min(0.5, o.hipBump + 0.2); cutGrips(o, 0.6, false); if (o.h > TUNE.tallH && !o.brace) o.stagger = Math.max(o.stagger, TUNE.shoveStag); /* a man standing tall in front of a clean shove is knocked off his feet for a moment */
     w.lx += w.nx * 0.09; w.ly += w.ny * 0.09; mark(g, w, 'shove'); g.ev.push({ t: 'hit', w: o, v: J });
-  } else { w.lx += w.nx * 0.13; w.ly += w.ny * 0.13; w.lock = 0.3; g.ev.push({ t: 'whiff', w }); }
+  } else { w.lx += w.nx * 0.13; w.ly += w.ny * 0.13; w.lock = 0.3; w.whiffT = g.t; g.ev.push({ t: 'whiff', w }); }
   return true;
 }
 const edgeBack = w => { const r = hyp(w.x, w.y) || 1; return r > R - 0.55 && (w.x * w.nx + w.y * w.ny) / r < -0.3; };
@@ -441,6 +442,8 @@ function dash(g, w, dx, dy, o) {
     const k = MH(w, o); o.vx -= lx * 1.6 * k; o.vy -= ly * 1.6 * k; if (hyp(lx, ly) > 0.5) o.stepT = Math.max(o.stepT, 0.18);
     if (f < -0.5 && grips(w) > 0) { o.wt = Math.min(1, o.wt + 0.3); o.vx -= w.nx * 1.2; o.vy -= w.ny * 1.2; }
   }
+  if (o && o.state === 'stand' && edgeBack(w) && Math.abs(f) < 0.6) { const r = hyp(w.x, w.y) || 1, tx = -w.y / r, ty = w.x / r, sg = ux * tx + uy * ty > 0 ? 1 : -1; w.vx += tx * sg * TUNE.circV - (w.x / r) * 1.2; w.vy += ty * sg * TUNE.circV - (w.y / r) * 1.2; /* run the rim, and come off it */
+    if (driving(o) && grips(o) === 0) { o.open = Math.max(o.open, TUNE.circOpen); o.wt = Math.min(1, o.wt + 0.25); o.kz = { d: 'fwd', t: g.t, src: 'circle' }; } g.ev.push({ t: 'circle', w }); }
   g.ev.push({ t: 'dash', w }); return true;
 }
 // one hand does something: dir is 'side' (throw), 'down' (pull), 'up' (lift or twist)
@@ -477,6 +480,7 @@ function handTech(g, w, o, k, dir) {
       else if (grips(w) === 2 && o.h > 0.7) { J *= 1.15; name = 'yaguranage'; w.kickT = 0.25; }
       else if (hd.pos === 'out' && o.h < 0.2 && w.h > o.h + 0.1) { J *= 1.1; name = 'harimanage'; }
       else if (drive > 0.5 && w.h < o.h - 0.16) { J *= 1.12; name = 'koshinage'; }
+      if (edgeBack(w) && driving(o)) { J *= TUNE.utchK * (1 + 0.15 * Math.min(1, o.mom || 0)); g.ev.push({ t: 'laststand', w }); }
     }
     else if (sori) { J = tpow(g, w, o, 2.5, 0.9); name = 'tsutaezori'; }
     else if (ins(o) === 2) { J = tpow(g, w, o, 2.4, 0.6); name = 'kubinage'; }
@@ -715,6 +719,10 @@ function ai(g, w, o) {
   if (g.t < A.next) return;
   A.next = g.t + lerp(0.62, 0.16, s) + rnd() * 0.14;
   A.tdir = [null, 'fwd', 'fwd', 'back', 'down', 'up'][Math.floor(rnd() * 6)];
+  if (w.arche !== 'dummy' && can(w) && !w.wind && grips(w) + grips(o) === 0) {
+    if (!inReach(w, o) && inReach(w, o, 0.42 + TUNE.aiWhiff * (1 - s)) && w.thrustCD <= 0 && rnd() < 0.12 + 0.8 * (1 - s)) { thrust(g, w, o); return; }
+    if (edgeBack(w) && driving(o) && w.dashCD <= 0 && rnd() < TUNE.aiCirc * s) { const r = hyp(w.x, w.y) || 1, sg = rnd() < 0.5 ? 1 : -1; dash(g, w, -w.y / r * sg, w.x / r * sg, o); return; }
+  }
   // read his wind-up: jab him out of it, or sink and brace
   if (!o.wind) A.seen = false; else if (!A.seen && o.wind.t > lerp(0.2, 0.07, s)) { A.seen = true; const kc = CLS(o.wind.sp);
     if (kc && !o.wind.su && rnd() < TUNE.aiRead * (w.weak && MK(o.wind.sp) === w.weak ? 0.45 : 1) * TMP[w.tmp].rd * (0.12 + 0.62 * s) + 0.5 * (rd('throw') + rd('trip'))) {
@@ -1733,7 +1741,7 @@ function boot() {
     kiRoll: () => { let t = 0; for (let i = 0; i < 9; i++) { later(sfx.ki, t); t += Math.max(75, 420 * Math.pow(0.78, i)); } },
     taiko: v => { if (SMP.taiko) return playS('taiko', Math.min(1, 0.7 * (v || 1))); tone(126, 0.55, 'sine', 0.6 * (v || 1), 48); tone(190, 0.18, 'triangle', 0.18 * (v || 1), 90); noise(0.04, 0.35 * (v || 1), 260); },
     taikoRoll: () => { [0, 380, 760, 1000, 1120].forEach((t, i) => later(() => sfx.taiko(i > 2 ? 0.7 : 1), t)); },
-    call: () => voice([300, 345, 330, 372, 300], 1.5, 0.2),
+    call: () => voice([300, 345, 330, 372, 300], 1.5, 0.2), call2: () => voice([280, 320, 300, 352, 330, 280], 1.6, 0.2),
     shout: () => voice([520, 470, 400], 0.3, 0.26), shout2: () => voice([430, 520, 500, 380], 0.55, 0.24),
     gasp: () => { if (SMP.gasp) return playS('gasp', 0.7); noise(0.7, 0.07, 600); },
     scrape: () => noise(0.09, 0.07, 420),
@@ -2089,6 +2097,15 @@ function boot() {
     <p><b>Force outs</b> Both hands on and drive. Tap BUMP to surge. One hand on plus hold PUSH is the upper-arm force out. Hold PUSH with both on to crush him at the edge.</p>
     <p><b>Rare finishes</b> All 82 official techniques are in. Stay low under a man leaning over you and swipe a hand away for a backward body drop. Press TRIP the instant he throws for a toe-pick counter. Throw the instant he throws to turn it on him.</p>
     <p><b>The charge</b><br>You start a full stride apart, so the charge has a real run-up and the collision carries weight: win it and you keep the momentum. Before you release, drag the RIGHT thumb to choose your hands: up for a face slap (stuns and turns him, but your arm is high and it misses a low charge), sideways for a two-handed thrust (hits hardest and stands him up, but no belt for a moment and a low or grabbing man gets under it), down to go straight for the belt (weaker hit, hands already reaching). No drag is chest to chest.<br>Hold both thumbs down. When all four fists are down, release. Too early is a false start. Before you release, drag the left thumb: toward him to charge all-out, away for a forearm charge that stands him up, up or down to sidestep. All-out drives through a forearm. A sidestep beats all-out. A plain charge catches a sidestep. Bring more weight and lower hips through the first hit and you win the charge: he is knocked upright and his hands are slow.</p>
+    <p><b>Reach</b><br>Hands only land inside arm's length. Swing at air and you lean out, open, for a moment: a thrust that catches a man who just missed is a <b>whiff punish</b>, hits a third harder and rocks him back. So step back out of his range, let him swing, and step in. A thrust that lands at full extension also hits harder than one smothered against his chest. Weaker opponents swing early; good ones wait.</p>
+    <p><b>Last stand at the straw</b><br>With your heels on the bales you have three ways out. <b>Dig in</b>: sink and hold, and while he drives into you your spirit bar fills. <b>Circle</b>: step sideways along the rim and a man driving without a belt grip runs past you, open and falling forward, ready for a pull-down. <b>Pivot</b>: with a belt grip, throw as he drives and his own push goes into it. Miss the pivot and you are out.</p>
+    <p><b>Moves by grip</b><br>Hold any button to see what each swipe does right now; the list changes with your hands.
+    <br><b>No grip:</b> thrust, shove, throat push, swat, pull-down, arm pull, arm throw, head twist, foot sweeps, shoot inside.
+    <br><b>One hand outside:</b> overarm throw, pulling overarm throw, twist, leg sweep throw, switch inside.
+    <br><b>One hand inside:</b> underarm throw, pulling underarm throw, twist, leg hook throw, tug.
+    <br><b>Both hands:</b> belly bump, crush, lift, force down, leg hooks.
+    <br><b>He has both inside:</b> arm bar, neck throw, neck twist.
+    <br><b>Back on the straw with a grip:</b> last-stand pivot.</p>
     <p><b>He learns</b> Keep doing the same thing and a good opponent starts answering it: catching your thrusting arm, refusing to lean when you pull, sitting down on your throws. Mix it up.</p>
     <p class="small">Keyboard: WASD move (C light, Shift step) · J push · K trip · Q / E hands · hold one of those and press an arrow to swipe it · X let go · Space for fists and ritual.</p></div>
     <div class="btns"><button data-a="title" class="primary">Back</button></div>`);
@@ -2138,7 +2155,7 @@ function boot() {
     if (save.ritual && !rematch && mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar)) { phase = 'ritual'; rit = { i: 0, steps: ['shiko', 'shiko', 'salt', 'clap'], q: [], v: 0, hold: false, wait: 0, downs: [] }; skipBtn.textContent = 'Skip ritual'; skipBtn.hidden = false; say(f.name, 'approaches the ring', 1.6); sfx.clack(); }
     else { phase = 'walk'; walkT = 0; }
     if (!rematch && !tipsOn()) { sfx.kiRoll(); later(sfx.call, 500); } };
-    if (mode === 'online') { net.bid++; net.evBuf = []; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; goRit(); } else if (!rematch && mode !== 'practice' && !(cb && cb.o.drill)) { phase = 'intro'; intro = { t: 0, go: BOUT.kensho > 0 ? () => { phase = 'kensho'; ken = { t: 0, n: BOUT.kensho, go: goRit, col: Array.from({ length: BOUT.kensho }, () => [['#c0392b', '#fbf6ea'], ['#2f6fb0', '#fbf6ea'], ['#1f5a3a', '#e8b93a'], ['#f08a24', '#fbf6ea'], ['#6b3fa0', '#fbf6ea'], ['#fbf6ea', '#c0392b'], ['#26262b', '#e8b93a']][Math.floor(Math.random() * 7)]) }; sfx.clack(); } : goRit, big: !!(f.rival || f.boss), cer: (mode === 'basho' || (cb && cb.p.sek && !cb.o.spar)) ? 2.0 : 0 }; if (intro.cer) { sfx.kiRoll(); later(sfx.call, 300); } if (intro.big) jingle.sting(); else sfx.taiko(0.8); } else goRit();
+    if (mode === 'online') { net.bid++; net.evBuf = []; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; goRit(); } else if (!rematch && mode !== 'practice' && !(cb && cb.o.drill)) { phase = 'intro'; intro = { t: 0, go: BOUT.kensho > 0 ? () => { phase = 'kensho'; ken = { t: 0, n: BOUT.kensho, go: goRit, col: Array.from({ length: BOUT.kensho }, () => [['#c0392b', '#fbf6ea'], ['#2f6fb0', '#fbf6ea'], ['#1f5a3a', '#e8b93a'], ['#f08a24', '#fbf6ea'], ['#6b3fa0', '#fbf6ea'], ['#fbf6ea', '#c0392b'], ['#26262b', '#e8b93a']][Math.floor(Math.random() * 7)]) }; sfx.clack(); } : goRit, big: !!(f.rival || f.boss), cer: (mode === 'basho' || (cb && cb.p.sek && !cb.o.spar)) ? 2.0 : 0 }; if (intro.cer) { sfx.kiRoll(); later(sfx.call, 300); { const en = f.name, pn = P.name; later(() => { if (phase === 'intro') say('Hiigaashii…', pn + ' · from the East', 1.25); }, 350); later(() => { if (phase === 'intro') { say('Niishii…', en + ' · from the West', 1.25); sfx.call2(); } }, 1800); } } if (intro.big) jingle.sting(); else sfx.taiko(0.8); } else goRit();
   }
   function endRitual(q) { P.comp = q; skipBtn.hidden = true; rit = null; phase = 'walk'; walkT = 0; say('Composure ' + Math.round(q * 100) + '%', '', 1.1); }
   function ritDone(q) { rit.q.push(q); rit.wait = 0.7; rit.i++; rit.v = 0; rit.hold = false; }
@@ -2163,7 +2180,7 @@ function boot() {
   }
   function startShikiri() {
     phase = 'shikiri'; const a1 = 0.5 + Math.random() * 0.5;
-    sk = { t: 0, a1, a2: a1 + 0.6 + Math.random() * 1.6, go: null, aiAt: null, had: false, matta: Math.random() < 0.06 ? 0.6 + Math.random() : null, n: sk && sk.keep ? sk.n : 0 };
+    gyoji_('Te wo tsuite!'); if (!tipsOn()) voice([360, 400, 380, 330], 0.7, 0.16); sk = { t: 0, a1, a2: a1 + 0.6 + Math.random() * 1.6, go: null, aiAt: null, had: false, matta: Math.random() < 0.06 ? 0.6 + Math.random() : null, n: sk && sk.keep ? sk.n : 0 };
     for (const w of [P, E]) { w.launched = false; w.vx = w.vy = 0; w.x = -w.side * START_X; w.y = 0; w.lx = w.ly = w.lvx = w.lvy = 0; w.hipBump = 0; }
     g.startT = 0;
   }
@@ -2201,9 +2218,10 @@ function boot() {
     const d = dec.d; dec.shown = true;
     if (d.rematch) { say('Torinaoshi', 'Too close to call. Rematch!', 1.8); return; }
     const win = d.W === (gx() ? E : P); d.W.happy = 1; d.W.happyT = time; say(cap(d.kim) + '!', KIM[d.kim][1] + ' · ' + d.W.name + ' wins', 2.4, KIM[d.kim][0]);
+    gyoji_('Shobu-ari!'); gySay.until = time + 1.6; voice([420, 500, 520, 470, 380], 0.9, 0.22);
     if (win) jingle.win(); else jingle.lose();
     sfx.cheer(win ? 1.4 : 0.8); sfx.taikoRoll(); sfx.applause(win ? 3 : 1.8); sfx.shout2(); excite = 1; buzz(win ? [30, 40, 30] : 60);
-    if (win && ((mode === 'basho' && foeIdx >= 11) || E.boss || (BOUT.kensho >= 8 && VEN >= 0))) for (let i = 0; i < 26; i++) fx.push({ k: 'cush', x: (Math.random() - 0.5) * 7, y: -3 + Math.random() * 1.5, z: 0.5 + Math.random(), vx: (Math.random() - 0.5) * 2, vy: 1.5 + Math.random() * 2.5, vz: 4 + Math.random() * 3, life: 3, c: ['#6a3fa5', '#b23a2e', '#c9a227'][i % 3] });
+    if (VEN >= 0 && ((win && ((mode === 'basho' && foeIdx >= 11) || E.boss || BOUT.kensho >= 8 || (BOUT.div >= 5 && (E.skill || 0) >= 0.9))) || (!win && BOUT.div >= 6 && BOUT.n <= 0 && (E.skill || 1) < 0.85))) for (let i = 0; i < 26; i++) fx.push({ k: 'cush', x: (Math.random() - 0.5) * 7, y: -3 + Math.random() * 1.5, z: 0.5 + Math.random(), vx: (Math.random() - 0.5) * 2, vy: 1.5 + Math.random() * 2.5, vz: 4 + Math.random() * 3, life: 3, c: ['#6a3fa5', '#b23a2e', '#c9a227'][i % 3] });
     if (win) for (let i = 0; i < 40; i++) fx.push({ k: 'conf', x: (Math.random() - 0.5) * 4, y: (Math.random() - 0.5) * 3, z: 2.5 + Math.random() * 1.5, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5), vz: 0, life: 2.4, c: ['#f08a24', '#e8b93a', '#fff', '#d9486e', '#3d8f6b'][i % 5], slowfall: 1 });
   }
   function result() {
@@ -2247,7 +2265,7 @@ function boot() {
     if (b === 'trip') return G ? { tap: 'Leg hook', hold: 'Charge it', fwd: 'Driving hook', back: 'Pulling trip', up: 'Knee trip', down: 'Knee trip' } : { tap: 'Foot sweep', hold: 'Charge it', fwd: 'Leg grab', back: 'Back sweep', up: 'Leg pick', down: 'Foot sweep' };
     const k = b === 'hl' ? 'l' : 'r', hd = hand(P, k), o2 = hd.pos === 'out';
     if (E.lifted > 0) return { tap: '', hold: '', fwd: 'Lifting throw', back: 'Slam', up: '', down: 'Lifting throw' };
-    if (hd.g) return { tap: o2 ? 'Switch inside' : 'Tug', hold: 'Draw in · charge', fwd: o2 ? 'Leg sweep throw' : 'Leg hook throw', back: G === 2 ? 'Pull · force down' : 'Pulling throw', up: G === 2 ? 'Lift' : 'Twist', down: o2 ? 'Overarm throw' : 'Underarm throw' };
+    if (hd.g) return { tap: o2 ? 'Switch inside' : 'Tug', hold: 'Draw in · charge', fwd: o2 ? 'Leg sweep throw' : 'Leg hook throw', back: G === 2 ? 'Pull · force down' : 'Pulling throw', up: G === 2 ? 'Lift' : 'Twist', down: edgeBack(P) && driving(E) ? 'Last-stand pivot' : o2 ? 'Overarm throw' : 'Underarm throw' };
     return { tap: 'Grab belt', hold: 'Pin arm, then grab', fwd: 'Shoot inside', back: nearHim() ? 'Shoulder swing' : 'Arm pull', up: 'Head twist', down: nearHim() ? 'Arm throw' : 'Swat' };
   }
   function swipe(b, dx, dy, c) {
@@ -2362,7 +2380,7 @@ function boot() {
       if (e.t === 'clash') { hitStop = 0.07; shake = Math.min(14, 4 + e.v * 2); sfx.thud(1.2); buzz(50); puff((P.x + E.x) / 2, (P.y + E.y) / 2, 12); ring((P.x + E.x) / 2, (P.y + E.y) / 2); fx.push({ k: 'burst', x: (P.x + E.x) / 2, y: (P.y + E.y) / 2, z: 0.9, vx: 0, vy: 0, vz: 0, life: 0.3, still: 1 }); excite = 1; flash = 0.5; }
       else if (e.t === 'tachi') { const L = w === P ? E : P; hitStop = Math.max(hitStop, 0.09 + 0.05 * e.v); shake = Math.max(shake, 10 + 6 * e.v); flash = 0.7; sfx.taiko(1); sfx.gasp(); excite = 1; L.sqv = (L.sqv || 0) + 5; L.vrx = w.nx * 12; L.vhx = w.nx * 14; L.vhy = -5; for (let i = 0; i < 14; i++) fx.push({ k: 'sweat', x: L.x, y: L.y, z: 1.3, vx: w.nx * 2.5 + (Math.random() - 0.5) * 3, vy: w.ny * 2.5 + (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.6 }); ring(L.x, L.y); floatTxt(w, w === P ? 'You won the charge!' : 'He won the charge', '#ffd97a'); if (w !== P) buzz(60); }
       else if (e.t === 'kachi') { const L = w === P ? E : P; sfx.thud(1.3); shake = Math.max(shake, 9); L.vhy = -9 * e.v; L.vhx = w.nx * 6; for (let i = 0; i < 6; i++) fx.push({ k: 'star', x: L.x, y: L.y, z: 1.5, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 2, vz: 1.5 + Math.random() * 2, life: 0.45 }); floatTxt(w, 'Forearm!', '#ffd97a'); }
-      else if (e.t === 'hit') { sfx.slap(); shake = Math.max(shake, 3 + e.v); if (e.v > 2.6) { hitStop = Math.max(hitStop, 0.05); for (let i = 0; i < 5; i++) fx.push({ k: 'star', x: w.x, y: w.y, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.4 }); } fx.push({ k: 'star', x: w.x, y: w.y, z: 1.0, vx: (Math.random() - 0.5) * 2, vy: 0, vz: 1.5, life: 0.35 }); const o = w === P ? E : P; w.sqv = (w.sqv || 0) + Math.min(5, 1.5 + e.v); w.vrx = o.nx * 7; w.vry = o.ny * 5; w.vhx = o.nx * 9; w.vhy = o.ny * 6 - 3; for (let i = 0; i < 3; i++) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.4, vx: o.nx * 1.5 + (Math.random() - 0.5) * 1.5, vy: o.ny * 1.5 + (Math.random() - 0.5), vz: 1 + Math.random(), life: 0.5 }); if (w === P) buzz(15); }
+      else if (e.t === 'hit') { sfx.slap(); shake = Math.max(shake, 3 + e.v); if (e.v > 2.6) { hitStop = Math.max(hitStop, 0.05); for (let i = 0; i < 5; i++) fx.push({ k: 'star', x: w.x, y: w.y, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.4 }); } fx.push({ k: 'star', x: w.x, y: w.y, z: 1.0, vx: (Math.random() - 0.5) * 2, vy: 0, vz: 1.5, life: 0.35 }); const o = w === P ? E : P; w.sqv = (w.sqv || 0) + Math.min(5, 1.5 + e.v); w.vrx = o.nx * 7; w.vry = o.ny * 5; w.vhx = o.nx * 9; w.vhy = o.ny * 6 - 3; if (e.v > 1.6) fx.push({ k: 'rip', x: w.x, y: w.y, z: 0.95, vx: 0, vy: 0, vz: 0, life: 0.28, still: 1, r: w.rad }); for (let i = 0, n9 = 3 + Math.min(9, Math.floor(e.v * 2.2)); i < n9; i++) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.4, vx: o.nx * 1.5 + (Math.random() - 0.5) * 1.5, vy: o.ny * 1.5 + (Math.random() - 0.5), vz: 1 + Math.random(), life: 0.5 }); if (w === P) buzz(15); }
       else if (e.t === 'tech') { if (e.name !== 'thrust' && e.name !== 'tug' && e.name !== 'blocked' && e.name !== 'counter') w.sqv = (w.sqv || 0) - 3.4; else if (e.name === 'thrust') w.sqv = (w.sqv || 0) - 1.2;
         const n = e.name, o = w === P ? E : P, sgn = w.nx >= 0 ? 1 : -1;
         if (n !== 'thrust') { floatTxt(w, LABEL[n] || cap(n) + '!'); sfx.whoosh(); }
@@ -2394,7 +2412,10 @@ function boot() {
       else if (e.t === 'feint') { w.sqv = (w.sqv || 0) + 1.6; floatTxt(w, 'Feint', w === P ? '#ffd97a' : '#ffffff', 1); sfx.swish(); }
       else if (e.t === 'fail') { floatTxt(w, 'Missed · open', '#ff9d8a'); }
       else if (e.t === 'foul') { floatTxt(w, 'Foul!', '#ff5a4a'); gyoji_('Kinjite!'); }
-      else if (e.t === 'whiff') sfx.swish();
+      else if (e.t === 'whiff') { sfx.swish(); for (let i = 0; i < 3; i++) fx.push({ k: 'sweat', x: w.x + w.nx * 0.5, y: w.y + w.ny * 0.5, z: 1.3, vx: w.nx * 2.5 + (Math.random() - 0.5), vy: w.ny * 2.5 + (Math.random() - 0.5), vz: 0.6, life: 0.35 }); }
+      else if (e.t === 'punish') { hitStop = Math.max(hitStop, 0.07); shake = Math.max(shake, 7); excite = Math.max(excite, 0.8); floatTxt(w, 'Whiff punished!', '#ffd97a'); }
+      else if (e.t === 'circle') { floatTxt(w, 'Circling the straw', '#9be58f'); puff(w.x, w.y, 8); excite = Math.max(excite, 0.7); }
+      else if (e.t === 'laststand') { floatTxt(w, 'Last stand!', '#ffd97a'); sfx.gasp(); excite = 1; }
       else if (e.t === 'stumble') { floatTxt(w, '!? Stumble', '#ff9d8a'); puff(w.x, w.y, 6); }
       else if (e.t === 'dash') { shake = Math.max(shake, 2); puff(w.x, w.y, 5); print(w); sfx.swish(); for (let i = 1; i <= 3; i++) fx.push({ k: 'ghost', x: w.x - w.vx * 0.03 * i, y: w.y - w.vy * 0.03 * i, z: 0, vx: 0, vy: 0, vz: 0, life: 0.25, still: 1, r: w.rad, c: w.color }); }
       else if (e.t === 'step') { puff(w.x, w.y, 4); print(w); sfx.scrape(); }
@@ -2442,9 +2463,9 @@ function boot() {
       const sc = 0.7 + row * 0.2, y0 = top - 16 - (2 - row) * band * 0.3;
       for (let ci = 0; ci < crowd.length; ci++) { const c = crowd[ci]; if (c.row !== row) continue; const x = ((c.x * 1.2 - 0.1) * W + (row % 2) * 9), here = ((c.p * 997) % 1) < dn;
         ctx.fillStyle = c.cu; ctx.fillRect(x - 8 * sc, y0 + 6 * sc, 16 * sc, 5 * sc); if (!here) continue;
-        const coat = V.coat[ci % V.coat.length], up = cheer > 0.5 && ((c.p * 37) % 1) < 0.85, bob = Math.sin(time * (3 + excite * 9) + c.p) * (1 + excite * 4) * sc + (edge ? 2 * sc : 0) - (up ? 5 * sc * cheer : 0), y = y0 + bob - c.y * 6, lean = edge ? clamp((cx - x) / W, -0.5, 0.5) * 4 * sc : 0;
+        const coat = V.coat[ci % V.coat.length], up = (cheer > 0.5 && ((c.p * 37) % 1) < 0.85) || (phase === 'bout' && excite > 0.8 && ((c.p * 37) % 1) < 0.4), bob = Math.sin(time * (3 + excite * 9) + c.p) * (1 + excite * 4) * sc + (edge ? 2 * sc : 0) - (up ? 5 * sc * Math.max(cheer, 0.6) : 0), y = y0 + bob - c.y * 6, lean = edge ? clamp((cx - x) / W, -0.5, 0.5) * 4 * sc : 0;
         ell(x, y + 3 * sc, 8 * sc, 7 * sc, coat); ell(x + lean, y - 6 * sc, 6 * sc, 6.5 * sc, c.c); ell(x + lean, y - 10 * sc, 6 * sc, 3.5 * sc, c.p > 5 ? '#8a8a92' : '#2a2130');
-        if (up) { for (const s3 of [-1, 1]) ell(x + s3 * 8 * sc, y - (11 + 3 * Math.sin(time * 12 + c.p + s3)) * sc, 2.4 * sc, 4 * sc, c.c); } // arms up for a big finish
+        if (up) { for (const s3 of [-1, 1]) ell(x + s3 * 8 * sc, y - (11 + 3 * Math.sin(time * 12 + c.p + s3)) * sc, 2.4 * sc, 4 * sc, c.c); if (((c.p * 91) % 1) < 0.3) { ctx.fillStyle = V.ban[ci % V.ban.length]; ctx.fillRect(x - 6 * sc + Math.sin(time * 9 + c.p) * 4 * sc, y - 18 * sc, 12 * sc, 3 * sc); } } // arms up for a big finish
         if (excite > 0.55 && ((c.p * 53 + Math.floor(time * 11) * 7.3) % 29) < 0.5 * excite) { ctx.save(); ctx.globalAlpha = 0.9; ell(x + lean, y - 5 * sc, 7 * sc, 7 * sc, 'rgba(255,255,255,0.55)'); ctx.fillStyle = '#fff'; ctx.fillRect(x + lean - 9 * sc, y - 5.6 * sc, 18 * sc, 1.2 * sc); ctx.fillRect(x + lean - 0.6 * sc, y - 14 * sc, 1.2 * sc, 18 * sc); ctx.restore(); } // camera flashes
         if (V.acc === 'fans' && ((c.p * 13) % 1) < 0.45) { const fa = Math.sin(time * 9 + c.p) * 0.5; ctx.save(); ctx.translate(x + 8 * sc, y - 4 * sc); ctx.rotate(fa); ell(0, -7 * sc, 5 * sc, 5 * sc, ['#fbf6ea', '#f7a8b8', '#9fd0ff'][ci % 3], 'rgba(0,0,0,0.3)', 1); ctx.restore(); }
         if ((excite > 0.5 && c.p > 3) || up) { ctx.strokeStyle = c.c; ctx.lineWidth = 3 * sc; ctx.lineCap = 'round'; const hh = up ? 20 : 14; ctx.beginPath(); ctx.moveTo(x - 6 * sc, y); ctx.lineTo(x - 10 * sc, y - (hh + Math.sin(time * 12 + c.p) * 3) * sc); ctx.moveTo(x + 6 * sc, y); ctx.lineTo(x + 10 * sc, y - (hh + Math.cos(time * 12 + c.p) * 3) * sc); ctx.stroke(); } }
@@ -2486,10 +2507,17 @@ function boot() {
         ctx.strokeStyle = '#5a3b22'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q.x + u * 0.6, q.y - u - st); ctx.lineTo(q.x + u * 0.6, q.y - u * 7 - st); ctx.stroke(); ctx.fillStyle = col[0]; ctx.fillRect(q.x + u * 0.6, q.y - u * 6.8 - st, u * 1.6, u * 4); ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.strokeRect(q.x + u * 0.6, q.y - u * 6.8 - st, u * 1.6, u * 4); ctx.fillStyle = col[1]; for (let k = 0; k < 4; k++) ctx.fillRect(q.x + u * 1.1, q.y - u * 6.3 + k * u * 0.85 - st, u * 0.6, u * 0.45); }
       text(ken.n + ' prize banner' + (ken.n > 1 ? 's' : ''), cx, H * 0.88, 13, '#ffd97a'); }
     if (V && V.tint) { ctx.fillStyle = V.tint; ctx.fillRect(0, 0, W, H); }
+    if (V) { const td = tod();
+      if (td < 0.45) { const k = 1 - td / 0.45; ctx.fillStyle = `rgba(200,225,255,${0.1 * k})`; ctx.fillRect(0, 0, W, H); ctx.fillStyle = `rgba(255,255,240,${0.07 * k})`; for (let i = 0; i < 3; i++) { const x0 = W * (0.05 + i * 0.2); ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + W * 0.09, 0); ctx.lineTo(x0 + W * 0.42, top + S * 2); ctx.lineTo(x0 + W * 0.24, top + S * 2); ctx.closePath(); ctx.fill(); } }
+      else if (td > 0.6) { const k = (td - 0.6) / 0.4, dg = ctx.createLinearGradient(0, 0, 0, c0.y); dg.addColorStop(0, `rgba(8,8,34,${0.5 * k})`); dg.addColorStop(0.75, `rgba(8,8,34,${0.3 * k})`); dg.addColorStop(1, 'rgba(8,8,34,0)'); ctx.fillStyle = dg; ctx.fillRect(0, 0, W, c0.y);
+        ctx.fillStyle = `rgba(20,10,30,${0.22 * k})`; ctx.fillRect(0, c0.y + R * S * KY * 1.25, W, H);
+        const lg = ctx.createRadialGradient(c0.x, c0.y, S * 0.3, c0.x, c0.y, R * S * 1.5); lg.addColorStop(0, `rgba(255,226,160,${0.2 * k})`); lg.addColorStop(1, 'rgba(255,226,160,0)'); ctx.fillStyle = lg; ctx.fillRect(c0.x - R * S * 1.6, c0.y - R * S * 1.2, R * S * 3.2, R * S * 2.4);
+        for (let i = 0; i < 8; i++) { const x = W * (0.06 + i * 0.126), y = 8 + (i % 2) * 5; ell(x, y, 9, 9, `rgba(255,214,140,${0.16 * k})`); ell(x, y, 3.5, 3.5, `rgba(255,236,190,${0.75 * k})`); } } }
     if (!V) return;
     // light falling from the roof
     ctx.fillStyle = 'rgba(255,244,214,0.045)'; ctx.beginPath(); ctx.moveTo(cx - rw * 0.3, ry + 11); ctx.lineTo(cx + rw * 0.3, ry + 11); ctx.lineTo(c0.x + R * S * 1.05, c0.y); ctx.lineTo(c0.x - R * S * 1.05, c0.y); ctx.closePath(); ctx.fill();
   }
+  const tod = () => VEN < 0 ? 0.5 : BOUT.boss ? 1 : mode === 'basho' ? 0.55 + 0.45 * clamp(foeIdx / 14, 0, 1) : mode === 'career' ? clamp(BOUT.div / 6, 0, 1) * 0.85 + (BOUT.kensho >= 6 ? 0.15 : 0) : 0.8;
   let edgeWas = false, gaspT = -9;
   function gyTick(dt) {
     let tx = 0, ty = -1.5;
@@ -2811,13 +2839,14 @@ function boot() {
   function drawFx(dt) {
     for (let i = fx.length - 1; i >= 0; i--) {
       const f = fx[i]; f.life -= dt; f.x += f.vx * dt; f.y += f.vy * dt; f.z += f.vz * dt; if (!f.still) f.vz -= (f.slowfall ? 1.2 : 9) * dt;
-      if (f.z < 0) { f.z = 0; f.vx = f.vy = f.vz = 0; if (f.k !== 'salt') f.life = 0; else f.life = Math.min(f.life, 2.5); }
+      if (f.z < 0) { f.z = 0; f.vx = f.vy = f.vz = 0; if (f.k !== 'salt') f.life = 0; else if (!f.down) { f.down = 1; f.life = 16; } }
       if (f.life <= 0) { fx.splice(i, 1); continue; }
       const p = proj(f.x, f.y, f.z);
       if (f.k === 'salt') { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, f.life)})`; ctx.fillRect(p.x, p.y, 2.2, 2.2); }
       else if (f.k === 'dust') ell(p.x, p.y, 5, 4, `rgba(190,160,110,${f.life * 1.4})`);
       else if (f.k === 'sweat') ell(p.x, p.y, 2.2, 3, `rgba(160,215,255,${Math.min(1, f.life * 3)})`);
       else if (f.k === 'burst') { const e = 1 - f.life / 0.3; ctx.strokeStyle = `rgba(255,255,255,${1 - e})`; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let k2 = 0; k2 < 14; k2++) { const a2 = k2 * TAU / 14 + 0.2, r1 = S * (0.5 + e * 0.9), r2 = S * (0.8 + e * 1.5); ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a2) * r1, p.y + Math.sin(a2) * r1 * 0.7); ctx.lineTo(p.x + Math.cos(a2) * r2, p.y + Math.sin(a2) * r2 * 0.7); ctx.stroke(); } }
+      else if (f.k === 'rip') { const e = 1 - f.life / 0.28; ctx.globalAlpha = (1 - e) * 0.8; for (const m of [0.45, 0.8]) ell(p.x, p.y, f.r * S * (m + e * 0.7), f.r * S * (m + e * 0.7) * 0.8, null, 'rgba(255,255,255,0.9)', Math.max(0.6, 2.5 - e * 1.6)); ctx.globalAlpha = 1; }
       else if (f.k === 'sand') ell(p.x, p.y, 2, 2, `rgba(225,200,150,${Math.min(1, f.life * 3)})`);
       else if (f.k === 'ghost') { ctx.globalAlpha = f.life * 1.2; ell(p.x, p.y - f.r * S * 1.1, f.r * S * 1.1, f.r * S * 1.2, f.c); ctx.globalAlpha = 1; }
       else if (f.k === 'cush') { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(time * 5 + i); ctx.fillStyle = f.c; ctx.strokeStyle = OUT; ctx.lineWidth = 1.5; ctx.fillRect(-8, -6, 16, 12); ctx.strokeRect(-8, -6, 16, 12); ctx.restore(); }
@@ -2965,6 +2994,7 @@ function boot() {
         if (phase === 'bout' || phase === 'decision') {
           hitStop = Math.max(0, hitStop - rdt); if (hitStop <= 0) acc += dt; let n = 0;
           trailT -= rdt; if (trailT <= 0 && phase === 'bout') { trailT = 0.07;
+            for (const w of [P, E]) if (w.state === 'stand' && hyp(w.vx, w.vy) > 1.8 && Math.random() < 0.6) fx.push({ k: 'dust', x: w.x - w.vx * 0.05, y: w.y - w.vy * 0.05, z: 0.05, vx: -w.vx * 0.2 + (Math.random() - 0.5) * 0.6, vy: -w.vy * 0.2, vz: 0.3 + Math.random() * 0.5, life: 0.45 });
             for (const w of [P, E]) if (w.state === 'stand' && Math.random() < 0.5 * Math.max(w.tired || 0, (w.teeter || 0) * 0.8)) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.5, vx: (Math.random() - 0.5) * 1.6, vy: (Math.random() - 0.5), vz: 0.8 + Math.random(), life: 0.5 });
             for (const w of [P, E]) if (w.edgeBrace) for (let i = 0; i < 3; i++) { const r2 = hyp(w.x, w.y) || 1; fx.push({ k: 'sand', x: w.x + w.x / r2 * 0.2, y: w.y + w.y / r2 * 0.2 + (Math.random() - 0.5) * 0.3, z: 0.05, vx: w.x / r2 * (1 + Math.random() * 1.5), vy: w.y / r2 * (1 + Math.random()), vz: 1 + Math.random() * 1.5, life: 0.45 }); } for (const w of [P, E]) if (w.state === 'stand' && w.launched && (w.vx * w.nx + w.vy * w.ny) < -0.6) fx.push({ k: 'dust', x: w.x + w.nx * 0.2, y: w.y + (Math.random() - 0.5) * 0.3, z: 0.03, vx: w.nx * 0.6, vy: 0, vz: 0.4, life: 0.4 }); }
           while (acc >= 1 / 120 && n++ < 8) { acc -= 1 / 120; if (phase === 'bout' && (mode === 'versus' || mode === 'online')) { } else if (phase === 'bout') ai(g, E, P); else { E.sx = E.sy = 0; E.pushing = false; } step(g, 1 / 120); }
