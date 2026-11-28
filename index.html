@@ -2721,6 +2721,58 @@ function boot() {
     const ex = oc ? 7 : 4.5; seg(a.x, a.y, jx, jy, w1 + ex, oc || OUT); seg(jx, jy, b.x, b.y, wd + ex, oc || OUT); seg(a.x, a.y, jx, jy, w1, col); seg(jx, jy, b.x, b.y, wd, col);
     if (!oc && wd > 5) { const o1 = w1 * 0.24, o2 = wd * 0.24; seg(a.x + o1 * 0.7, a.y + o1, jx + o1 * 0.7, jy + o1, w1 * 0.42, 'rgba(110,50,40,0.2)'); seg(jx + o2 * 0.7, jy + o2, b.x + o2 * 0.7, b.y + o2, wd * 0.42, 'rgba(110,50,40,0.2)'); seg(a.x - o1 * 0.7, a.y - o1, jx - o1 * 0.7, jy - o1, w1 * 0.2, 'rgba(255,255,255,0.3)'); seg(jx - o2 * 0.7, jy - o2, b.x - o2 * 0.7, b.y - o2, wd * 0.2, 'rgba(255,255,255,0.3)'); }
   }
+
+  // A thrown or falling wrestler is built from solids (spheres and round limbs) and turned in three dimensions,
+  // so every angle on the way over is a real view of the body: front, side, back, top of the head, soles of the feet.
+  function draw3(w) {
+    const p = w.pose, b = p.b, br = p.br, k = w.fallKind || 'twist', TD = k === 'flip' || k === 'over' ? FLIP_T : 0.32, t = Math.min(1, w.fallT / TD), eio = t * t * (3 - 2 * t), hop = Math.sin(Math.PI * t), sg = w.fallSg || 1;
+    let dx = w.fdx || 0, dy = w.fdy || 0; const dl = hyp(dx, dy); if (dl < 0.05) { dx = Math.cos(w.face); dy = Math.sin(w.face); } else { dx /= dl; dy /= dl; }
+    let th = eio * Math.PI / 2, spin = 0, lift = 0, trav = 0.6, low = 0;
+    if (k === 'flip') { th = eio * Math.PI * 1.5; lift = hop * 1.25; trav = 0.9; }
+    else if (k === 'over') { th = eio * Math.PI * 1.5; lift = hop * 2.0; trav = 1.5; }
+    else if (k === 'face') { trav = 1.0; lift = hop * 0.2; }
+    else if (k === 'legs') lift = hop * 0.5;
+    else if (k === 'twist') spin = eio * Math.PI * 1.5 * sg;
+    else if (k === 'knee') { th = eio * 0.5; low = 0.45 * eio; trav = 0.2; }
+    else if (k === 'sit') { th = eio * 0.45; low = 0.5 * eio; lift = hop * 0.2; trav = 0.2; }
+    else if (k === 'slam') { lift = 0.9 * (1 - t) * (1 - t); trav = 0.2; }
+    else if (k === 'crushb') trav = 0.4;
+    if (w.fallT > TD) { const e = w.fallT - TD; lift += Math.abs(Math.sin(e * 16)) * Math.exp(-e * 9) * 0.22; }
+    const A = w.face + spin, cA = Math.cos(A), sA = Math.sin(A), cT = Math.cos(th), sT = Math.sin(th), ax = -dy, ay = dx;
+    const rot = (x, y, z) => { const vx = x * cA - y * sA, vy = x * sA + y * cA, vz = z, ad = ax * vx + ay * vy; return [vx * cT + dx * vz * sT + ax * ad * (1 - cT), vy * cT + dy * vz * sT + ay * ad * (1 - cT), vz * cT + (-dy * vy - dx * vx) * sT]; };
+    const Cx = dx * trav * eio, Cy = dy * trav * eio, Cz = 1 - low + lift;
+    const P3 = (x, y, z) => { const r = rot(x, y, z - 1); return [Cx + r[0], Cy + r[1], Cz + r[2]]; };
+    const SB = (w.shp ? w.shp.belly : 1) * (w.wide || 1), SC = (w.shp ? w.shp.chest : 1) * (w.wide || 1), hair = '#2a2130', belt = w.color || '#f08a24', skin = w.skin, items = [];
+    const S3 = (x, y, z, r, c, tag) => { const q = P3(x, y, z); items.push({ q, r, c, tag }); return q; };
+    S3(0.06, 0, 1.0, 1.0 * SB, skin, 'T'); S3(0.08, 0, 1.55, 0.8 * SC, skin, 'T'); for (const s of [-1, 1]) S3(0.08, s * 0.72 * SC, 1.72, 0.36, skin, 'T');
+    const hd = S3(0.12, 0, 2.2, 0.5, skin, 'H'); S3(-0.07, 0, 2.33, 0.47, hair, 'T'); S3(-0.22, 0, 2.8, 0.15, hair);
+    S3(0.06, 0, 0.3, 0.52 * SB, belt); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU; S3(0.06 + Math.cos(a) * 0.88 * SB, Math.sin(a) * 0.88 * SB, 0.62, 0.23, belt, 'B'); } S3(0.06 + 0.88 * SB, 0, 0.36, 0.2, belt);
+    // the body settles on the clay whichever way up it is; loose limbs flatten against it
+    let mn = 1e9; for (const it of items) if (it.tag === 'T' || it.tag === 'H') mn = Math.min(mn, it.q[2] - it.r); const up = mn < 0 ? -mn : 0; for (const it of items) it.q[2] += up;
+    const L3 = (x, y, z, r) => { const q = P3(x, y, z); q[2] = Math.max(r, q[2] + up); return q; }, fl = 1 - eio, caps = [];
+    for (const s of [-1, 1]) {
+      const sh = L3(0.1, s * 0.8 * SC, 1.75, 0.26), hx = lerp(0.3, 0.5 + 0.3 * Math.sin(time * 13 + s), fl), hy = s * lerp(1.5, 1.25 + 0.2 * Math.cos(time * 11 + s), fl), hz = lerp(1.6, 1.95 + 0.4 * Math.sin(time * 12 + s * 2), fl);
+      const el = L3((0.1 + hx) / 2 - 0.1, (s * 0.8 + hy) / 2 + s * 0.15, (1.75 + hz) / 2 - 0.15, 0.24), ha = L3(hx, hy, hz, 0.21);
+      caps.push({ a: sh, b: el, r: 0.26, c: skin }, { a: el, b: ha, r: 0.22, c: skin }); items.push({ q: ha, r: 0.22, c: skin });
+      const hp = L3(0, s * 0.5, 0.5, 0.34), fx2 = lerp(0.2, 0.5 + 0.4 * Math.sin(time * 12 + s * 1.5), fl), fz2 = lerp(-0.3, -0.25 + 0.3 * Math.cos(time * 10 + s), fl);
+      const kn = L3(fx2 / 2 + 0.25, s * 0.72, (0.5 + fz2) / 2 + 0.1, 0.3), ft = L3(fx2, s * 0.85, fz2, 0.27);
+      caps.push({ a: hp, b: kn, r: 0.34, c: skin }, { a: kn, b: ft, r: 0.28, c: skin }); items.push({ q: ft, r: 0.27, c: skin });
+    }
+    for (const c of caps) items.push({ cap: c, q: [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2], r: c.r, c: c.c });
+    const near = q => q[1] + q[2] * 0.5, X = q => b.x + q[0] * br, Y = q => b.y + q[1] * br * KY - q[2] * br;
+    items.sort((m, n) => near(m.q) - near(n.q));
+    const fw = rot(1, 0, 0), rt = rot(0, 1, 0), upv = rot(0, 0, 1), facing = fw[1] + fw[2] * 0.5;
+    for (const it of items) {
+      if (it.cap) { const a = it.cap.a, c = it.cap.b, r = it.r * br; ctx.lineCap = 'round'; ctx.strokeStyle = OUT; ctx.lineWidth = 2 * r + 4; ctx.beginPath(); ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(c), Y(c)); ctx.stroke(); ctx.strokeStyle = it.c; ctx.lineWidth = 2 * r; ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = r * 0.7; ctx.beginPath(); ctx.moveTo(X(a) - r * 0.3, Y(a) - r * 0.35); ctx.lineTo(X(c) - r * 0.3, Y(c) - r * 0.35); ctx.stroke(); continue; }
+      const x = X(it.q), y = Y(it.q), r = it.r * br; if (it.tag === 'B') { ell(x, y, r, r, it.c); ell(x - r * 0.2, y - r * 0.3, r * 0.5, r * 0.4, 'rgba(255,255,255,0.14)'); continue; } ell(x, y, r + 2, r + 2, OUT); ell(x, y, r, r, it.c);
+      const gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.42, r * 0.1, x, y, r * 1.05); gr.addColorStop(0, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(40,10,20,0)'); gr.addColorStop(1, 'rgba(40,10,20,0.3)'); ell(x, y, r, r, gr);
+      if (it.tag === 'H' && facing > 0.12) { // the face rides on the head and is hidden when he turns away
+        const F = (f, s, u2) => { const q = [hd[0] + fw[0] * f + rt[0] * s + upv[0] * u2, hd[1] + fw[1] * f + rt[1] * s + upv[1] * u2, hd[2] + fw[2] * f + rt[2] * s + upv[2] * u2]; return [X(q), Y(q)]; }, e = br * 0.07 * Math.min(1, facing * 2 + 0.3);
+        for (const s of [-1, 1]) { const c2 = F(0.36, s * 0.33, -0.12); ell(c2[0], c2[1], e * 1.5, e * 1.1, 'rgba(240,120,130,0.55)'); const q = F(0.46, s * 0.2, 0.07); if (t < 1) { ell(q[0], q[1], e, e * 1.25, '#2a2130'); ell(q[0] - e * 0.3, q[1] - e * 0.4, e * 0.35, e * 0.35, '#fff'); } else { ctx.strokeStyle = '#2a2130'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(q[0] - e, q[1] - e * 0.6); ctx.lineTo(q[0] + e * 0.6, q[1]); ctx.lineTo(q[0] - e, q[1] + e * 0.6); ctx.stroke(); } }
+        const m = F(0.49, 0, -0.17); ell(m[0], m[1], e * 0.9, e * (t < 1 ? 1.2 : 0.6), '#7a2a2a', '#2a2130', 1); }
+    }
+  }
   function drawShadow(w) {
     const p = w.pose, tip = g ? clamp(hyp(w.lx, w.ly) / supOf(g, w), 0, 1) : 0; { const sgr = ctx.createRadialGradient(p.b.x + p.br * 0.16, p.b.y + p.br * 0.1, 1, p.b.x + p.br * 0.16, p.b.y + p.br * 0.1, p.br * 1.3), c1 = tip > 0.6 ? `rgba(200,40,30,${0.3 + 0.35 * tip})` : 'rgba(40,20,10,0.42)'; sgr.addColorStop(0, c1); sgr.addColorStop(1, 'rgba(40,20,10,0)'); ctx.save(); ctx.translate(p.b.x, p.b.y); ctx.scale(1, 0.42); ctx.translate(-p.b.x, -p.b.y); ell(p.b.x + p.br * 0.16, p.b.y + p.br * 0.1, p.br * 1.3, p.br * 1.3, sgr); ctx.restore(); ctx.save(); ctx.globalAlpha = 0.28; ell(p.b.x + p.br * 0.04, p.b.y + p.br * 0.02, p.br * 0.72, p.br * 0.2, '#2a1408'); ctx.restore(); }
     if (w.kz && phase === 'bout' && g && g.t - w.kz.t < TUNE.kzWin && w.state === 'stand') { const k = 1 - (g.t - w.kz.t) / TUNE.kzWin, d = w.kz.d, yy = p.b.y + p.br * 0.75, pul = 1 + 0.15 * Math.sin(time * 22);
@@ -2741,16 +2793,16 @@ function boot() {
       if (w.open > 0) { if (tipsOn()) text('OPEN', p.hx, p.hy - p.hr - 22, 15, '#ff5a4a'); for (let i = 0; i < 3; i++) { const a2 = time * 6 + i * 2.1; ctx.fillStyle = '#ffd97a'; ctx.beginPath(); for (let k2 = 0; k2 < 10; k2++) { const a3 = k2 * Math.PI / 5, r2 = k2 % 2 ? 2 : 5; ctx.lineTo(p.hx + Math.cos(a2) * p.hr * 0.9 + Math.cos(a3) * r2, p.hy - p.hr * 0.95 + Math.sin(a2) * p.hr * 0.25 + Math.sin(a3) * r2); } ctx.fill(); } } else if (w.wind) { const e = w.wind.t / w.wind.dur; text('!', p.hx, p.hy - p.hr - 14, 20 + e * 8, w === P ? '#ffd97a' : '#ff5a4a'); }
       if (!tipsOn()) continue; if (w.h >= 0.62) text('▲ stood up', x, y, 10.5, '#ff8a7a'); else if (o.h - w.h >= 0.08) text('▼ low', x, y, 10.5, '#9be58f'); }
   }
-  function drawLegs(w, o) { if (w.tb) return;
+  function drawLegs(w, o) { if (w.tb || w.state === 'fall') return;
     const p = w.pose; xf(w, () => { for (const k of ['l', 'r']) { const f = footPt(w, o, k), hp = p.hip(k), s = k === 'r' ? 1 : -1; const near = p.ry * s >= 0, col = near ? w.skin : (w.skinD || w.skin); limb(hp, { x: f.x, y: f.y - p.br * 0.1 }, { x: p.fx + p.rx * s * 0.4, y: -0.15 }, p.br * 0.44 * (w.shp ? w.shp.leg : 1), col, null, p.br * 0.98, 1.7); ell(f.x + p.fx * p.br * 0.12, f.y - p.br * 0.06, p.br * 0.31, p.br * 0.16, col, OUT, 2); for (let t2 = 0; t2 < 3; t2++) ell(f.x + p.fx * p.br * (0.36 - 0.0) + (t2 - 1) * p.rx * p.br * 0.1, f.y - p.br * 0.05 + (t2 - 1) * p.br * 0.05, p.br * 0.06, p.br * 0.05, col, OUT, 1.2); } });
   }
-  function drawArms(w, o, layer) { if (w.tb) return;
+  function drawArms(w, o, layer) { if (w.tb || w.state === 'fall') return;
     const p = w.pose; xf(w, () => { for (const k of ['l', 'r']) { const s = k === 'r' ? 1 : -1; if (((p.ry * s + p.fy * 0.5) > 0 ? 'near' : 'far') !== layer) continue; const sh = p.sh(k), h = handPt(w, o, k); const col = layer === 'far' ? (w.skinD || w.skin) : w.skin; const hd = hand(w, k), gc = hd.g && w.state === 'stand' ? (hd.pos === 'in' ? '#e8b93a' : '#4a9ff0') : null; limb(sh, h, { x: -p.fx * 0.6 + p.rx * s * 0.5, y: 1 }, p.br * 0.31 * (w.shp ? 0.6 + 0.4 * w.shp.chest : 1), col, gc, p.br * 1.5, 1.35); ell(sh.x, sh.y, p.br * 0.27, p.br * 0.25, col, OUT, 2); ell(h.x, h.y, p.br * 0.22, p.br * 0.21, col, gc || OUT, gc ? 3.5 : 2); ell(h.x + p.fx * p.br * 0.1, h.y - p.br * 0.17, p.br * 0.09, p.br * 0.08, col, OUT, 1.5); } });
   }
-  function drawGripHands(w, o) { if (w.tb) return; // hands that sit on the other man's belt, drawn on top so grips stay readable
+  function drawGripHands(w, o) { if (w.tb || w.state === 'fall') return; // hands that sit on the other man's belt, drawn on top so grips stay readable
     const p = w.pose; for (const k of ['l', 'r']) { const hd = hand(w, k); if (!hd.g || w.state !== 'stand') continue; const h = handPt(w, o, k), c2 = hd.pos === 'in' ? '#e8b93a' : '#4a9ff0'; ell(h.x, h.y, p.br * 0.25, p.br * 0.22, c2, OUT, 2); ctx.fillStyle = '#10142a'; ctx.font = `700 ${Math.round(p.br * 0.3)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(hd.pos === 'in' ? 'I' : 'O', h.x, h.y + p.br * 0.1); }
   }
-  function drawBody(w) { if (w.tb) return drawTB(w);
+  function drawBody(w) { if (w.state === 'fall') return draw3(w); if (w.tb) return drawTB(w);
     const p = w.pose, br = p.br, fy = p.fy, fx_ = p.fx, skin = w.skin;
     xf(w, () => {
       ctx.save(); ctx.translate(p.cx, p.cy); ctx.scale(p.sqx, p.sqy);
