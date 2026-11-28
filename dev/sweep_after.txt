@@ -32,7 +32,7 @@ thrusts       pull_down      move  move  move  move  move
 thrusts       swat           move  move  move  move  move  
 thrusts       shove          move  move  move  move  move  
 thrusts       jab             --   move  move  move  move  
-thrusts       counter_throw   --   move  move  cntr  cntr  
+thrusts       counter_throw  cntr  move  move  cntr   --   
 steady_push   no_answer      move  move  move  move  move  
 steady_push   recover        cntr  cntr  cntr  cntr  cntr  
 steady_push   ride           cntr  cntr  cntr  cntr  cntr  
@@ -50,7 +50,7 @@ pull_down     ride           CNTR  cntr   --    --   move
 pull_down     brace          cntr  cntr   --    --    --   
 pull_down     drive          move  move  move  move  move  
 pull_down     back_away      cntr  cntr   --    --   move  
-pull_down     pull_down       --   move   --    --    --   
+pull_down     pull_down      move  move   --    --    --   
 pull_down     swat           cntr   --    --    --    --   
 pull_down     shove          move  move  MOVE  move  move  
 pull_down     jab            cntr  move   --    --   move  
@@ -87,14 +87,14 @@ belt_pull     pull_down      move  move  MOVE  move  move
 belt_pull     swat           cntr  move  MOVE   --   move  
 belt_pull     shove          move  move  move   --   move  
 belt_pull     jab            move  MOVE  MOVE  move  move  
-belt_pull     counter_throw   --   move  MOVE   --   move  
+belt_pull     counter_throw  cntr  move  MOVE   --   move  
 tug_twist     no_answer      move  move  move  move  move  
 tug_twist     recover        cntr  cntr  cntr  move  move  
 tug_twist     ride           MOVE  MOVE  move  move  move  
 tug_twist     brace          cntr  cntr  cntr  move  move  
 tug_twist     drive          MOVE  MOVE  MOVE  MOVE  move  
 tug_twist     back_away      cntr  cntr  cntr  move  move  
-tug_twist     pull_down      move   --   move  MOVE  move  
+tug_twist     pull_down      move  move  move  MOVE  move  
 tug_twist     swat           cntr  cntr  cntr  move  move  
 tug_twist     shove          MOVE  move  move  MOVE  move  
 tug_twist     jab            move  move  move  move  move  
@@ -167,4 +167,4 @@ belt_drive    jab             --    --    --    --    --
 belt_drive    counter_throw  CNTR  CNTR  CNTR  CNTR  CNTR  
 
 NEEDS NO ANSWER: "shove" does not beat a man who does nothing
-(timing made no difference in 95 of 165 pairings)
+(timing made no difference in 96 of 165 pairings)
