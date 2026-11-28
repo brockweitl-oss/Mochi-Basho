@@ -1948,11 +1948,15 @@ function boot() {
   if (!window.claude) { try { const sc = document.createElement('script'); sc.src = 'https://unpkg.com/peerjs@1.5.3/dist/peerjs.min.js'; sc.onload = () => { if (window.Peer) roomNs = peerRoomNs(); }; document.head.appendChild(sc); } catch (e) { } }
   const net = { role: null, nr: null, code: '', seq: 0, acts: [], lastSeq: 0, bid: 0, gbid: -1, evId: 0, evBuf: [], seenEv: 0, peerT: 0, qR: null, inp: null, gcfg: null, resShown: false, lobby: false };
   const gx = () => net.role === 'guest';
+  const hostOn = () => net.role === 'host' && mode === 'online', hd_ = () => hostOn() ? clamp(net.rtt || 0, 0, 250) / 1000 : 0;
+  function hq(f) { if (!hostOn() || hd_() < 0.004) return f(); (net.hq = net.hq || []).push({ at: time + hd_(), f }); }
+  function hqRun() { const q = net.hq; if (!q) return; while (q.length && q[0].at <= time) { try { q.shift().f(); } catch (e) { } } }
+  function hostDelay() { if (!hostOn()) return; const H = net.hh = net.hh || []; H.push({ t: time, sx: P.sx, sy: P.sy, pu: P.pushing, ot: P.ott, dr: P.draw }); const at = time - hd_(); let s = H[0]; while (H.length > 1 && H[1].t <= at) H.shift(); s = H[0]; if (s.t > at && hd_() >= 0.004) { P.sx = P.sy = 0; P.pushing = false; return; } P.sx = s.sx; P.sy = s.sy; P.pushing = s.pu; P.ott = s.ot; P.draw = s.dr; }
   function asGuest(fn) { const a = P, b = E; P = b; E = a; try { return fn(); } finally { P = a; E = b; } }
   const r3 = v => Math.round((v || 0) * 1000) / 1000;
   function netAct(a) { net.seq++; net.acts.push(Object.assign({ q: net.seq }, a)); if (net.acts.length > 10) net.acts.shift(); netPub(); }
   function other() { if (!net.nr) return null; try { for (const p of net.nr.peers()) if (!p.isMe && p.presence && p.presence.role === (net.role === 'host' ? 'guest' : 'host')) return p; } catch (e) { } return null; }
-  function netPub(snap) { if (!net.nr) return; try { const L = lookCfg(), o = { role: net.role, nm: String(L.name).slice(0, 14), lk: [L.color, L.skin, L.trait, L.wideK || 1] }; if (net.role === 'guest') { o.acts = net.acts; o.inp = net.inp; } else o.s = snap || null; net.nr.presence(o).catch(() => { }); } catch (e) { } }
+  function netPub(snap) { if (!net.nr) return; try { const L = lookCfg(), o = { role: net.role, nm: String(L.name).slice(0, 14), lk: [L.color, L.skin, L.trait, L.wideK || 1] }; if (net.role === 'guest') { o.acts = net.acts; o.inp = net.inp; o.pe = net.hpt || 0; o.ph = net.hpt ? Date.now() - net.hptAt : 0; } else { o.s = snap || null; o.pt = Date.now(); o.rt = Math.round(net.rtt || 0); } net.nr.presence(o).catch(() => { }); } catch (e) { } }
   const cfgOf = pr => { const lk = Array.isArray(pr.lk) ? pr.lk : []; const ok = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); return { name: cleanName(pr.nm) || 'Opponent', arche: 'human', skill: 1, str: 1, mass: 135, color: ok(lk[0]) ? lk[0] : '#2f6fb0', skin: ok(lk[1]) ? lk[1] : '#f3c9a0', trait: TRAITS.concat(LOOKS.trait).includes(lk[2]) ? lk[2] : 'none', wideK: clamp(+lk[3] || 1, 0.9, 1.1), pref: 'r' }; };
   function packW(w) { const h = k => { const d = hand(w, k); return [d.g ? 1 : 0, d.pos === 'in' ? 1 : d.pos === 'out' ? 2 : 0, r3(d.reach), r3(d.mk), d.want ? 1 : 0]; };
     return [r3(w.x), r3(w.y), r3(w.face), r3(w.lx), r3(w.ly), r3(w.h), w.state === 'stand' ? 0 : 1, r3(w.fallT), r3(w.fdx), r3(w.fdy), h('l'), h('r'), r3(w.armT), w.armSide, w.armBoth ? 1 : 0, r3(w.armHigh), w.mode || 0, r3(g.t - w.modeT), w.wind ? [r3(w.wind.t), r3(w.wind.dur), w.wind.sp.t, w.wind.sp.dir || 0] : 0, r3(w.kickT), w.kickK, r3(w.legOut), r3(w.oneLeg), r3(w.lifted), r3(w.open), r3(w.stagger), r3(w.st), r3(w.wt), w.launched ? 1 : 0, w.edgeBrace ? 1 : 0, r3(w.nx), r3(w.ny), r3(w.d), [w.ott.l ? 1 : 0, w.ott.r ? 1 : 0, w.draw.l ? 1 : 0, w.draw.r ? 1 : 0], w.pushing ? 1 : 0, w.loseT != null ? r3(w.loseT) : -1, w.last.act || 0, r3(g.t - w.last.t), w.big ? [w.big.act, r3(g.t - w.big.t)] : 0, r3(w.hip), r3(w.hipBump), r3(w.vx), r3(w.vy)]; }
@@ -1962,12 +1966,13 @@ function boot() {
     w.kickT = n(19); w.kickK = a[20] === 'l' ? 'l' : 'r'; w.legOut = n(21); w.oneLeg = n(22); w.lifted = n(23); w.open = n(24); w.stagger = n(25); w.st = n(26); w.wt = n(27); w.launched = !!a[28]; w.edgeBrace = !!a[29]; w.nx = n(30); w.ny = n(31); w.d = n(32);
     const od = a[33] || []; w.ott = { l: !!od[0], r: !!od[1] }; w.draw = { l: !!od[2], r: !!od[3] }; w.pushing = !!a[34]; w.loseT = n(35) >= 0 ? n(35) : null; w.last = { act: typeof a[36] === 'string' ? a[36] : null, t: gt - n(37) }; w.big = Array.isArray(a[38]) ? { act: String(a[38][0]), t: gt - (+a[38][1] || 0) } : null; w.hip = n(39); w.hipBump = n(40); w.vx = n(41); w.vy = n(42); }
   function snapshot() { return { b: net.bid, ph: phase, t: r3(g.t), ven: VEN, sk: sk && sk.t != null ? [sk.go != null ? 1 : 0, r3(sk.t), r3(sk.a1), r3(sk.a2)] : 0, d: dec ? [dec.d.W === P ? 'a' : dec.d.W === E ? 'b' : 0, dec.d.kim || 0, dec.shown ? 1 : 0, dec.d.rematch ? 1 : 0, dec.d.mono ? 1 : 0] : 0, a: packW(P), z: packW(E), ev: net.evBuf, gy: [r3(GY.x), r3(GY.y)] }; }
-  function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { role: null, nr: null, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
+  function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
   function netLost() { const was = net.role; netLeave(); g = null; phase = 'title'; skipBtn.hidden = true; show(`<h2>Match over</h2><p class="lede">${was === 'guest' ? 'The host' : 'Your opponent'} left, or the connection dropped.</p><div class="btns"><button data-a="online" class="primary">Back to head to head</button><button data-a="title">Title</button></div>`); }
   function prepW(w) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); w.shp = w.shp || { belly: 1, chest: 1, leg: 1, tall: 1 }; w.sek = true; w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
   function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), me = Object.assign(cfgOf({ nm: lookCfg().name, lk: [lookCfg().color, lookCfg().skin, lookCfg().trait, lookCfg().wideK] }), {}); mode = 'online'; g = newGame(hostCfg, me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 0 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
   function guestTick() {
     const o = other(); if (!o) { if (net.peerT && time - net.peerT > 5) netLost(); return; } net.peerT = time;
+    if (o.presence.pt && o.presence.pt !== net.hpt) { net.hpt = o.presence.pt; net.hptAt = Date.now(); } net.grt = +o.presence.rt || 0;
     const s = o.presence.s; if (!s || typeof s !== 'object') return;
     if (s.b !== net.gbid) { net.gbid = s.b; guestInit(o, s); }
     if (!g) return; const gt = +s.t || 0;
@@ -1985,7 +1990,7 @@ function boot() {
   function hostTick() {
     const o = other();
     if (!g) { if (net.lobby && o) { net.lobby = false; net.gcfg = cfgOf(o.presence); mode = 'online'; startBout(false); } else if (net.lobby && time - (net.pubT || 0) > 1) { net.pubT = time; netPub(); } return; }
-    if (!o) { if (net.peerT && time - net.peerT > 5) netLost(); return; } net.peerT = time; net.rin = o.presence;
+    if (!o) { if (net.peerT && time - net.peerT > 5) netLost(); return; } net.peerT = time; net.rin = o.presence; hqRun(); { const pr = o.presence; if (pr.pe && pr.pe !== net.lastPe) { net.lastPe = pr.pe; const r = Date.now() - pr.pe - (+pr.ph || 0); if (r >= 0 && r < 2000) net.rtt = net.rtt == null ? r : r < net.rtt ? net.rtt * 0.7 + r * 0.3 : net.rtt * 0.9 + r * 0.1; } }
     const acts = Array.isArray(o.presence.acts) ? o.presence.acts : [];
     for (const a of acts) { if (!a || !(a.q > net.lastSeq)) continue; net.lastSeq = a.q; const k = a.k === 'l' ? 'l' : 'r';
       if (a.a === 'a') { if (phase === 'result') { hide(); startBout(true); } continue; }
@@ -2222,7 +2227,8 @@ function boot() {
     for (const w of [P, E]) { w.launched = false; w.vx = w.vy = 0; w.x = -w.side * START_X; w.y = 0; w.lx = w.ly = w.lvx = w.lvy = 0; w.hipBump = 0; }
     g.startT = 0;
   }
-  function fists() { let L = keys[' '], Rr = keys[' ']; for (const p of ptr.values()) { if (p.role === 'dead') continue; if (p.mouse) L = Rr = true; else if (p.side === 'L') L = true; else Rr = true; } return { L: !!L, R: !!Rr }; }
+  function fists() { const f = fists0(); if (!hostOn() || hd_() < 0.004) return f; const H = net.fh = net.fh || []; if (!H.length || H[H.length - 1].t < time) H.push({ t: time, L: f.L, R: f.R }); const at = time - hd_(); while (H.length > 1 && H[1].t <= at) H.shift(); return H[0].t <= at ? { L: H[0].L, R: H[0].R } : { L: false, R: false }; }
+  function fists0() { let L = keys[' '], Rr = keys[' ']; for (const p of ptr.values()) { if (p.role === 'dead') continue; if (p.mouse) L = Rr = true; else if (p.side === 'L') L = true; else Rr = true; } return { L: !!L, R: !!Rr }; }
   function matta(who) { sfx.gasp(); say('Matta!', who === 'you' ? 'False start. Wait for all four fists.' : who === 'p1' ? 'Player 1 jumped early.' : who === 'p2' ? 'Player 2 jumped early.' : 'He jumped early.', 1.5); ptr2.clear(); sfx.clack(); const n = sk.n + 1; sk = { keep: true, n }; phase = 'reset'; walkT = 0; if (who === 'you') P.comp = Math.max(0, P.comp - 0.15); }
   function tryLaunch(both, key) {
     if (both) sk[key] = true;
@@ -2286,8 +2292,8 @@ function boot() {
   function hitBtn(x, y) { let best = null, bd = 1e9; for (const k in BT) { if (k === 'rel' && !holding()) continue; const b = BT[k], d = hyp(x - b.x, y - b.y); if (d < b.r * 1.3 && d < bd) { bd = d; best = k; } } return best; }
   let queued = null; // an action pressed a moment too early still comes out
   function act(fn) { if (!fn()) queued = { fn, until: time + 0.28 }; else queued = null; }
-  const send = sp => gx() ? netAct({ a: 'c', sp: { t: sp.t, k: sp.k, dir: sp.dir || null, charge: r3(sp.charge || 0), s: sp.s === -1 ? -1 : 1 } }) : act(() => cmd(g, P, E, sp));
-  const doDash = (dx, dy) => gx() ? netAct({ a: 'd', dx: Math.round(dx), dy: Math.round(dy) }) : dash(g, P, dx, dy, E);
+  const send = sp => gx() ? netAct({ a: 'c', sp: { t: sp.t, k: sp.k, dir: sp.dir || null, charge: r3(sp.charge || 0), s: sp.s === -1 ? -1 : 1 } }) : hq(() => act(() => cmd(g, P, E, sp)));
+  const doDash = (dx, dy) => gx() ? netAct({ a: 'd', dx: Math.round(dx), dy: Math.round(dy) }) : hq(() => dash(g, P, dx, dy, E));
   let fwSign = 1; // which side of the screen he is on; swipes are read against the screen so they always match the guide
   const fwNow = () => { if (Math.abs(P.nx) > 0.25) fwSign = P.nx > 0 ? 1 : -1; return flip ? -fwSign : fwSign; };
   function sdir(dx, dy) { const fw = fwNow(); return Math.abs(dx) >= Math.abs(dy) ? (dx * fw > 0 ? 'fwd' : 'back') : (dy < 0 ? 'up' : 'down'); }
@@ -2321,7 +2327,7 @@ function boot() {
   function tapBtn(b, c) {
     if (b === 'push' || b === 'pad') { const G = grips(P); if (G === 1) send({ t: 'surge', k: P.hl.g ? 'l' : 'r' }); else send({ t: 'thrust' }); }
     else if (b === 'trip') { if (useSk('trip')) send({ t: 'trip', dir: null, charge: know('heavy') ? c : 0 }); }
-    else { const k = b === 'hl' ? 'l' : 'r', hd = hand(P, k); if (hd.g) { if (hd.pos === 'out') { if (gx()) netAct({ a: 't', k }); else tapHand(g, P, k); } else send({ t: 'tug', k }); } }
+    else { const k = b === 'hl' ? 'l' : 'r', hd = hand(P, k); if (hd.g) { if (hd.pos === 'out') { if (gx()) netAct({ a: 't', k }); else hq(() => tapHand(g, P, k)); } else send({ t: 'tug', k }); } }
   }
   function downH(e) {
     audioOn(); try { cv.setPointerCapture(e.pointerId); } catch (err) { }
@@ -2333,8 +2339,8 @@ function boot() {
     else if (phase === 'ritual') ritDown(p);
     else if (live()) {
       const b = hitBtn(p.x, p.y);
-      if (b === 'rel') { p.role = 'dead'; if (gx()) netAct({ a: 'r' }); else { release(P, 'l'); release(P, 'r'); } floatTxt(P, 'Let go'); }
-      else if (b) { p.role = 'btn'; p.btn = b; guide = b; if (b === 'hl' || b === 'hr') { const hd = hand(P, b === 'hl' ? 'l' : 'r'); if (!hd.g && !hd.want && hd.mk <= 0) { if (gx()) netAct({ a: 'w', k: b === 'hl' ? 'l' : 'r' }); else hd.want = true; p.acted = true; } } }
+      if (b === 'rel') { p.role = 'dead'; if (gx()) netAct({ a: 'r' }); else hq(() => { release(P, 'l'); release(P, 'r'); }); floatTxt(P, 'Let go'); }
+      else if (b) { p.role = 'btn'; p.btn = b; guide = b; if (b === 'hl' || b === 'hr') { const hd = hand(P, b === 'hl' ? 'l' : 'r'); if (!hd.g && !hd.want && hd.mk <= 0) { if (gx()) netAct({ a: 'w', k: b === 'hl' ? 'l' : 'r' }); else hq(() => { if (!hd.g && hd.mk <= 0) hd.want = true; }); p.acted = true; } } }
       else if (p.y < STRIP.y) p.role = 'dead';
       else if (p.x < DEV.cx) { p.role = 'stick'; p.dbl = time - lastStick < 0.32; lastStick = time; for (const q of ptr.values()) if (q !== p && q.role === 'stick') q.role = 'dead'; }
       else { p.role = 'pad'; p.btn = 'pad'; }
@@ -3027,7 +3033,7 @@ function boot() {
       const sp_ = stat(P), se = stat(E); if (sp_[0]) pill(sp_[0], 12, 76, sp_[1]); if (se[0]) pill(se[0], W - 12, 76, se[1], 'right');
       }
     }
-    if (mode === 'basho') text('Day ' + Math.min(15, save.day), W / 2, 24, 12, '#ffd97a'); else if (mode === 'practice') text('Practice', W / 2, 24, 12, '#ffd97a'); else if (cb && cb.o.spar) text(cb.o.drill ? 'Drill' : 'Practice', W / 2, 24, 12, '#ffd97a');
+    if (mode === 'basho') text('Day ' + Math.min(15, save.day), W / 2, 24, 12, '#ffd97a'); else if (mode === 'online') text('Ping ' + (net.role === 'host' ? Math.round(net.rtt || 0) : net.grt || 0) + ' ms · equal delay', W / 2, 24, 10, '#ffd97a'); else if (mode === 'practice') text('Practice', W / 2, 24, 12, '#ffd97a'); else if (cb && cb.o.spar) text(cb.o.drill ? 'Drill' : 'Practice', W / 2, 24, 12, '#ffd97a');
     W = Wk; ctx.restore();
     const hy = STRIP.y + STRIP.h - 12;
     if (phase === 'ritual' && rit && rit.wait <= 0) {
@@ -3083,7 +3089,7 @@ function boot() {
       else if (phase === 'walk' || phase === 'reset') { walkT += rdt; const k = Math.min(1, walkT / (phase === 'reset' ? 1.4 : 0.9)); for (const w of [P, E]) { const e = k * 0.2 + (k >= 1 ? 1 : 0); w.x = lerp(w.x, -w.side * START_X, e); w.y = lerp(w.y, 0, e); w.vx = w.vy = 0; w.launched = false; w.h = 0.3; w.face = w.side > 0 ? 0 : Math.PI; w.state = 'stand'; w.lx = w.ly = 0; w.walk += rdt * 6; } if (k >= 1) startShikiri(); }
       else if (phase === 'shikiri') { shikiriTick(rdt); if (phase === 'shikiri' || phase === 'bout') step(g, 0); }
       if (phase === 'bout' || phase === 'decision') {
-        if (phase === 'bout') { if (sk) shikiriTick(rdt); if (phase === 'bout' && P.launched) playerInput(); if (mode === 'versus' && phase === 'bout' && E.launched) withP2(playerInput); }
+        if (phase === 'bout') { if (sk) shikiriTick(rdt); if (phase === 'bout' && P.launched) { playerInput(); hostDelay(); } if (mode === 'versus' && phase === 'bout' && E.launched) withP2(playerInput); }
         if (phase === 'bout' || phase === 'decision') {
           hitStop = Math.max(0, hitStop - rdt); if (hitStop <= 0) acc += dt; let n = 0;
           trailT -= rdt; if (trailT <= 0 && phase === 'bout') { trailT = 0.07;
