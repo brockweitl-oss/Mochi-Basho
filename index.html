@@ -1928,18 +1928,18 @@ function boot() {
     return { join: name => new Promise((res, rej) => {
       const PJ = window.Peer; if (!PJ) return rej({ code: 'no_peer' });
       const host = net.role === 'host', hid = 'mochibasho-' + name;
-      let mine = {}, theirs = null, seenT = 0, conn = null, lastS = 0, pend = false, done = false;
+      let mine = {}, theirs = null, seenT = 0, conn = null, lastS = 0, pend = false, done = false, sn = 0, rn = 0;
       const pr = host ? new PJ(hid) : new PJ();
-      const wire = c => { conn = c; c.on('data', d => { if (d && typeof d === 'object' && d.p && typeof d.p === 'object') { theirs = d.p; seenT = Date.now(); } }); c.on('open', () => { flush(); if (!host && !done) { done = true; res(api); } }); c.on('close', () => { if (conn === c) { conn = null; theirs = null; } }); };
-      const flush = () => { pend = false; lastS = Date.now(); try { if (conn && conn.open) conn.send({ p: mine }); } catch (e) { } };
+      const wire = c => { conn = c; c.on('data', d => { if (d && typeof d === 'object' && d.p && typeof d.p === 'object') { if (d.n != null) { if (d.n <= rn) return; rn = d.n; } theirs = d.p; seenT = Date.now(); } }); c.on('open', () => { flush(); if (!host && !done) { done = true; res(api); } }); c.on('close', () => { if (conn === c) { conn = null; theirs = null; } }); };
+      const flush = () => { pend = false; lastS = Date.now(); try { if (conn && conn.open) conn.send({ p: mine, n: ++sn }); } catch (e) { } };
       const api = {
-        presence: async patch => { for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } const w = 33 - (Date.now() - lastS); if (w <= 0) flush(); else if (!pend) { pend = true; setTimeout(flush, w); } },
+        presence: async patch => { for (const k in patch) { if (patch[k] === null) delete mine[k]; else mine[k] = patch[k]; } const w = 14 - (Date.now() - lastS); if (w <= 0) flush(); else if (!pend) { pend = true; setTimeout(flush, w); } },
         peers: () => { const a = [{ isMe: true, presence: mine }]; if (theirs && conn && conn.open && Date.now() - seenT < 4000) a.push({ isMe: false, presence: theirs }); return a; },
         leave: async () => { try { if (conn) conn.close(); } catch (e) { } try { pr.destroy(); } catch (e) { } },
         emit: async () => { }, on: () => () => { }, onPeers: () => () => { }
       };
       setInterval(() => { if (conn && conn.open && Date.now() - lastS > 400) flush(); }, 400);
-      pr.on('open', () => { if (host) { done = true; res(api); } else wire(pr.connect(hid, { reliable: true, serialization: 'json' })); });
+      pr.on('open', () => { if (host) { done = true; res(api); } else wire(pr.connect(hid, { reliable: false, serialization: 'json' })); });
       pr.on('connection', c => { if (!host) return; if (conn && conn.open) { try { c.close(); } catch (e) { } return; } wire(c); });
       pr.on('error', e => { if (!done) { done = true; try { pr.destroy(); } catch (x) { } rej({ code: e && e.type === 'peer-unavailable' ? 'no_match' : e && e.type === 'unavailable-id' ? 'taken' : 'net' }); } });
       setTimeout(() => { if (!done) { done = true; try { pr.destroy(); } catch (x) { } rej({ code: host ? 'net' : 'no_match' }); } }, 12000);
@@ -1971,7 +1971,9 @@ function boot() {
     const s = o.presence.s; if (!s || typeof s !== 'object') return;
     if (s.b !== net.gbid) { net.gbid = s.b; guestInit(o, s); }
     if (!g) return; const gt = +s.t || 0;
-    unpackW(P, s.a, gt); unpackW(E, s.z, gt); g.t = gt; if (Array.isArray(s.gy)) { GY.x = +s.gy[0] || 0; GY.y = +s.gy[1] || 0; }
+    if (gt !== net.lastGt || s.ph !== net.lastPh) { unpackW(P, s.a, gt); unpackW(E, s.z, gt); g.t = gt; net.lastGt = gt; net.lastPh = s.ph; net.snapAt = time; }
+    else if (time - (net.snapAt || 0) < 0.15) { const dtg = Math.min(0.05, time - (net.lastFr || time)); for (const w of [P, E]) { if (w.state === 'stand') { w.x += w.vx * dtg; w.y += w.vy * dtg; if (w.wind) w.wind.t += dtg; w.armT = Math.max(0, w.armT - dtg); } else w.fallT += dtg; } g.t += dtg; }
+    net.lastFr = time; if (Array.isArray(s.gy)) { GY.x = +s.gy[0] || 0; GY.y = +s.gy[1] || 0; }
     sk = Array.isArray(s.sk) ? { go: s.sk[0] ? 0 : null, t: +s.sk[1] || 0, a1: +s.sk[2] || 0, a2: +s.sk[3] || 0 } : null;
     if (Array.isArray(s.ev)) { const L = []; for (const e of s.ev) { if (!e || !(e.i > net.seenEv)) continue; net.seenEv = e.i; if (typeof e.t !== 'string') continue; L.push({ t: e.t, w: e.s === 'a' ? P : E, v: +e.v || 0, name: typeof e.n === 'string' ? e.n : undefined, k: e.k === 'l' ? 'l' : e.k === 'r' ? 'r' : undefined, sp: { charge: +e.c || 0, t: typeof e.p === 'string' ? e.p : '' } }); } if (L.length) { g.ev = L; try { events(); } catch (e) { } g.ev = []; } }
     if (Array.isArray(s.d)) { const W2 = s.d[0] === 'a' ? P : s.d[0] === 'b' ? E : null; if (!dec) { dec = { d: { W: W2, L: W2 === P ? E : W2 ? P : null, kim: KIM[s.d[1]] ? s.d[1] : 'yorikiri', rematch: !!s.d[3], mono: !!s.d[4] }, t: 0, shown: false }; if (s.d[4]) say('Mono-ii!', 'The judges are conferring…', 1.7); } if (s.d[2] && !dec.shown) { dec.shown = true; if (!dec.d.rematch && dec.d.W) announce(); else say('Torinaoshi', 'Rematch!', 1.6); } } else dec = null;
