@@ -18,6 +18,96 @@ const FALLS = {
   knee: 'sabaori', sit: 'ashitori', slam: 'slam'
 };
 const FALLOF = {}; for (const k in FALLS) for (const n of FALLS[k].split(' ')) FALLOF[n] = k;
+/* ---- finish motion (artist brief: dev/finish-brief.md). Pure functions of the fall, so replay and both phones draw the same. ---- */
+// th: final tilt toward the fall line. land: U back, D front, S side. turns: +-1 long-axis twist. roll: swivel that returns. peak/skew: arc height and apex time.
+const finP = o => Object.assign({ th: Math.PI / 2, land: 'U', turns: 0, roll: 0, peak: 0, skew: 1, lift0: 0, trav: 0.6, squash: 0, bounce: 0.2, arms: 'spread', legs: 'loose' }, o);
+const FINISH = {};
+const finAdd = (names, o) => { const p = finP(o); p.id = names.split(' ')[0]; for (const n of names.split(' ')) FINISH[n] = p; };
+// belt and body throws: a rolling arc
+finAdd('uwatenage', { turns: 1, peak: 1.15, trav: 1.0, bounce: 0.26, arms: 'trail' });
+finAdd('shitatenage', { turns: -1, peak: 0.75, skew: 0.85, trav: 0.8, bounce: 0.22, arms: 'trail' });
+finAdd('sukuinage', { land: 'S', roll: 0.9, peak: 0.7, trav: 0.9, arms: 'trail' });
+finAdd('kotenage', { land: 'S', turns: 1, peak: 0.85, skew: 1.25, trav: 0.85, arms: 'trap' });
+finAdd('kubinage', { roll: -1.1, peak: 1.05, skew: 0.75, trav: 0.9, arms: 'tuck' });
+finAdd('kakenage nichonage', { turns: 1, peak: 0.9, trav: 0.85, legs: 'hook' });
+finAdd('yaguranage', { roll: 1.2, peak: 1.5, skew: 1.3, trav: 0.7, bounce: 0.3, legs: 'hook' });
+finAdd('harimanage', { roll: -0.7, peak: 1.25, skew: 1.15, trav: 1.1, bounce: 0.26 });
+// over the hip or shoulder: end over end
+finAdd('koshinage', { th: Math.PI * 1.5, peak: 1.5, trav: 1.2, bounce: 0.28, arms: 'tuck' });
+finAdd('ipponzeoi', { th: Math.PI * 1.5, peak: 1.9, skew: 1.2, trav: 1.5, bounce: 0.3, arms: 'trap' });
+finAdd('yobimodoshi', { th: Math.PI * 1.5, roll: 0.8, peak: 1.7, skew: 0.8, trav: 1.4, bounce: 0.34 });
+finAdd('tsukaminage', { land: 'S', turns: 1, peak: 0.45, lift0: 0.55, trav: 1.1, bounce: 0.3 });
+// backward body drops: late apex, over the man arching underneath
+finAdd('izori tasukizori sototasukizori shumokuzori tsutaezori', { th: Math.PI * 1.5, peak: 2.0, skew: 1.45, trav: 1.5, bounce: 0.3, arms: 'tuck' });
+finAdd('kakezori', { th: Math.PI * 1.5, peak: 1.4, skew: 1.35, trav: 1.1, legs: 'hook' });
+finAdd('kawazugake', { roll: 0.6, peak: 0.55, trav: 0.7, bounce: 0.28, legs: 'hook' });
+finAdd('utchari', { land: 'S', turns: -1, peak: 0.9, skew: 1.35, trav: 1.2, bounce: 0.28, arms: 'trail' });
+// pulled or turned down onto the front
+finAdd('slap tug', { land: 'D', peak: 0.1, trav: 1.15, bounce: 0.1, arms: 'brace' });
+finAdd('sokubiotoshi', { land: 'D', peak: 0.05, trav: 0.6, squash: 0.15, bounce: 0.14, arms: 'brace' });
+finAdd('uwatedashinage', { land: 'D', roll: 1.4, peak: 0.35, trav: 1.4, bounce: 0.1, arms: 'trail' });
+finAdd('shitatedashinage', { land: 'D', roll: -1.0, peak: 0.2, trav: 1.25, bounce: 0.1, arms: 'trail' });
+finAdd('katasukashi tsukiotoshi', { land: 'D', roll: 0.9, peak: 0.15, trav: 0.9, bounce: 0.14, arms: 'brace' });
+finAdd('tottari', { land: 'D', roll: -0.8, peak: 0.3, trav: 1.1, arms: 'trap' });
+finAdd('amiuchi', { land: 'S', turns: -1, peak: 0.8, trav: 1.2, arms: 'trap' });
+finAdd('kekaeshi ketaguri', { land: 'D', peak: 0.35, skew: 0.75, trav: 0.8, arms: 'brace', legs: 'hook' });
+finAdd('tsumatori susotori', { land: 'D', peak: 0.2, trav: 0.7, arms: 'brace', legs: 'heels' });
+// twist downs: low, the turn is the action
+finAdd('uwatehineri', { land: 'S', turns: 1, trav: 0.45, bounce: 0.14, arms: 'trail' });
+finAdd('shitatehineri', { land: 'S', turns: -1, trav: 0.4, bounce: 0.14, arms: 'trail' });
+finAdd('makiotoshi', { turns: 1, peak: 0.25, trav: 0.7, arms: 'tuck' });
+finAdd('kubihineri tokkurinage', { turns: -1, trav: 0.35, squash: 0.1, arms: 'brace' });
+finAdd('zubuneri', { land: 'D', turns: 1, trav: 0.3, squash: 0.15, bounce: 0.1, arms: 'tuck' });
+finAdd('kotehineri kainahineri sakatottari', { land: 'S', turns: 1, peak: 0.15, trav: 0.5, arms: 'trap' });
+finAdd('osakate', { turns: -1, peak: 0.4, trav: 0.65, arms: 'trap' });
+finAdd('gasshohineri', { land: 'S', turns: -1, peak: 0.2, trav: 0.4, arms: 'tuck' });
+finAdd('uchimuso sotomuso', { land: 'S', roll: 1.2, trav: 0.35, legs: 'hook' });
+finAdd('kirikaeshi nimaigeri', { turns: 1, peak: 0.25, trav: 0.45, legs: 'hook' });
+// trips and leg picks
+finAdd('sotogake uchigake okurigake', { peak: 0.2, skew: 0.8, trav: 0.45, bounce: 0.24, legs: 'hook' });
+finAdd('chongake', { roll: -1.2, peak: 0.25, trav: 0.55, legs: 'hook' });
+finAdd('komatasukui sotokomata omata', { peak: 0.7, skew: 0.8, trav: 0.55, bounce: 0.26, legs: 'hook' });
+finAdd('kozumatori susoharai', { peak: 0.5, skew: 0.65, trav: 0.45, bounce: 0.24, legs: 'up' });
+finAdd('watashikomi mitokorozeme', { trav: 0.8, squash: 0.08, bounce: 0.16, legs: 'hook' });
+finAdd('ashitori', { th: 0.5, trav: 0.2, squash: 0.2, bounce: 0.08, legs: 'sit' });
+// drops, collapses and untouched falls
+finAdd('slam', { lift0: 0.55, peak: 0.35, skew: 0.6, trav: 0.2, squash: 0.1, bounce: 0.32 });
+finAdd('sabaori', { th: 0.55, land: 'D', trav: 0.15, squash: 0.28, bounce: 0.05, arms: 'tuck', legs: 'folded' });
+finAdd('tsukite', { th: 1.15, land: 'D', trav: 0.35, bounce: 0.05, arms: 'brace', legs: 'folded' });
+finAdd('tsukihiza', { th: 0.4, land: 'D', trav: 0.15, squash: 0.25, bounce: 0.04, arms: 'tuck', legs: 'folded' });
+finAdd('koshikudake', { th: 0.65, trav: 0.15, squash: 0.22, bounce: 0.1, legs: 'sit' });
+// when no technique names the fall, the coarse kind does
+const FINKIND = { flip: FINISH.uwatenage, over: FINISH.koshinage, face: FINISH.slap, twist: FINISH.uwatehineri, legs: FINISH.sotogake, knee: FINISH.sabaori, sit: FINISH.ashitori, slam: FINISH.slam,
+  back: finP({ id: 'back', peak: 0.15, trav: 0.7, bounce: 0.22 }), crushb: finP({ id: 'crushb', trav: 0.4, squash: 0.14, bounce: 0.06 }) };
+const finProfile = (kind, tech) => (tech && Object.prototype.hasOwnProperty.call(FINISH, tech) ? FINISH[tech] : FINKIND[kind]) || FINKIND.twist;
+// where the loser is at fall time t, with flight length dur. sg is the mirror parity of this fall.
+function finPose(p, face, dx, dy, sg, t, dur) {
+  const u = Math.max(0, Math.min(1, t / dur)), e = u * u * (3 - 2 * u), air = Math.sin(Math.PI * u), after = Math.max(0, t - dur);
+  const side = p.th > Math.PI ? -1 : 1, line = Math.atan2(dy, dx), target = p.land === 'S' ? line + sg * (p.turns || 1) * Math.PI / 2 : line + ((p.land === 'D') === (side > 0) ? 0 : Math.PI);
+  let turn = Math.atan2(Math.sin(target - face), Math.cos(target - face));
+  if (Math.abs(turn) > Math.PI - 0.00001) turn = Math.PI * sg * (p.turns || 1);
+  const lift = p.peak * Math.sin(Math.PI * Math.pow(u, p.skew)) + p.lift0 * (1 - u * u) + Math.abs(Math.sin(after * 16)) * Math.exp(-after * 9) * p.bounce;
+  return { u, e, yaw: face + turn * e + p.roll * sg * air, th: p.th * e, lift: Math.max(0, lift), trav: p.trav * e, squash: p.squash * e + (after ? p.bounce * 0.5 * Math.exp(-after * 14) : 0), wob: after ? Math.sin(after * 14) * Math.exp(-after * 6) * p.bounce : 0 };
+}
+// hand and foot targets for one side s (+1 right). local frame: x front, y side, z up the body.
+const FINARM = { spread: [0.1, 1.6, 1.85], brace: [1.15, 0.75, 2.15], tuck: [0.85, 0.5, 1.35], trail: [-0.35, 1.2, 2.35] };
+const FINLEG = { loose: [0.2, 0.85, -0.3], up: [0.95, 0.85, 0.05], heels: [-0.85, 0.7, 0.15], folded: [-0.8, 0.8, -0.1], sit: [1.2, 0.95, -0.05] };
+function finLimb(p, s, sg) {
+  let a = FINARM[p.arms], l = FINLEG[p.legs];
+  if (p.arms === 'trail') a = s === sg ? FINARM.trail : FINARM.spread;
+  if (p.arms === 'trap') a = s === sg ? [0.95, 0.15, 1.2] : FINARM.spread;
+  if (p.legs === 'hook') l = s === sg ? [1.25, 0.55, 0.55] : [-0.1, 0.85, -0.35];
+  return { hand: [a[0], s * a[1], a[2]], foot: [l[0], s * l[1], l[2]] };
+}
+// the man still standing: a follow-through that has fully gone by the time the bout is called. ang leans at the loser; dip and step are in body radii.
+function finFollow(p, t) {
+  const e = t <= 0 || t >= 1.1 ? 0 : t < 0.2 ? Math.sin(t / 0.2 * Math.PI / 2) : Math.pow(Math.cos((t - 0.2) / 0.9 * Math.PI / 2), 2);
+  const solo = /^(tsukite|tsukihiza|koshikudake)$/.test(p.id);
+  const m = solo ? [0, 0, 0] : p.th > Math.PI ? [-0.16, 0.14, -0.12] : p.id === 'slam' || p.id === 'sabaori' || p.id === 'crushb' ? [0.12, 0.18, 0.18] : p.legs === 'hook' && !p.turns ? [0.09, 0.04, 0.16] : p.turns || p.peak > 0.6 ? [0.13, 0.08, 0.05] : p.land === 'D' ? [-0.09, 0.03, -0.22] : [0.05, 0.03, 0.14];
+  return { ang: m[0] * e, dip: m[1] * e, step: m[2] * e };
+}
+// forced out on his feet: heel-over rocking that dies away. a thrust sends him rocking harder.
+const finOut = (since, big) => since <= 0 || since >= 1.2 ? 0 : (big ? 0.2 : 0.11) * Math.sin(since * (big ? 10 : 8)) * Math.exp(-since * 2.6) * (1 - since / 1.2);
 const FOLLOW = { flip: 'throw', over: 'sori', face: 'pull', twist: 'throw', legs: 'kick', knee: 'crush', sit: 'lunge', slam: 'crush', back: 'lunge', crushb: 'crush' };
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)); return `rgb(${c[0]},${c[1]},${c[2]})`; }
 
@@ -377,10 +467,10 @@ function boot() {
   function netPub(snap) { if (!net.nr) return; try { const L = lookCfg(), o = { role: net.role, nm: String(L.name).slice(0, 14), lk: [L.color, L.skin, L.trait, L.wideK || 1] }; if (net.role === 'guest') { o.readyBout = net.guestReady ? net.gbid : null; o.acts = net.acts; o.inp = net.inp; o.pe = net.hpt || 0; o.ph = net.hpt ? Date.now() - net.hptAt : 0; } else { o.s = snap || null; o.pt = Date.now(); o.rt = Math.round(net.rtt || 0); } net.nr.presence(o).catch(() => { }); } catch (e) { } }
   const cfgOf = pr => { const lk = Array.isArray(pr.lk) ? pr.lk : []; const ok = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); return { name: cleanName(pr.nm) || 'Opponent', arche: 'human', skill: 1, str: 1, mass: 135, color: ok(lk[0]) ? lk[0] : '#2f6fb0', skin: ok(lk[1]) ? lk[1] : '#f3c9a0', trait: TRAITS.concat(LOOKS.trait).includes(lk[2]) ? lk[2] : 'none', wideK: clamp(+lk[3] || 1, 0.9, 1.1), pref: 'r' }; };
   function unpackW(w, a, gt) { if (!Array.isArray(a) || a.length < 43) return; const n = i => +a[i] || 0; w.x = n(0); w.y = n(1); w.face = n(2); w.lx = n(3); w.ly = n(4); w.h = n(5); w.state = a[6] ? 'fall' : 'stand'; w.fallT = n(7); w.fdx = n(8); w.fdy = n(9);
-    for (const [k, i] of [['l', 10], ['r', 11]]) { const d = hand(w, k), q = a[i] || []; d.g = !!q[0]; d.pos = q[1] === 1 ? 'in' : q[1] === 2 ? 'out' : null; d.reach = +q[2] || 0; d.mk = +q[3] || 0; d.want = !!q[4]; }
-    w.armT = n(12); w.armSide = a[13] === -1 ? -1 : 1; w.armBoth = !!a[14]; w.armHigh = n(15); w.mode = typeof a[16] === 'string' ? a[16] : null; w.modeT = gt - n(17); w.wind = Array.isArray(a[18]) ? { t: +a[18][0] || 0, dur: +a[18][1] || 1, sp: { t: String(a[18][2]), dir: a[18][3] || null } } : null;
+    for (const [k, i] of [['l', 10], ['r', 11]]) { const d = hand(w, k), q = a[i] || []; d.g = !!q[0]; d.pos = q[1] === 1 ? 'in' : q[1] === 2 ? 'out' : null; d.reach = +q[2] || 0; d.mk = +q[3] || 0; d.want = !!q[4]; d.shoot = +q[5] || 0; }
+    w.armT = n(12); w.armSide = a[13] === -1 ? -1 : 1; w.armBoth = !!a[14]; w.armHigh = n(15); w.mode = typeof a[16] === 'string' ? a[16] : null; w.modeT = gt - n(17); w.wind = Array.isArray(a[18]) ? { t: +a[18][0] || 0, dur: +a[18][1] || 1, sp: { t: String(a[18][2]), dir: a[18][3] || null, k: a[18][4] || null } } : null;
     w.kickT = n(19); w.kickK = a[20] === 'l' ? 'l' : 'r'; w.legOut = n(21); w.oneLeg = n(22); w.lifted = n(23); w.open = n(24); w.stagger = n(25); w.st = n(26); w.wt = n(27); w.launched = !!a[28]; w.edgeBrace = !!a[29]; w.nx = n(30); w.ny = n(31); w.d = n(32);
-    const od = a[33] || []; w.ott = { l: !!od[0], r: !!od[1] }; w.draw = { l: !!od[2], r: !!od[3] }; w.pushing = !!a[34]; w.loseT = n(35) >= 0 ? n(35) : null; w.last = { act: typeof a[36] === 'string' ? a[36] : null, t: gt - n(37) }; w.big = Array.isArray(a[38]) ? { act: String(a[38][0]), t: gt - (+a[38][1] || 0) } : null; w.hip = n(39); w.hipBump = n(40); w.vx = n(41); w.vy = n(42); if (a.length >= 49) { w.side = a[43]; w.sp = n(44); w.kiai = !!a[45]; w.fallKind = a[46]; w.bowK = n(47); w.walk = n(48); } }
+    const od = a[33] || []; w.ott = { l: !!od[0], r: !!od[1] }; w.draw = { l: !!od[2], r: !!od[3] }; w.pushing = !!a[34]; w.loseT = n(35) >= 0 ? n(35) : null; w.last = { act: typeof a[36] === 'string' ? a[36] : null, t: gt - n(37), throwK: a[49] === 'l' || a[49] === 'r' ? a[49] : null }; w.big = Array.isArray(a[38]) ? { act: String(a[38][0]), t: gt - (+a[38][1] || 0) } : null; w.hip = n(39); w.hipBump = n(40); w.vx = n(41); w.vy = n(42); if (a.length >= 49) { w.side = a[43]; w.sp = n(44); w.kiai = !!a[45]; w.fallKind = a[46]; w.bowK = n(47); w.walk = n(48); } w.launchStyle = a[50] || null; w.launchT = gt - (a[51] == null ? 9 : n(51)); }
   function snapshot() { return { b: net.bid, ready: !!net.hostReady, score: net.score, ph: phase, t: r3(g.t), ven: VEN, sk: sk && sk.t != null ? [sk.go != null ? 1 : 0, r3(sk.t), r3(sk.a1), r3(sk.a2)] : 0, d: dec ? [dec.d.W === P ? 'a' : dec.d.W === E ? 'b' : 0, dec.d.kim || 0, dec.shown ? 1 : 0, dec.d.rematch ? 1 : 0, dec.d.mono ? 1 : 0] : 0, a: Sim.packW(P, g.t), z: Sim.packW(E, g.t), ev: net.evBuf, gy: [r3(GY.x), r3(GY.y)] }; }
   function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, ranked: false, requeue: null, rating: null, standing: null, peerT: 0, score: [0, 0], announcedBout: -1, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
   function netLost() { const was = net.role; netLeave(); g = null; phase = 'title'; skipBtn.hidden = true; show(`<h2>Match over</h2><p class="lede">${was === 'guest' ? 'The host' : 'Your opponent'} left, or the connection dropped.</p><div class="btns"><button data-a="online" class="primary">Back to head to head</button><button data-a="title">Title</button></div>`); }
@@ -1152,8 +1242,9 @@ function boot() {
         let kind = (b && FALLOF[b]) || (fdF > 0.4 ? 'face' : fdF < -0.4 ? 'back' : 'twist');
         if (kind === 'back' && (o.mode === 'crush' && g.t - o.modeT < 0.3)) kind = 'crushb'; // he is driven down with the winner on top
         if (/zori$/.test(b || '') && b !== 'tsutaezori') { kind = 'over'; }
+        { const solo = !b && g.contactT < g.t - 0.9 && g.t - o.last.t > 0.9 && !(o.d < o.rad + w.rad + 0.5); w.fallTech = solo ? (fdF > 0.5 ? 'tsukite' : fdF < -0.5 ? 'koshikudake' : 'tsukihiza') : b && o.big.edge && (Sim.NAGE[b] || Sim.PULLS[b]) ? 'utchari' : b || ''; }
         w.fallKind = kind; w.fallSg = Math.abs(w.fdx) > 0.15 ? Math.sign(w.fdx) : -Math.sign(w.nx || 1); w.faceSg = Math.cos(w.face) >= 0 ? 1 : -1; w.wasLifted = g.t - w.liftedT < 0.2;
-        if (o.state === 'stand') o.anim = { k: FOLLOW[kind] || 'lunge', t0: time, s: (kind === 'flip' || kind === 'twist') ? -(o.nx >= 0 ? 1 : -1) : (o.nx >= 0 ? 1 : -1), d: 1.1, hold: 1 };
+        if (o.state === 'stand' && !['tsukite','tsukihiza','koshikudake'].includes(w.fallTech)) o.anim = { k: FOLLOW[kind] || 'lunge', t0: time, s: (kind === 'flip' || kind === 'twist') ? -(o.nx >= 0 ? 1 : -1) : (o.nx >= 0 ? 1 : -1), d: 1.1, hold: 1 };
         if (kind === 'legs') { o.kickT = 0.3; }
       }
       else if (e.t === 'thud') { jingle.slam(); later(jingle.roar, 120); impact = 0.16; sfx.thud(1.4); shake = 12; hitStop = 0.08; puff(w.x + (w.faceSg || 0) * 0.3, w.y, 20); ring(w.x, w.y); buzz(80); }
@@ -1329,7 +1420,7 @@ function boot() {
     if (calling) { const bx = p.x, by = y - u * 6.4; ctx.font = '700 12px system-ui'; const tw2 = 82; ctx.fillStyle = '#fff'; ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(bx, by, tw2 / 2, 13, 0, 0, TAU); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(bx - 5, by + 12); ctx.lineTo(bx, by + 20); ctx.lineTo(bx + 5, by + 12); ctx.fill(); ctx.fillStyle = OUT; ctx.textAlign = 'center'; ctx.fillText(gySay.t, bx, by + 4); }
   }
   /* figure pose: screen-space key points for one wrestler */
-  const FLIP_T = 0.52; // a thrown man is in the air long enough to see him turn over
+  const FLIP_T = 0.32; // ground contact coincides with the simulation thud, including during slow motion
   const flipBack = w => { if (w.state !== 'fall') return false; const k = w.fallKind; if (k !== 'flip' && k !== 'over') return false; const t = Math.min(1, w.fallT / FLIP_T), e = t * t * (3 - 2 * t); return Math.cos(e * Math.PI * (k === 'over' ? 1.5 : 1.22)) < 0; };
   const tumbleView = w => { if (w.state !== 'fall') return null; const k = w.fallKind; if (k !== 'flip' && k !== 'over') return null; const t = Math.min(1, w.fallT / FLIP_T), e = t * t * (3 - 2 * t), pitch = e * Math.PI * (k === 'over' ? 1.5 : 1.22), c = Math.cos(pitch); if (Math.abs(c) > 0.5) return null; return pitch < Math.PI ? 'top' : 'bot'; };
   function drawTB(w) { const p = w.pose, br = p.br, wide = w.wide || 1, SB = w.shp ? w.shp.belly : 1, skin = w.skin, sd = w.skinD || skin, sl = w.skinL || skin, belt = w.color || '#444', top = w.tb === 'top', fl = Math.sin(time * 16) * 0.12;
@@ -1346,8 +1437,61 @@ function boot() {
         for (const s of [-1, 1]) { const fx0 = s * br * 0.62, fy0 = br * 0.42 + s * fl * br * 0.6; ell(fx0, fy0, br * 0.3, br * 0.44, sl, OUT, 4); ell(fx0, fy0 + br * 0.08, br * 0.17, br * 0.24, 'rgba(210,140,110,0.5)'); for (let i = -2; i <= 2; i++) ell(fx0 + i * br * 0.1, fy0 - br * 0.44 - (2 - Math.abs(i)) * br * 0.03, br * 0.065, br * 0.075, sl, OUT, 2); }
       }
       ctx.restore(); }); }
+  // Resolve only after contact. The command wind-up stays independent of the eventual kimarite.
+  const strokes = Object.create(null);
+  function motion(names, duration, peak, yaw, pitch, sink, target) {
+    const profile = { duration, peak, yaw, pitch, sink, target };
+    for (const name of names.split(' ')) strokes[name] = profile;
+  }
+  // Extending palms: the rear shoulder stays home until the working palm meets the chest.
+  motion('thrust tsukidashi tsukitaoshi', .24, .18, .42, .14, -.05, 'chest');
+  motion('shove oshidashi oshitaoshi waridashi okuridashi', .34, .28, .14, .22, .10, 'both');
+  motion('nodowa', .34, .26, .32, .15, -.12, 'chin');
+  motion('gaburi yorikiri yoritaoshi okuritaoshi', .42, .35, .12, .23, .21, 'belt');
+  motion('kimedashi kimetaoshi abisetaoshi ushiromotare', .48, .40, .18, .29, .24, 'clamp');
+  // A chop folds over the nape. A pull draws the elbow past the ribs.
+  motion('slap sokubiotoshi hatakikomi', .32, .28, .36, .22, .09, 'nape');
+  motion('tug hikiotoshi hikkake okurihikiotoshi katasukashi', .40, .29, -.58, -.23, .12, 'draw');
+  motion('tsukiotoshi makiotoshi', .40, .33, .64, .23, .18, 'nape');
+  // A belt pivot turns the pelvis beneath the chest. An underarm throw rises from below.
+  motion('uwatenage uwatedashinage harimanage okurinage', .48, .34, .96, .23, .18, 'draw');
+  motion('shitatenage shitatedashinage sukuinage', .46, .38, -.86, -.14, -.11, 'scoop');
+  motion('koshinage kubinage ipponzeoi', .54, .43, 1.22, .30, .29, 'shoulder');
+  motion('kotenage tottari sakatottari kainahineri kotehineri amiuchi', .46, .36, .79, -.09, .12, 'clamp');
+  motion('uwatehineri shitatehineri kubihineri tokkurinage gasshohineri osakate zubuneri uchimuso sotomuso', .46, .38, .88, .16, .10, 'twist');
+  // Low trips skim the clay. A hook curls back. A thigh lift climbs under the opponent.
+  motion('kekaeshi ketaguri susoharai kirikaeshi nimaigeri', .38, .32, -.44, -.10, .08, 'sweep');
+  motion('sotogake uchigake chongake kawazugake okurigake nichonage', .47, .40, .62, .14, .09, 'hook');
+  motion('kakenage yaguranage', .50, .40, .78, -.16, -.08, 'thigh');
+  motion('ashitori watashikomi komatasukui sotokomata omata kozumatori tsumatori susotori mitokorozeme', .50, .39, .40, .29, .37, 'ankle');
+  // Lifting extends the knees under a quiet head. A failed lift stays compressed.
+  motion('lift tsuridashi tsuriotoshi tsukaminage okuritsuridashi okuritsuriotoshi', .55, .47, .15, -.20, -.28, 'scoop');
+  motion('liftfail sabaori slam', .47, .43, .15, .20, .35, 'belt');
+  motion('utchari yobimodoshi izori kakezori shumokuzori tasukizori sototasukizori tsutaezori', .55, .46, .69, -.38, .22, 'arch');
+  // isamiashi, fumidashi, tsukite, tsukihiza, koshikudake and hansoku have no attacking stroke.
+  function strokeAt(w, o) {
+    if (!g || (phase !== 'bout' && phase !== 'replay') || !o || !w.launched || w.wind || w.state !== 'stand' || o.state !== 'stand' || w.outT || o.outT) return null;
+    const profile = w.last && strokes[w.last.act];
+    if (!profile) return null;
+    const age = (g.t - w.last.t) / profile.duration;
+    if (age < 0 || age >= 1) return null;
+    const smooth = x => x*x*(3-2*x);
+    const pulse = (v, apex) => v <= apex ? smooth(v/apex) : 1-smooth((v-apex)/(1-apex));
+    const side = w.last.throwK || (['hook','sweep','thigh'].includes(profile.target) ? w.kickK : null) || (w.armSide < 0 ? 'l' : 'r');
+    return { profile, side, drive: pulse(age, profile.peak), shoulder: pulse(age, profile.peak + .09), age };
+  }
+  function bodyPoint(pt, p, inverse = false) {
+    if (Math.abs(p.rot) < .01) return pt;
+    const a = inverse ? -p.rot : p.rot, x = pt.x-p.b.x, y = pt.y-p.b.y;
+    return { x:p.b.x+x*Math.cos(a)-y*Math.sin(a), y:p.b.y+x*Math.sin(a)+y*Math.cos(a) };
+  }
   function pose(w, o) {
-    const b = proj(w.x, w.y, 0), br = w.rad * S * 1.16 * (1 + 0.085 * clamp(w.y / 2.275, -1.2, 1.2)), h = w.h, fx_ = Math.cos(w.face), fy = Math.sin(w.face), rx = -fy, ry = fx_;
+    const b = proj(w.x, w.y, 0), br = w.rad * S * 1.16 * (1 + 0.085 * clamp(w.y / 2.275, -1.2, 1.2)), h = w.h, stroke = strokeAt(w, o);
+    const entryAge = g && w.launched ? g.t - w.launchT : -1;
+    const entry = entryAge >= 0 && entryAge < .28 && !stroke && (phase === 'bout' || phase === 'replay') ? Math.sin(Math.PI*entryAge/.28) : 0;
+    const slip = w.launchStyle === 'henka' ? entry * Math.sign(-Math.sin(w.face)*w.vx + Math.cos(w.face)*w.vy) : 0;
+    const twist = stroke ? stroke.profile.yaw * stroke.shoulder * (stroke.side === 'r' ? 1 : -1) : slip*.65;
+    const fx_ = Math.cos(w.face+twist), fy = Math.sin(w.face+twist), rx = -fy, ry = fx_, hipX = Math.cos(w.face+twist*.32), hipY = Math.sin(w.face+twist*.32);
     const eo = v => 1 - (1 - v) * (1 - v), wE = w.wind ? eo(clamp(w.wind.t / Math.min(w.wind.dur, 0.22), 0, 1)) * (w.wind.dur > 0.2 ? 1 : 0.5) : 0; // anticipation snaps into the coil, then holds
     const breath = Math.sin(time * 2.2 + w.side * 1.7) * (0.011 + 0.02 * (w.tired || 0));
     const jig = (w.sq || 0) + 0.075 * wE + (w.state === 'stand' ? breath : 0), sqx = (1 + 0.14 * (1 - h)) * (1 + jig), sqy = (1 - 0.12 * (1 - h)) * (1 - jig) * (w.shp ? w.shp.tall : 1), sgF = w.nx >= 0 ? 1 : -1;
@@ -1358,25 +1502,36 @@ function boot() {
     let rot = clamp(w.lx * 1.2, -0.32, 0.32), aK = null, aA = 0;
     if (!w.launched && (phase === 'shikiri' || phase === 'bout')) { rot += 0.4 * sgF; c_y += br * 0.14; c_x += sgF * br * 0.12; }   // crouched at the line, fists down
     if (o && o.lifted > 0 && w.state === 'stand') { rot -= 0.22 * sgF; c_y -= br * 0.04; }                                       // leaning back under his weight
+    if (entry && w.launchStyle === 'low') { c_y += br*.19*entry; rot += fx_*.16*entry; }
+    if (entry && w.launchStyle === 'kachi') { c_y -= br*.10*entry; rot += fx_*.21*entry; }
+    const shooting = Math.max(w.hl.shoot || 0, w.hr.shoot || 0);
+    if (shooting > 0 && w.state === 'stand') { const dip = Math.sin(Math.PI*clamp(shooting/.6,0,1)); c_y += br*.19*dip; rot += fx_*.12*dip; }
     if (w.leg > 0) rot += 0.16 * w.leg * w.legSide;
     { const tip = g && w.state === 'stand' && w.launched ? hyp(w.lx, w.ly) / supOf(g, w) : 0, tg = phase === 'bout' ? Math.max(clamp((tip - 0.62) / 0.3, 0, 1), w.edgeBrace ? 0.7 : 0) : 0; w.teeter = lerp(w.teeter || 0, tg, 0.2);
       if (w.teeter > 0.05) { rot += Math.sin(time * 23 + w.side) * 0.13 * w.teeter; c_y += Math.sin(time * 31) * br * 0.03 * w.teeter; }
       const tired = phase === 'bout' && w.state === 'stand' ? clamp((0.38 - w.st) / 0.3, 0, 1) : 0; w.tired = tired; if (tired > 0) { c_y += (Math.sin(time * 8.5 + w.side) * 0.045 + 0.05) * br * tired; rot += 0.07 * tired * sgF; } }
-    if (w.wind) { const e = wE, sg2 = w.nx >= 0 ? 1 : -1, kc = CLS(w.wind.sp), hold = Math.sin(time * 26) * 0.012 * e; if (kc === 'F') { rot -= (0.32 * e + hold) * sg2; c_y += br * 0.2 * e; c_x -= sg2 * br * 0.1 * e; } else { rot += (0.26 * e + hold) * sg2; c_y += br * 0.06 * e; c_x += sg2 * br * 0.05 * e; } }
+    if (w.wind) {
+      const sp = w.wind.sp, drive = CLS(sp) === 'F', low = sp.t === 'lift' || sp.t === 'trip';
+      rot += Math.cos(w.face) * (drive ? -.32 : .26) * wE;
+      c_y += br * (low ? .35 : drive ? .20 : .06) * wE;
+      c_x += Math.cos(w.face) * br * (drive ? -.10 : .05) * wE;
+    }
+
     { const f = w.ft, fz = f ? Math.max(f.l.z || 0, f.r.z || 0) : 0; if (fz > 0 && w.state === 'stand') { c_y -= fz * S * 0.3; rot += (f.l.z > f.r.z ? 1 : -1) * fz * 0.5; } } // the body rides an arc over each step
-    if (w.anim) { const e = (time - w.anim.t0) / ((w.anim.d || 0.36) * clamp(0.85 + (w.mass - 120) / 260, 0.85, 1.12)); if (e >= 1) w.anim = null; else { const io = v => v * v * (3 - 2 * v), a = w.anim.hold ? (e < 0.25 ? eo(e / 0.25) : 1 - (e - 0.25) / 0.75 * 0.45) : (e < 0.24 ? eo(e / 0.24) : 1 - io((e - 0.24) / 0.76)) * (1 + 0.12 * Math.sin(e * 9) * (1 - e)), k = w.anim.k; aK = k; aA = a;
+    if (stroke) { rot += Math.cos(w.face) * stroke.profile.pitch * stroke.drive; c_y += br * stroke.profile.sink * stroke.drive; }
+    if (!stroke && w.anim) { const e = (time - w.anim.t0) / ((w.anim.d || 0.36) * clamp(0.85 + (w.mass - 120) / 260, 0.85, 1.12)); if (e >= 1) w.anim = null; else { const io = v => v * v * (3 - 2 * v), a = w.anim.hold ? (e < 0.25 ? eo(e / 0.25) : 1 - (e - 0.25) / 0.75 * 0.45) : (e < 0.24 ? eo(e / 0.24) : 1 - io((e - 0.24) / 0.76)) * (1 + 0.12 * Math.sin(e * 9) * (1 - e)), k = w.anim.k; aK = k; aA = a;
         rot += k === 'throw' ? a * 0.5 * w.anim.s : k === 'pull' ? -a * 0.32 * w.anim.s : k === 'sori' ? -a * 0.85 * w.anim.s : k === 'crush' ? a * 0.6 * w.anim.s : k === 'kick' ? -a * 0.18 * w.anim.s : a * 0.16 * w.anim.s;
         if (k === 'sori') c_y += a * br * 0.25; if (k === 'crush') { c_x += w.anim.s * a * br * 0.45; c_y += a * br * 0.25; } } }
     if (w.outT && w.state === 'stand') { const e = Math.min(1, (time - w.outT) / 0.8), sg3 = w.nx >= 0 ? 1 : -1, big = w.outBig ? 2.6 : 1; rot -= 0.35 * Math.sin(Math.PI * Math.min(1, e * 1.4)) * sg3 * (w.outBig ? 1.5 : 1); c_y -= Math.abs(Math.sin(e * Math.PI * (w.outBig ? 1 : 2))) * br * 0.18 * big * (1 - e * 0.5); c_y += e * br * 0.25; if (e >= 1 && time - w.outT > 1.6) rot += 0.35 * sg3; }
     if (phase === 'decision' && dec && dec.shown && dec.t > 1.9 && w === dec.d.L && w.state === 'stand') { const e = clamp((dec.t - 1.9) / 0.4, 0, 1) * clamp((3.3 - dec.t) / 0.3, 0, 1); rot += 0.42 * e * sgF; c_y += br * 0.12 * e; }
     if (w.happy && time - (w.happyT || 0) > K0) { const ht = time - w.happyT; if (ht < kenEnd()) c_y += br * 0.34 * Math.min(1, (ht - K0) * 3.5) * Math.min(1, (kenEnd() - ht) * 3.5); }
     if (w.bowK) { const sgb = Math.cos(w.face) >= 0 ? 1 : -1; rot += 0.5 * w.bowK * sgb; c_y += br * 0.1 * w.bowK; } // jump, then squat for the envelopes, then stand tall
-    const p = { b, br, fx: fx_, fy, rx, ry, sqx, sqy, cx: c_x, cy: c_y, hr: br * 0.6, rot, aK, aA, sgF };
+    const p = { b, br, fx: fx_, fy, rx, ry, sqx, sqy, cx: c_x, cy: c_y, hr: br * 0.6, rot, aK, aA, sgF, stroke, hipX, hipY };
     p.hx = c_x + fx_ * br * 0.12 + (w.vhx || 0) + clamp(w.lagx || 0, -br * 0.2, br * 0.2); p.hy = c_y - br * 1.0 * sqy + fy * br * 0.08 + (w.vhy || 0) + clamp(w.lagy || 0, -br * 0.1, br * 0.12);
     p.sh = k => { const s = k === 'r' ? 1 : -1; return { x: c_x + rx * s * br * 0.8 * sqx + fx_ * br * 0.12, y: c_y - br * 0.42 + ry * s * br * 0.8 * KY * 0.55 + fy * br * 0.12 * KY }; };
-    p.belt = (k, pos) => { const s = k === 'r' ? 1 : -1, a = pos === 'in' ? 0.52 : 1.0, fw = pos === 'in' ? 0.6 : -0.05; return { x: c_x + rx * s * br * a + fx_ * br * fw, y: c_y + br * 0.45 + (ry * s * br * a + fy * br * fw) * KY * 0.55 }; };
+    p.belt = (k, pos) => { const s = k === 'r' ? 1 : -1, a = pos === 'in' ? 0.52 : 1.0, fw = pos === 'in' ? 0.6 : -0.05; return { x: c_x - hipY * s * br * a + hipX * br * fw, y: c_y + br * 0.45 + (hipX * s * br * a + hipY * br * fw) * KY * 0.55 }; };
     p.chest = { x: c_x + fx_ * br * 0.5, y: c_y - br * 0.25 + fy * br * 0.5 * KY * 0.55 };
-    p.hip = k => { const s = k === 'r' ? 1 : -1; return { x: c_x + rx * s * br * 0.42, y: c_y + br * 0.55 + ry * s * br * 0.42 * KY * 0.5 }; };
+    p.hip = k => { const s = k === 'r' ? 1 : -1; return { x: c_x - hipY * s * br * 0.42, y: c_y + br * 0.55 + hipX * s * br * 0.42 * KY * 0.5 }; };
     p.st = w.rad * (0.62 + 0.22 * (1 - h));
     p.footW = k => { const f = w.ft && w.ft[k]; return f ? { x: f.x, y: f.y, z: f.z } : { x: w.x + rx * (k === 'r' ? 1 : -1) * p.st, y: w.y + ry * (k === 'r' ? 1 : -1) * p.st, z: 0 }; };
     return p;
@@ -1403,8 +1558,16 @@ function boot() {
     if (w.leg > 0 && s === w.legSide) { f.z += 0.8 * w.leg; f.x += w.pose.rx * s * 0.25 * w.leg; f.y += w.pose.ry * s * 0.25 * w.leg; }
     if (w.lifted > 0) f.z += 0.32 + Math.sin(time * 20 + s) * 0.05;
     if (w.state === 'fall') { const t = Math.min(1, w.fallT / 0.32), fk = w.fallKind; if (fk === 'legs') f.z += (k === 'r' ? 0.75 : 0.35) * Math.sin(Math.PI * Math.min(1, t * 0.8)) + 0.15 * t; else if (fk === 'back' || fk === 'crushb' || fk === 'sit') f.z += 0.3 * t; }
-    if (w.kickT > 0 && k === w.kickK && o) { const e = Math.sin(Math.PI * (1 - w.kickT / 0.3)), t = o.pose.footW(OTH[k]); f.x = lerp(f.x, t.x, e); f.y = lerp(f.y, t.y, e); f.z += 0.1 * e; }
-    return proj(f.x, f.y, f.z);
+    const stroke = w.pose.stroke, target = stroke && stroke.profile.target;
+    if (stroke && k === stroke.side && ['thigh','hook','sweep'].includes(target)) {
+      const to = o.pose.footW(OTH[k]), a = stroke.drive, arc = Math.sin(Math.PI * stroke.age);
+      const curl = target === 'hook' ? .19 * arc : target === 'sweep' ? -.13 * arc : 0;
+      f.x = lerp(f.x,to.x,a) + w.pose.rx*s*curl;
+      f.y = lerp(f.y,to.y,a) + w.pose.ry*s*curl;
+      f.z += (target === 'thigh' ? .42 : target === 'hook' ? .18 : .065)*arc;
+    } else if (!stroke && w.kickT > 0 && k === w.kickK && o) { const e = Math.sin(Math.PI * (1 - w.kickT / 0.3)), t = o.pose.footW(OTH[k]); f.x = lerp(f.x, t.x, e); f.y = lerp(f.y, t.y, e); f.z += 0.1 * e; }
+    const pt = proj(f.x, f.y, f.z);
+    return w.state === 'stand' && !w.outT ? bodyPoint(pt, w.pose, true) : pt;
   }
   const lp = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
   // an arm is only so long: whatever a hand is aiming at, it never reaches further than this from its shoulder
@@ -1432,19 +1595,43 @@ function boot() {
       return lp(idle, { x: sh.x + fw * br * 1.35, y: sh.y + br * 0.05 + s * br * 0.06 }, a);
     }
     if (o.outT && p.aK) return lp(idle, { x: sh.x + fw * br * 1.3, y: sh.y + br * 0.05 + s * br * 0.06 }, p.aA);
-    if (hd.g) return q.belt(ok, hd.pos);
+    const contact = pt => bodyPoint(bodyPoint(pt, q), p, true);
+    if (hd.g) return contact(q.belt(ok, hd.pos));
     if ((w.teeter || 0) > 0.35 && !(w.armT > 0)) { const a = time * 15 * s + s; return { x: sh.x + Math.cos(a) * br * 0.75, y: sh.y - br * 0.35 + Math.sin(a) * br * 0.65 }; } // windmilling for balance
-    if (hd.mk > 0) return lp(q.belt(ok, 'in'), idle, Math.sin(Math.PI * hd.mk / 0.45));
-    if (hd.reach > 0) return lp(idle, q.belt(ok, 'in'), Math.min(1, hd.reach / 0.34));
+    if (hd.mk > 0) {
+      const e = clamp(1-hd.mk/.45,0,1), arc = Math.sin(Math.PI*e);
+      const wrist = lp(contact(q.belt(ok,'out')), contact(q.belt(ok,'in')), e*e*(3-2*e));
+      return { x:wrist.x-p.fx*br*.42*arc, y:wrist.y+br*.33*arc };
+    }
+    if (hd.reach > 0) return lp(idle, contact(q.belt(ok, 'in')), Math.min(1, hd.reach / 0.34));
     if (w.ott && w.ott[k]) return { x: lerp(sh.x, q.sh(ok).x, 0.8), y: q.sh(ok).y + br * 0.35 };                 // clamping his arm
     if (w.mode && g.t - w.modeT < 0.1) { if (w.mode === 'kime') return q.sh(ok); return { x: q.chest.x - q.rx * s * q.br * 0.35, y: q.chest.y - q.br * 0.05 }; }
+    if (p.stroke) {
+      const {profile, side, shoulder:a, age} = p.stroke, t = profile.target;
+      if (k !== side && !['both','clamp','belt','arch','twist'].includes(t))
+        return lp(idle, { x:sh.x-p.fx*br*.12, y:sh.y+br*.32 }, a);
+      let aim = q.chest;
+      if (t === 'chin') aim = { x:q.hx, y:q.hy+q.hr*.74 };
+      if (t === 'nape' || t === 'twist') aim = { x:q.hx+q.rx*s*q.hr*.4, y:q.hy+q.hr*(age-.18) };
+      if (['belt','scoop','thigh','hook','sweep','arch'].includes(t)) aim = q.belt(ok,'in');
+      if (t === 'shoulder' || t === 'clamp') aim = q.sh(ok);
+      if (t === 'ankle') aim = { x:q.hip(ok).x, y:lerp(q.hip(ok).y,q.b.y,.7) };
+      if (t === 'draw') return lp(idle, lp(contact(q.belt(ok,'out')), p.hip(k), Math.min(1,age*2)), a);
+      return lp(idle,contact(aim),a);
+    }
     if (w.armT > 0 && (w.armBoth || w.armSide === s)) {
       const e = Math.sin(Math.PI * (1 - w.armT / 0.18)), la = w.last.act, fresh = g.t - w.last.t < 0.3;
       if (fresh && (la === 'slap' || la === 'sokubiotoshi')) return lp({ x: q.hx, y: q.hy - q.hr * 1.4 }, { x: q.hx - fw * q.hr * 0.3, y: q.hy + q.hr * 0.9 }, 1 - w.armT / 0.18); // chop down on his head and shoulders
       if (fresh && la === 'nodowa') return lp(idle, { x: q.hx - fw * q.hr * 0.75, y: q.hy + q.hr * 0.55 }, e);                                                    // hand under his chin
       return lp(idle, { x: q.chest.x - q.rx * s * q.br * 0.25, y: q.chest.y - q.br * 0.3 }, e);
     }
-    if (w.wind) { const e = w.wind.t / w.wind.dur; return { x: idle.x - fw * br * 0.35 * e, y: idle.y - br * 0.1 * e }; }                // coiling back
+    if (w.wind) {
+      const sp = w.wind.sp, e = clamp(w.wind.t / w.wind.dur,0,1);
+      if (sp.k && sp.k !== k) return idle;
+      const high = sp.t === 'slap' || sp.t === 'swat' || sp.t === 'nodowa';
+      const low = sp.t === 'trip' || sp.t === 'lift';
+      return { x:idle.x - p.fx*br*(low ? -.16 : .32)*e, y:idle.y + br*(high ? -.79 : low ? .32 : -.13)*e };
+    }
     const tip = g ? hyp(w.lx, w.ly) / supOf(g, w) : 0;
     if (w.stagger > 0 || tip > 0.78) return flail(18, 0.3);                                                    // windmilling to stay up
     if (w.open > 0) return { x: sh.x + fw * br * 0.15, y: sh.y + br * 0.85 };                                   // arms hanging
@@ -1454,7 +1641,12 @@ function boot() {
   }
   function xf(w, fn) { // body transform: balance tilt while standing, and a distinct fall for each kind of finish
     const p = w.pose;
-    if (w.state !== 'fall') { if (Math.abs(p.rot) < 0.01) { fn(); return; } ctx.save(); ctx.translate(p.b.x, p.b.y); ctx.rotate(p.rot); ctx.translate(-p.b.x, -p.b.y); fn(); ctx.restore(); return; }
+    if (w.state !== 'fall') {
+      const o = w === P ? E : P; let rot = p.rot, mx = 0, my = 0;
+      if (o && o !== w && o.state === 'fall') { const m = finFollow(finProfile(o.fallKind, o.fallTech), o.fallT), to = o.pose.b.x >= p.b.x ? 1 : -1; rot += m.ang * to; mx = m.step * to * p.br; my = m.dip * p.br; }
+      else if (w.outT) rot += finOut(time - w.outT, w.outBig) * (w.x >= 0 ? 1 : -1);
+      if (Math.abs(rot) < 0.01 && !mx && !my) { fn(); return; } ctx.save(); ctx.translate(p.b.x + mx, p.b.y + my); ctx.rotate(rot); ctx.translate(-p.b.x, -p.b.y); fn(); ctx.restore(); return;
+    }
     const k = w.fallKind || 'twist', TD = k === 'flip' || k === 'over' ? FLIP_T : 0.32, t = Math.min(1, w.fallT / TD), br = p.br, sg = w.fallSg || 1, fs = w.faceSg || 1, hop = Math.sin(Math.PI * t), bx = p.b.x, by = p.b.y, piv = br * 0.9;
     let tx = w.fdx * br * 0.5 * t, ty = w.fdy * br * 0.4 * t * KY, ang = 0, sx = 1, sy = 1, lift = 0;
     let pitch = 0, rim = 0; const depth = clamp((Math.abs(w.fdy) - 0.25) / 0.6, 0, 1), eio = t * t * (3 - 2 * t);
@@ -1550,37 +1742,27 @@ function boot() {
   function ball(x, y, r, c, flat) { if (flat) { ell(x, y, r, r, c); ell(x - r * 0.2, y - r * 0.3, r * 0.5, r * 0.4, 'rgba(255,255,255,0.14)'); return; } ell(x, y, r + 2.2, r + 2.2, OUT); ell(x, y, r, r, c); const gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.42, r * 0.1, x, y, r * 1.05); gr.addColorStop(0, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.45, 'rgba(255,255,255,0)'); gr.addColorStop(0.7, 'rgba(40,10,20,0)'); gr.addColorStop(1, 'rgba(40,10,20,0.3)'); ell(x, y, r, r, gr); }
   function band(x1, y1, x2, y2, r, c) { ctx.lineCap = 'round'; ctx.strokeStyle = c; ctx.lineWidth = 2 * r; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.24)'; ctx.lineWidth = r * 0.45; ctx.beginPath(); ctx.moveTo(x1, y1 - r * 0.5); ctx.lineTo(x2, y2 - r * 0.5); ctx.stroke(); ctx.strokeStyle = 'rgba(30,10,20,0.28)'; ctx.lineWidth = r * 0.4; ctx.beginPath(); ctx.moveTo(x1, y1 + r * 0.7); ctx.lineTo(x2, y2 + r * 0.7); ctx.stroke(); }
   function draw3(w) {
-    const p = w.pose, b = p.b, br = p.br, k = w.fallKind || 'twist', TD = k === 'flip' || k === 'over' ? FLIP_T : 0.32, t = Math.min(1, w.fallT / TD), eio = t * t * (3 - 2 * t), hop = Math.sin(Math.PI * t), sg = w.fallSg || 1;
+    const p = w.pose, b = p.b, br = p.br, k = w.fallKind || 'twist', TD = k === 'flip' || k === 'over' ? FLIP_T : 0.32, t = Math.min(1, w.fallT / TD), sg = w.fallSg || 1;
     let dx = w.fdx || 0, dy = w.fdy || 0; const dl = hyp(dx, dy); if (dl < 0.05) { dx = Math.cos(w.face); dy = Math.sin(w.face); } else { dx /= dl; dy /= dl; }
-    let th = eio * Math.PI / 2, spin = 0, lift = 0, trav = 0.6, low = 0;
-    if (k === 'flip') { th = eio * Math.PI * 1.5; lift = hop * 1.25; trav = 0.9; }
-    else if (k === 'over') { th = eio * Math.PI * 1.5; lift = hop * 2.0; trav = 1.5; }
-    else if (k === 'face') { trav = 1.0; lift = hop * 0.2; }
-    else if (k === 'legs') lift = hop * 0.5;
-    else if (k === 'twist') spin = eio * Math.PI * 1.5 * sg;
-    else if (k === 'knee') { th = eio * 0.5; low = 0.45 * eio; trav = 0.2; }
-    else if (k === 'sit') { th = eio * 0.45; low = 0.5 * eio; lift = hop * 0.2; trav = 0.2; }
-    else if (k === 'slam') { lift = 0.9 * (1 - t) * (1 - t); trav = 0.2; }
-    else if (k === 'crushb') trav = 0.4;
-    if (w.fallT > TD) { const e = w.fallT - TD; lift += Math.abs(Math.sin(e * 16)) * Math.exp(-e * 9) * 0.22; }
-    const A = w.face + spin, cA = Math.cos(A), sA = Math.sin(A), cT = Math.cos(th), sT = Math.sin(th), ax = -dy, ay = dx;
+    const prof = finProfile(k, w.fallTech), m = finPose(prof, w.face, dx, dy, sg, w.fallT, TD), eio = m.e;
+    const cA = Math.cos(m.yaw), sA = Math.sin(m.yaw), cT = Math.cos(m.th), sT = Math.sin(m.th), ax = -dy, ay = dx;
     const rot = (x, y, z) => { const vx = x * cA - y * sA, vy = x * sA + y * cA, vz = z, ad = ax * vx + ay * vy; return [vx * cT + dx * vz * sT + ax * ad * (1 - cT), vy * cT + dy * vz * sT + ay * ad * (1 - cT), vz * cT + (-dy * vy - dx * vx) * sT]; };
-    const Cx = dx * trav * eio, Cy = dy * trav * eio, Cz = 1 - low + lift;
-    const P3 = (x, y, z) => { const r = rot(x, y, z - 1); return [Cx + r[0], Cy + r[1], Cz + r[2]]; };
+    const Cx = dx * m.trav, Cy = dy * m.trav, Cz = 1 + m.lift;
+    const P3 = (x, y, z) => { const r = rot(x, y, (z - 1) * (1 - m.squash)); return [Cx + r[0], Cy + r[1], Cz + r[2]]; };
     const SB = (w.shp ? w.shp.belly : 1) * (w.wide || 1), SC = (w.shp ? w.shp.chest : 1) * (w.wide || 1), hair = '#2a2130', belt = w.color || '#f08a24', skin = w.skin, items = [];
     const S3 = (x, y, z, r, c, tag) => { const q = P3(x, y, z); items.push({ q, r, c, tag }); return q; };
     S3(0.06, 0, 1.0, 1.0 * SB, skin, 'T'); S3(0.08, 0, 1.55, 0.8 * SC, skin, 'T'); for (const s of [-1, 1]) S3(0.08, s * 0.72 * SC, 1.72, 0.36, skin, 'T');
     const hd = S3(0.12, 0, 2.2, 0.5, skin, 'H');
     S3(0.06, 0, 0.3, 0.52 * SB, belt); for (let i = 0; i < 40; i++) { const a = i / 40 * TAU; S3(0.06 + Math.cos(a) * 0.88 * SB, Math.sin(a) * 0.88 * SB, 0.62, 0.23, belt, 'B'); } { const b0 = items.length - 40; for (let i = 0; i < 40; i++) items[b0 + i].q2 = items[b0 + (i + 1) % 40].q; } S3(0.06 - 0.94 * SB, 0, 0.7, 0.24, w.colD || belt);
     // the body settles on the clay whichever way up it is; loose limbs flatten against it
-    let mn = 1e9; for (const it of items) if (it.tag === 'T' || it.tag === 'H') mn = Math.min(mn, it.q[2] - it.r); const up = mn < 0 ? -mn : 0; for (const it of items) it.q[2] += up;
-    const L3 = (x, y, z, r) => { const q = P3(x, y, z); q[2] = Math.max(r, q[2] + up); return q; }, fl = 1 - eio, caps = [];
-    for (const s of [-1, 1]) {
-      const sh = L3(0.1, s * 0.8 * SC, 1.75, 0.26), hx = lerp(0.3, 0.5 + 0.3 * Math.sin(time * 13 + s), fl), hy = s * lerp(1.5, 1.25 + 0.2 * Math.cos(time * 11 + s), fl), hz = lerp(1.6, 1.95 + 0.4 * Math.sin(time * 12 + s * 2), fl);
+    let mn = 1e9; for (const it of items) mn = Math.min(mn, it.q[2] - it.r); const up = mn < 0 ? -mn : 0; for (const it of items) it.q[2] += up;
+    const L3 = (x, y, z, r) => { const q = P3(x, y, z); q[2] = Math.max(r, q[2] + up); return q; }, caps = [];
+    for (const s of [-1, 1]) { // limbs flail in the air, reach the profile's landing shape, then settle
+      const to = finLimb(prof, s, sg), sh = L3(0.1, s * 0.8 * SC, 1.75, 0.26), hx = lerp(0.5 + 0.3 * Math.sin(time * 13 + s), to.hand[0], eio), hy = lerp(s * (1.25 + 0.2 * Math.cos(time * 11 + s)), to.hand[1], eio), hz = lerp(1.95 + 0.4 * Math.sin(time * 12 + s * 2), to.hand[2], eio) + m.wob;
       const el = L3((0.1 + hx) / 2 - 0.1, (s * 0.8 + hy) / 2 + s * 0.15, (1.75 + hz) / 2 - 0.15, 0.24), ha = L3(hx, hy, hz, 0.21);
       caps.push({ a: sh, b: el, r: 0.26, c: skin }, { a: el, b: ha, r: 0.22, c: skin }); items.push({ q: ha, r: 0.22, c: skin });
-      const hp = L3(0, s * 0.5, 0.5, 0.34), fx2 = lerp(0.2, 0.5 + 0.4 * Math.sin(time * 12 + s * 1.5), fl), fz2 = lerp(-0.3, -0.25 + 0.3 * Math.cos(time * 10 + s), fl);
-      const kn = L3(fx2 / 2 + 0.25, s * 0.72, (0.5 + fz2) / 2 + 0.1, 0.3), ft = L3(fx2, s * 0.85, fz2, 0.27);
+      const hp = L3(0, s * 0.5, 0.5, 0.34), fx2 = lerp(0.5 + 0.4 * Math.sin(time * 12 + s * 1.5), to.foot[0], eio), fy2 = lerp(s * 0.85, to.foot[1], eio), fz2 = lerp(-0.25 + 0.3 * Math.cos(time * 10 + s), to.foot[2], eio) + m.wob;
+      const kn = L3(fx2 / 2 + 0.25, (s * 0.5 + fy2) / 2 + s * 0.05, (0.5 + fz2) / 2 + 0.1, 0.3), ft = L3(fx2, fy2, fz2, 0.27);
       caps.push({ a: hp, b: kn, r: 0.34, c: skin }, { a: kn, b: ft, r: 0.28, c: skin }); items.push({ q: ft, r: 0.27, c: skin });
     }
     for (const c of caps) items.push({ cap: c, q: [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2], r: c.r, c: c.c });
@@ -1626,7 +1808,7 @@ function boot() {
     const p = w.pose; xf(w, () => { for (const k of ['l', 'r']) { const s = k === 'r' ? 1 : -1; if (((p.ry * s + p.fy * 0.5) > 0 ? 'near' : 'far') !== layer) continue; const sh = p.sh(k), h = handPt(w, o, k); const col = layer === 'far' ? (w.skinD || w.skin) : w.skin; const hd = hand(w, k), gc = hd.g && w.state === 'stand' ? (hd.pos === 'in' ? '#e8b93a' : '#4a9ff0') : null; limb(sh, h, { x: -p.fx * 0.6 + p.rx * s * 0.5, y: 1 }, p.br * 0.31 * (w.shp ? 0.6 + 0.4 * w.shp.chest : 1), col, gc, p.br * 1.5, 1.35); orb(sh.x, sh.y, p.br * 0.26, col, OUT, 1.8); orb(h.x, h.y, p.br * 0.215, col, gc || OUT, gc ? 3 : 1.8); ell(h.x + p.fx * p.br * 0.1, h.y - p.br * 0.17, p.br * 0.09, p.br * 0.08, col, OUT, 1.5); } });
   }
   function drawGripHands(w, o) { if (w.tb || w.state === 'fall') return; // hands that sit on the other man's belt, drawn on top so grips stay readable
-    const p = w.pose; for (const k of ['l', 'r']) { const hd = hand(w, k); if (!hd.g || w.state !== 'stand') continue; const h = handPt(w, o, k), c2 = hd.pos === 'in' ? '#e8b93a' : '#4a9ff0'; ell(h.x, h.y, p.br * 0.25, p.br * 0.22, c2, OUT, 2); ctx.fillStyle = '#10142a'; ctx.font = `700 ${Math.round(p.br * 0.3)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(hd.pos === 'in' ? 'I' : 'O', h.x, h.y + p.br * 0.1); }
+    const p = w.pose; for (const k of ['l', 'r']) { const hd = hand(w, k); if (!hd.g || w.state !== 'stand') continue; const h = bodyPoint(handPt(w, o, k), p), c2 = hd.pos === 'in' ? '#e8b93a' : '#4a9ff0'; ell(h.x, h.y, p.br * 0.25, p.br * 0.22, c2, OUT, 2); ctx.fillStyle = '#10142a'; ctx.font = `700 ${Math.round(p.br * 0.3)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(hd.pos === 'in' ? 'I' : 'O', h.x, h.y + p.br * 0.1); }
   }
   function drawBody(w) { if (w.state === 'fall') return draw3(w); if (w.tb) return drawTB(w);
     const p = w.pose, br = p.br, fy = p.fy, fx_ = p.fx, skin = w.skin;
@@ -1634,7 +1816,7 @@ function boot() {
       // the standing body is the same set of solids as the thrown one: belly, chest, shoulders and a belt that wraps all the way round, turned to his true facing and sorted by depth
       ctx.save(); ctx.translate(p.cx, p.cy); ctx.scale(p.sqx, p.sqy);
       { const rx = -fy, ry = fx_, SB = (w.shp ? w.shp.belly : 1) * (w.wide || 1), SC = (w.shp ? w.shp.chest : 1) * (w.wide || 1), belt = w.color || '#f08a24', its = [];
-        const A3 = (f, s, u2, r, c, tag) => its.push({ x: (f * fx_ + s * rx) * br, y: -u2 * br + (f * fy + s * ry) * br * KY, d: f * fy + s * ry + u2 * 0.5, r: r * br, c, tag });
+        const A3 = (f, s, u2, r, c, tag) => { const fx_ = u2 < 0 ? p.hipX : p.fx, fy = u2 < 0 ? p.hipY : p.fy, rx = -fy, ry = fx_; its.push({ x: (f * fx_ + s * rx) * br, y: -u2 * br + (f * fy + s * ry) * br * KY, d: f * fy + s * ry + u2 * 0.5, r: r * br, c, tag }); };
         A3(0.06, 0, -0.14, 0.98 * SB, skin); A3(0.08, 0, 0.36, 0.8 * SC, skin); for (const s of [-1, 1]) A3(0.08, s * 0.7 * SC, 0.52, 0.36, skin); A3(0.1, 0, 0.82, 0.4, skin);
         A3(0.06, 0, -0.8, 0.5 * SB, belt, 'U'); for (let i = 0; i < 40; i++) { const a2 = i / 40 * TAU; A3(0.06 + Math.cos(a2) * 0.9 * SB, Math.sin(a2) * 0.9 * SB, -0.5, 0.23, belt, 'B'); } { const b0 = its.length - 40; for (let i = 0; i < 40; i++) { const n2 = its[b0 + (i + 1) % 40]; its[b0 + i].x2 = n2.x; its[b0 + i].y2 = n2.y; } } A3(0.06 + 0.92 * SB, 0, -0.52, 0.2, w.colL || belt, 'K'); A3(0.06 - 0.96 * SB, 0, -0.42, 0.24, w.colD || belt);
         its.sort((m, n) => m.d - n.d);
