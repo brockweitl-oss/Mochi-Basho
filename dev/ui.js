@@ -29,9 +29,9 @@ function boot() {
   const BT = {}, STK = { x: 0, y: 0, r: 50 }, SAFE = { t: 0, b: 0, l: 0, r: 0 };
   const DEV = { x: 0, w: 360, cx: 180 }, SCR = { x: 0, y: 0, w: 360, h: 360 }, STRIP = { x: 0, y: 0, w: 360, h: 84 }, DECK = { y: 0, h: 260 }; // handheld layout: screen on top, controls below
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let vsLayout = false;
+  let vsLayout = false, lefty = false; // lefty: the stick on the right, the buttons on the left (Settings)
   // keyboard play: on a computer with a mouse, or as soon as a key is pressed, prompts name keys instead of thumbs and swipes; a touch on the screen switches back
-  let kbd = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) && !(navigator.maxTouchPoints > 0);
+  let kbd = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches); // a laptop with a touchscreen still starts with keys; touching the screen switches
   const KT = [[/Hold both thumbs down/g, 'Hold Space'], [/hold both thumbs/g, 'hold Space'], [/Hold BOTH thumbs on the screen/g, 'Hold Space'], [/lift them both/g, 'let go of Space'],
     [/Left thumb: drag toward him all-out, away for a forearm charge, up or down to sidestep/g, 'As you release: hold D to charge all-out · W slap · S grab · F thrust'],
     [/Swipe up to throw salt/g, 'Press Space to throw salt'], [/Tap both thumbs together to clap/g, 'Press Space to clap'], [/Hold to lift your leg/g, 'Hold Space to lift your leg'],
@@ -51,11 +51,11 @@ function boot() {
     if (vsLayout) { const side = clamp((H - 260) / 2, 170, 250); SCR.y = side; SCR.h = H - 2 * side; STRIP.y = SCR.y + SCR.h + 4; STRIP.h = 30; }
     DECK.y = STRIP.y + STRIP.h + 6; DECK.h = Math.max(150, H - SAFE.b - 8 - DECK.y);
     S0 = Math.min(SCR.w / 5.0, SCR.h / 4.9); cx = SCR.w / 2; cy = SCR.h * 0.63;
-    const r = Math.min(40, DEV.w * 0.1, DECK.h * 0.2), bcx = DEV.x + DEV.w * 0.73, bcy = DECK.y + DECK.h * 0.55;
+    const r = Math.min(40, DEV.w * 0.1, DECK.h * 0.2), bcx = DEV.x + DEV.w * (lefty && !vsLayout ? 0.27 : 0.73), bcy = DECK.y + DECK.h * 0.55;
     BT.hl = { x: bcx - r * 1.18, y: bcy - r * 1.2 + r * 0.2, r }; BT.hr = { x: bcx + r * 1.18, y: bcy - r * 1.2 - r * 0.2, r };
     BT.trip = { x: bcx - r * 1.18, y: bcy + r * 1.2 + r * 0.2, r }; BT.push = { x: bcx + r * 1.18, y: bcy + r * 1.2 - r * 0.2, r: r * 1.06 };
     BT.rel = { x: DEV.cx, y: DECK.y + Math.max(15, r * 0.5), r: r * 0.6 };
-    STK.r = Math.min(54, DEV.w * 0.14, DECK.h * 0.26); STK.x = DEV.x + DEV.w * 0.25; STK.y = bcy;
+    STK.r = Math.min(54, DEV.w * 0.14, DECK.h * 0.26); STK.x = DEV.x + DEV.w * (lefty && !vsLayout ? 0.75 : 0.25); STK.y = bcy;
     try { pauseBtn.style.top = (SCR.y + SCR.h - 34) + 'px'; pauseBtn.style.left = (SCR.x + 8) + 'px'; } catch (e) { }
     try { skipBtn.style.top = (SCR.y + 44) + 'px'; skipBtn.style.right = (W - SCR.x - SCR.w + 8) + 'px'; } catch (e) { }
   }
@@ -73,6 +73,7 @@ function boot() {
   let save = { day: 1, w: 0, l: 0, book: {}, ritual: true, pref: 'r' };
   try { const s = JSON.parse(localStorage.getItem('mochi-basho-v2')); if (s && s.day) save = Object.assign(save, s); } catch (e) { }
   const store = () => { try { localStorage.setItem('mochi-basho-v2', JSON.stringify(save)); } catch (e) { } };
+  lefty = !!save.lefty; resize();
 
   /* audio */
   let AC = null, MG = null, AMB = null;
@@ -475,6 +476,7 @@ function boot() {
       else if (net.role === 'guest') { net.guestReady = true; netAct({ a: 'a', b: net.gbid }); updateRematchButton(false, true); }
     }
     else if (a === 'versus' || a === 'vsagain') { mode = 'versus'; if (a === 'versus') { foeIdx = Math.floor(Math.random() * 15); qseed = 1 + Math.floor(Math.random() * 1e5); } startBout(false); }
+    else if (a === 'lefty') { save.lefty = !save.lefty; lefty = save.lefty; store(); resize(); toSettings(); }
     else if (a === 'diff') { save.diff = ((save.diff == null ? 1 : save.diff) + 1) % 3; store(); toSettings(); }
     else if (a === 'bk') { let code = ''; try { code = btoa(unescape(encodeURIComponent(JSON.stringify(save)))); } catch (e) { } show(`<h2>Back up your save</h2><p class="small">Copy this code and keep it in your notes. Paste it into Restore to bring everything back: careers, your stable, achievements and your wrestler.</p><textarea id="bkt" class="code" readonly>${code}</textarea><div class="btns"><button data-a="bkc" class="primary">Copy code</button><button data-a="set">Back</button></div>`); }
     else if (a === 'bkc') { const t = document.getElementById('bkt'); try { t.select(); (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(() => { b.textContent = 'Copied'; }, () => { document.execCommand('copy'); b.textContent = 'Copied'; }); } catch (e) { b.textContent = 'Select the text and copy it'; } }
@@ -553,6 +555,7 @@ function boot() {
     <button data-a="mus">Music: ${save.mus === false ? 'off' : 'on'}</button>
     <button data-a="rit2">Pre-bout ritual: ${save.ritual ? 'on' : 'off'}<small>Leg stomps, salt and the clap before each bout</small></button>
     <button data-a="pref2">Favourite grip: ${prefTxt(save.pref)}</button>
+    <button data-a="lefty">Controls: ${save.lefty ? 'left-handed' : 'right-handed'}<small>${save.lefty ? 'Stick on the right, buttons on the left' : 'Stick on the left, buttons on the right'}</small></button>
     <button data-a="diff">Difficulty: ${['Gentle', 'Normal', 'Hard'][save.diff == null ? 1 : save.diff]}<small>Opponents' skill and strength in every mode except practice</small></button>
     <button data-a="lesson">Play the first lesson</button>
     <button data-a="bk">Back up your save<small>A code you can keep somewhere safe</small></button><button data-a="rs">Restore from a backup</button>
@@ -786,7 +789,8 @@ function boot() {
   }
   function downH(e) {
     audioOn(); try { cv.setPointerCapture(e.pointerId); } catch (err) { }
-    const p = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: time, side: e.clientX < DEV.cx ? 'L' : 'R', mouse: e.pointerType === 'mouse', fired: false, role: 'fist', btn: null };
+    const onL = (e.clientX < DEV.cx) !== (lefty && !flip && !vsLayout); // the movement thumb's side: left, or right when left-handed
+    const p = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: time, side: onL ? 'L' : 'R', mouse: e.pointerType === 'mouse', fired: false, role: 'fist', btn: null };
     ptr.set(p.id, p); if (p.side === 'L' || p.mouse) lastL = p; else lastR = p;
     if (phase === 'replay' && rp) { rp.i = 1e9; p.role = 'dead'; }
     else if (phase === 'kensho' && ken && ken.t > 0.3) { ken.t = 99; p.role = 'dead'; }
@@ -797,7 +801,7 @@ function boot() {
       if (b === 'rel') { p.role = 'dead'; if (gx()) netAct({ a: 'r' }); else hq(() => { release(P, 'l'); release(P, 'r'); }); floatTxt(P, 'Let go'); }
       else if (b) { p.role = 'btn'; p.btn = b; guide = b; if (b === 'hl' || b === 'hr') { const hd = hand(P, b === 'hl' ? 'l' : 'r'); if (!hd.g && !hd.want && hd.mk <= 0) { if (gx()) netAct({ a: 'w', k: b === 'hl' ? 'l' : 'r' }); else hq(() => { if (!hd.g && hd.mk <= 0) hd.want = true; }); p.acted = true; } } }
       else if (p.y < STRIP.y) p.role = 'dead';
-      else if (p.x < DEV.cx) { p.role = 'stick'; p.dbl = time - lastStick < 0.32; lastStick = time; for (const q of ptr.values()) if (q !== p && q.role === 'stick') q.role = 'dead'; }
+      else if (onL) { p.role = 'stick'; p.dbl = time - lastStick < 0.32; lastStick = time; for (const q of ptr.values()) if (q !== p && q.role === 'stick') q.role = 'dead'; }
       else { p.role = 'pad'; p.btn = 'pad'; }
     }
     e.preventDefault();
@@ -1556,7 +1560,7 @@ function boot() {
       const ep = proj(E.x, E.y, 0); for (const [on, s] of [[a1, -1], [a2, 1]]) ell(SCR.x + ep.x + s * 26, SCR.y + ep.y + 16, 7, 5, on ? '#fff' : 'rgba(255,255,255,0.2)', OUT, 1.5);
       if (lesson) text('Lesson 1 · The charge', DEV.cx, STRIP.y + 14, 11, '#ffd97a');
       text(sk.go != null ? 'GO! Release!' : (f.L && f.R) ? (mode === 'versus' ? 'Wait for Player 2…' : 'Wait for his fists…') : (mode === 'versus' ? 'Player 1 · hold both thumbs' : kt('Hold both thumbs down')), DEV.cx, STRIP.y + (mode === 'versus' ? 20 : 36), sk.go != null ? 22 : 15, sk.go != null ? '#ffd97a' : '#fff');
-      if (sk.go == null && tipsOn()) text(kt('Left thumb: drag toward him all-out, away for a forearm charge, up or down to sidestep'), DEV.cx, STRIP.y + 64, 10.5, 'rgba(255,255,255,0.75)', 'center', false);
+      if (sk.go == null && tipsOn()) text(kt('Left thumb: drag toward him all-out, away for a forearm charge, up or down to sidestep').replace(/^Left thumb/, lefty ? 'Right thumb' : 'Left thumb'), DEV.cx, STRIP.y + 64, 10.5, 'rgba(255,255,255,0.75)', 'center', false);
     }
     }
     if (phase === 'bout') { if (gx()) asGuest(() => { if (P.launched) controls(); }); else if (P.launched) { controls(); if (P.edgeBrace && tipsOn()) text('Bracing on the bales!', BX, SCR.y + SCR.h - 14, 12, '#ffd97a'); } }
