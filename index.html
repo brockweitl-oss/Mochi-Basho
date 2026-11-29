@@ -1742,6 +1742,16 @@ function boot() {
   const DEV = { x: 0, w: 360, cx: 180 }, SCR = { x: 0, y: 0, w: 360, h: 360 }, STRIP = { x: 0, y: 0, w: 360, h: 84 }, DECK = { y: 0, h: 260 }; // handheld layout: screen on top, controls below
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let vsLayout = false;
+  // keyboard play: on a computer with a mouse, or as soon as a key is pressed, prompts name keys instead of thumbs and swipes; a touch on the screen switches back
+  let kbd = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) && !(navigator.maxTouchPoints > 0);
+  const KT = [[/Hold both thumbs down/g, 'Hold Space'], [/hold both thumbs/g, 'hold Space'], [/Hold BOTH thumbs on the screen/g, 'Hold Space'], [/lift them both/g, 'let go of Space'],
+    [/Left thumb: drag toward him all-out, away for a forearm charge, up or down to sidestep/g, 'As you release: hold D to charge all-out · W slap · S grab · F thrust'],
+    [/Swipe up to throw salt/g, 'Press Space to throw salt'], [/Tap both thumbs together to clap/g, 'Press Space to clap'], [/Hold to lift your leg/g, 'Hold Space to lift your leg'],
+    [/hold to move · quick swipe = big step/g, 'WASD move · C light · Shift big step'], [/Tap each HAND once to grab\. Hold a button to see its moves\./g, 'Tap Q and E to grab. Hold J, K, Q or E to see its moves.'],
+    [/Swipe PUSH/g, 'Hold J and press'], [/swipe PUSH/g, 'hold J and press'], [/Swipe (?:a gripping HAND|a gripping hand|a HAND|a hand|that HAND|the SAME hand)/g, 'Hold Q or E and press'], [/swipe (?:a gripping HAND|a gripping hand|a HAND|a hand|that HAND|the SAME hand)/g, 'hold Q or E and press'],
+    [/swipe it down/g, 'press ↓'], [/Thrust to break it/g, 'Tap J to break it'], [/Let go of the stick/g, 'Let go of WASD'], [/the stick/g, 'WASD'], [/\bL HAND\b/g, 'Q'], [/\bR HAND\b/g, 'E'], [/\bthat HAND\b/g, 'that hand (Q or E)'], [/\bBUMP\b/g, 'J'], [/\bPUSH\b/g, 'J'], [/\bTRIP\b/g, 'K'], [/\bthumbs\b/g, 'keys']];
+  const kt = s => { if (!kbd || !s) return s; for (const [a, b] of KT) s = s.replace(a, b); return s; };
+  document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') kbd = false; }, true);
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth || 360; H = cv.clientHeight || 640; cv.width = W * DPR; cv.height = H * DPR;
     try { const cs = getComputedStyle($('safe')); SAFE.t = parseFloat(cs.paddingTop) || 0; SAFE.b = parseFloat(cs.paddingBottom) || 0; SAFE.l = parseFloat(cs.paddingLeft) || 0; SAFE.r = parseFloat(cs.paddingRight) || 0; } catch (e) { }
@@ -2240,7 +2250,7 @@ function boot() {
       <button data-a="practice" class="tile t3"><b>Practice ring</b><small>Hints on, no pressure</small></button>
       <button data-a="look" class="tile t4"><b>Your wrestler</b><small>Look, belt, apron</small></button>
       <button data-a="book" class="tile t5"><b>Technique book</b><small>${bookN()} of ${KN} stamped</small></button>
-      <button data-a="online" class="tile t2"><b>Head to head</b><small>A friend, on their own phone</small></button>
+      <button data-a="online" class="tile t2"><b>Head to head</b><small>A friend, on their phone or computer</small></button>
       <button data-a="ach" class="tile t7"><b>Achievements</b><small>${Object.keys(save.ach || {}).length} of ${ACH.length}</small></button>
       <button data-a="help" class="tile t6"><b>How to play</b><small>Controls and counters</small></button>
       <button data-a="set" class="tile t8"><b>Settings</b><small>Sound, music, ritual</small></button>
@@ -2289,7 +2299,7 @@ function boot() {
     <br><b>He has both inside:</b> arm bar, neck throw, neck twist.
     <br><b>Back on the straw with a grip:</b> last-stand pivot.</p>
     <p><b>He learns</b> Keep doing the same thing and a good opponent starts answering it: catching your thrusting arm, refusing to lean when you pull, sitting down on your throws. Mix it up.</p>
-    <p class="small">Keyboard: WASD move (C light, Shift step) · J push · K trip · Q / E hands · hold one of those and press an arrow to swipe it · X let go · Space for fists and ritual.</p></div>
+    <p class="small">Keyboard: WASD move (C light, Shift step) · J push · K trip · Q / E hands · hold one of those and press an arrow to swipe it · X let go · Space for fists and ritual · at GO hold D to charge all-out, W slap, S grab, F thrust · Esc or P pauses · Enter picks the highlighted menu choice. A mouse click works as both fists.</p></div>
     <div class="btns"><button data-a="title" class="primary">Back</button></div>`);
   }
   function toBook() {
@@ -2529,7 +2539,11 @@ function boot() {
   const upR = e => { if (gx()) { asGuest(() => up(e)); return; } if (ptr2.has(e.pointerId)) withP2(() => up(tf(e))); else up(e); };
   cv.addEventListener('pointerup', upR); cv.addEventListener('pointercancel', upR);
   window.addEventListener('keydown', e => {
-    const k = e.key.toLowerCase(); if (keys[k]) return; keys[k] = true; keys['t_' + k] = time; audioOn();
+    const k = e.key.toLowerCase(); if (keys[k]) return; kbd = true;
+    { const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return; } // typing a ring name or a fight code is not a move
+    if (k === 'escape' || (k === 'p' && panel.hidden)) { if (!panel.hidden && paused) { const r = panel.querySelector('[data-a="resume"]'); if (r) { r.click(); e.preventDefault(); return; } } else if (!pauseBtn.hidden) { pauseBtn.click(); e.preventDefault(); return; } }
+    if (k === 'enter' && !panel.hidden && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#panel button'))) { const pr = panel.querySelector('button.primary'); if (pr) { pr.click(); e.preventDefault(); return; } }
+    keys[k] = true; keys['t_' + k] = time; audioOn();
     if (phase === 'ritual' && k === ' ') { const st = rit && rit.steps[rit.i]; if (st === 'shiko') ritDown({ id: -1 }); else if (st === 'salt' && rit.wait <= 0) { salt(P, 0.7); salt(E, 0.6); ritDone(0.7); } else if (st === 'clap' && rit.wait <= 0) clapDone(0.8); }
     if (live()) {
       const arrow = { arrowleft: [-40, 0], arrowright: [40, 0], arrowup: [0, -40], arrowdown: [0, 40] }[k];
@@ -3157,6 +3171,17 @@ function boot() {
     if (cd > 0) { ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.arc(b.x, b.y, b.r, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(cd, 0, 1)); ctx.fill(); }
   }
   function pill(t, x, y, col, align) { ctx.font = '700 11px "Zen Maru Gothic", system-ui, sans-serif'; const w2 = ctx.measureText(t).width + 12, x0 = align === 'right' ? x - w2 : align === 'center' ? x - w2 / 2 : x; ctx.fillStyle = 'rgba(16,20,42,0.82)'; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(x0, y - 9, w2, 18); ctx.fill(); ctx.stroke(); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText(t, x0 + 6, y + 4); return w2; }
+  // a small key cap, for keyboard players: which key drives the control it sits on
+  function keycap(t, x, y) { ctx.font = '700 10px system-ui, sans-serif'; const w2 = Math.max(16, ctx.measureText(t).width + 10); ctx.fillStyle = '#1c1e2b'; rrect(x - w2 / 2, y - 8 + 2, w2, 16, 4); ctx.fill(); ctx.fillStyle = '#f3efe4'; rrect(x - w2 / 2, y - 8, w2, 16, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(t, x, y + 4); }
+  // on a wide screen the keys are listed beside the handheld, outside the match screen
+  const LEGEND = [['Move', 'W A S D'], ['Light step', 'hold C'], ['Big step', 'Shift + dir'], ['Push · thrust', 'J'], ['Trip', 'K'], ['Left hand', 'Q'], ['Right hand', 'E'], ['Use a move', 'hold J/K/Q/E + arrow'], ['Let go', 'X'], ['Fists · ritual', 'Space'], ['Charge all-out', 'hold D at GO'], ['Charge slap / grab / thrust', 'W / S / F at GO'], ['Pause', 'Esc or P'], ['Menu choice', 'Enter · Tab']];
+  function legend() {
+    const room = DEV.x - 24; if (!kbd || room < 200 || vsLayout) return;
+    const x0 = Math.max(16, DEV.x - 24 - Math.min(300, room)), w2 = Math.min(300, room), lh = 25, h2 = 52 + LEGEND.length * lh;
+    let y0 = Math.max(16, (H - h2) / 2); ctx.fillStyle = 'rgba(255,255,255,0.05)'; rrect(x0, y0, w2, h2, 14); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.stroke();
+    text('Keyboard', x0 + 16, y0 + 30, 16, '#ffd97a', 'left'); y0 += 52;
+    for (const [what, key] of LEGEND) { ctx.font = '500 12px "Zen Maru Gothic", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(what, x0 + 16, y0 + 4); ctx.font = '700 11px system-ui, sans-serif'; const kw = ctx.measureText(key).width + 12; ctx.fillStyle = '#f3efe4'; rrect(x0 + w2 - 16 - kw, y0 - 9, kw, 18, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(key, x0 + w2 - 16 - kw / 2, y0 + 4); y0 += lh; }
+  }
   function controls() {
     let st = null; for (const p of ptr.values()) if (p.role === 'stick') st = p;
     const bx = st ? st.x0 : STK.x, by = st ? st.y0 : STK.y;
@@ -3164,8 +3189,7 @@ function boot() {
     ctx.fillStyle = 'rgba(255,255,255,0.18)'; for (const [ax, ay] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { ctx.beginPath(); ctx.moveTo(bx + ax * STK.r * 0.86, by + ay * STK.r * 0.86); ctx.lineTo(bx + ax * STK.r * 0.68 - ay * 6, by + ay * STK.r * 0.68 - ax * 6); ctx.lineTo(bx + ax * STK.r * 0.68 + ay * 6, by + ay * STK.r * 0.68 + ax * 6); ctx.closePath(); ctx.fill(); }
     const dx = st ? clamp(st.x - st.x0, -STK.r, STK.r) : 0, dy = st ? clamp(st.y - st.y0, -STK.r, STK.r) : 0;
     ell(bx + dx, by + dy + 2, STK.r * 0.42, STK.r * 0.42, 'rgba(0,0,0,0.35)'); ell(bx + dx, by + dy, STK.r * 0.4, STK.r * 0.4, st ? (hyp(dx, dy) < STK.r * 0.55 ? '#78c86e' : '#f08a24') : '#8a8fa8', '#fff', 2);
-    if (tipsOn()) text(st ? (hyp(dx, dy) < STK.r * 0.55 ? 'low hips · balanced' : 'driving · weight forward') : 'hold to move · quick swipe = big step', bx, by + STK.r + 22, 9.5, '#fff', 'center', false);
-    const down = {}; let hp = null; for (const p of ptr.values()) if (p.role === 'btn') { down[p.btn] = 1; if (!p.fired) hp = p; }
+    if (tipsOn()) text(st ? (hyp(dx, dy) < STK.r * 0.55 ? 'low hips · balanced' : 'driving · weight forward') : kt('hold to move · quick swipe = big step'), bx, by + STK.r + 22, 9.5, '#fff', 'center', false);    const down = {}; let hp = null; for (const p of ptr.values()) if (p.role === 'btn') { down[p.btn] = 1; if (!p.fired) hp = p; }
     const G = grips(P), chg = hp ? chargeOf(hp) : 0;
     button(BT.push, G ? 'BUMP' : 'PUSH', P.pushing ? 'pushing' : '', down.push ? '#ffa13d' : '#e07d1c', Math.max(P.thrustCD / 0.45, P.shoveCD / 0.75));
     button(BT.trip, 'TRIP', '', down.trip ? '#9a63e0' : '#7a46be', P.tripCD / 1.7);
@@ -3177,6 +3201,7 @@ function boot() {
     }
     if (hp && chg > 0) { const b = BT[hp.btn]; ctx.strokeStyle = '#ffd97a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * chg); ctx.stroke(); }
     if (holding()) button(BT.rel, 'LET GO', '', '#c8463c', 0);
+    if (kbd) { keycap('WASD', bx, by - STK.r - 14); keycap('Q', BT.hl.x, BT.hl.y - BT.hl.r - 9); keycap('E', BT.hr.x, BT.hr.y - BT.hr.r - 9); keycap('K', BT.trip.x, BT.trip.y + BT.trip.r + 12); keycap('J', BT.push.x, BT.push.y + BT.push.r + 12); if (holding()) keycap('X', BT.rel.x + BT.rel.r + 14, BT.rel.y); }
     // guide: what tap, hold and each swipe will do right now for the button under your thumb
     const gy = STRIP.y + 33, gx = DEV.cx, fw = fwNow();
     if (vsLayout) { text((flip ? 'Player 2 · ' : 'Player 1 · ') + P.name, DEV.cx, STRIP.y + 20, 12, flip ? '#9fd0ff' : '#ffd97a', 'center', false); return; }
@@ -3200,7 +3225,7 @@ function boot() {
       else if (G > 0) hint = 'Swipe a gripping hand: ↓ throw · ' + (fw > 0 ? '←' : '→') + ' pull · ↑ lift · ' + (fw > 0 ? '→' : '←') + ' leg throw';
       else if (grips(E) > 0) hint = 'He has your belt. Thrust to break it, or swipe a hand ↓.';
       else hint = holding() ? 'Hands are set. Close in and they grab.' : 'Tap each HAND once to grab. Hold a button to see its moves.';
-      const words = hint.split(' '); let l1 = '', l2 = ''; ctx.font = '500 12px "Zen Maru Gothic", system-ui, sans-serif'; for (const wd of words) { if (!l2 && ctx.measureText(l1 + ' ' + wd).width < STRIP.w - 24) l1 += (l1 ? ' ' : '') + wd; else l2 += (l2 ? ' ' : '') + wd; }
+      hint = kt(hint); const words = hint.split(' '); let l1 = '', l2 = ''; ctx.font = '500 12px "Zen Maru Gothic", system-ui, sans-serif'; for (const wd of words) { if (!l2 && ctx.measureText(l1 + ' ' + wd).width < STRIP.w - 24) l1 += (l1 ? ' ' : '') + wd; else l2 += (l2 ? ' ' : '') + wd; }
       text(l1, DEV.cx, STRIP.y + (l2 ? 36 : 46), 12, 'rgba(255,255,255,0.92)', 'center', false); if (l2) text(l2, DEV.cx, STRIP.y + 56, 12, 'rgba(255,255,255,0.92)', 'center', false);
     }
   }
@@ -3231,18 +3256,19 @@ function boot() {
     const hy = STRIP.y + STRIP.h - 12;
     if (phase === 'ritual' && rit && rit.wait <= 0) {
       const st = rit.steps[rit.i];
-      if (st === 'shiko') { text('Hold to lift your leg. Release in the gold zone.', DEV.cx, hy - 44, 14); const bw = Math.min(260, STRIP.w * 0.8), x = DEV.cx - bw / 2, y = hy - 30; ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x, y, bw, 14); ctx.fillStyle = '#e8b93a'; ctx.fillRect(x + bw * 0.8 / 1.4, y, bw * 0.28 / 1.4, 14); ctx.fillStyle = '#fff'; ctx.fillRect(x + bw * clamp(rit.v / 1.4, 0, 1) - 2, y - 3, 4, 20); }
-      else if (st === 'salt') text('Swipe up to throw salt', DEV.cx, hy - 30, 15);
-      else text('Tap both thumbs together to clap', DEV.cx, hy - 30, 15);
+      if (st === 'shiko') { text(kt('Hold to lift your leg. Release in the gold zone.'), DEV.cx, hy - 44, 14); const bw = Math.min(260, STRIP.w * 0.8), x = DEV.cx - bw / 2, y = hy - 30; ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x, y, bw, 14); ctx.fillStyle = '#e8b93a'; ctx.fillRect(x + bw * 0.8 / 1.4, y, bw * 0.28 / 1.4, 14); ctx.fillStyle = '#fff'; ctx.fillRect(x + bw * clamp(rit.v / 1.4, 0, 1) - 2, y - 3, 4, 20); }
+      else if (st === 'salt') text(kt('Swipe up to throw salt'), DEV.cx, hy - 30, 15);
+      else text(kt('Tap both thumbs together to clap'), DEV.cx, hy - 30, 15);
     }
     if (gx()) asGuest(fistUI); else fistUI();
     function fistUI() { if (sk && sk.t != null && (phase === 'shikiri' || phase === 'bout') && !P.launched) {
       const f = fists(), a1 = sk.t >= sk.a1, a2 = sk.t >= sk.a2, r = Math.min(48, DECK.h * 0.24), fy2 = DECK.y + DECK.h * 0.52;
       for (const [on, x] of [[f.L, DEV.x + DEV.w * 0.27], [f.R, DEV.x + DEV.w * 0.73]]) { ell(x, fy2 + 4, r + 4, r + 4, '#2a2c3a'); ell(x, fy2, r, r, on ? '#f08a24' : '#8a8fa8', '#fff', 2.5); text('FIST', x, fy2 + 5, 14, '#fff'); }
+      if (kbd && mode !== 'versus') keycap('SPACE', DEV.cx, fy2);
       const ep = proj(E.x, E.y, 0); for (const [on, s] of [[a1, -1], [a2, 1]]) ell(SCR.x + ep.x + s * 26, SCR.y + ep.y + 16, 7, 5, on ? '#fff' : 'rgba(255,255,255,0.2)', OUT, 1.5);
       if (lesson) text('Lesson 1 · The charge', DEV.cx, STRIP.y + 14, 11, '#ffd97a');
-      text(sk.go != null ? 'GO! Release!' : (f.L && f.R) ? (mode === 'versus' ? 'Wait for Player 2…' : 'Wait for his fists…') : (mode === 'versus' ? 'Player 1 · hold both thumbs' : 'Hold both thumbs down'), DEV.cx, STRIP.y + (mode === 'versus' ? 20 : 36), sk.go != null ? 22 : 15, sk.go != null ? '#ffd97a' : '#fff');
-      if (sk.go == null && tipsOn()) text('Left thumb: drag toward him all-out, away for a forearm charge, up or down to sidestep', DEV.cx, STRIP.y + 64, 10.5, 'rgba(255,255,255,0.75)', 'center', false);
+      text(sk.go != null ? 'GO! Release!' : (f.L && f.R) ? (mode === 'versus' ? 'Wait for Player 2…' : 'Wait for his fists…') : (mode === 'versus' ? 'Player 1 · hold both thumbs' : kt('Hold both thumbs down')), DEV.cx, STRIP.y + (mode === 'versus' ? 20 : 36), sk.go != null ? 22 : 15, sk.go != null ? '#ffd97a' : '#fff');
+      if (sk.go == null && tipsOn()) text(kt('Left thumb: drag toward him all-out, away for a forearm charge, up or down to sidestep'), DEV.cx, STRIP.y + 64, 10.5, 'rgba(255,255,255,0.75)', 'center', false);
     }
     }
     if (phase === 'bout') { if (gx()) asGuest(() => { if (P.launched) controls(); }); else if (P.launched) { controls(); if (P.edgeBrace && tipsOn()) text('Bracing on the bales!', BX, SCR.y + SCR.h - 14, 12, '#ffd97a'); } }
@@ -3327,7 +3353,7 @@ function boot() {
         camx = clamp(camx, Math.max(P.x, E.x) + margin - halfView, Math.min(P.x, E.x) - margin + halfView);
       } camy = lerp(camy, (P.y + E.y) * (fight ? 0.36 : 0.25), 0.08); } else { camx = camy = 0; Z = 1; }
     S = S0 * Z;
-    shell();
+    shell(); legend();
     if (mode === 'versus' && g) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, SCR.y); ctx.clip(); ctx.translate(W, H); ctx.rotate(Math.PI); shell(); ctx.restore(); }
     ctx.save(); rrect(SCR.x, SCR.y, SCR.w, SCR.h, 8); ctx.clip(); ctx.translate(SCR.x, SCR.y); const W0 = W, H0 = H; W = SCR.w; H = SCR.h; // everything in here draws in screen space
     ctx.save(); if (shake > 0 && !reduce) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);

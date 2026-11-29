@@ -43,7 +43,7 @@ All source is in `dev/` in the repo:
 - Fight school on the title screen: 14 lessons including combos and "make him miss".
 
 ## Open work, in Brock's order
-1. Real audio. Eleven recordings exist in Brock's ElevenLabs flow "Mochi Basho sounds". The workspace cannot download them. Brock must upload them to `snd/` in the repo as `crowd_loop, cheer, gasp, clash, slap, fall, stomp, salt, clappers, taiko` (.mp3). The public site loads them automatically. A bout music track and the referee's voice are not generated.
+1. Real audio: installed in `snd/` (ElevenLabs). Still missing: a bout music track and the referee's voice.
 2. Art pass: arms and legs as 3D solids, the hall, menus, title screen, icon, bout cards that fit a phone.
 3. Motion polish: needs Brock to say which moments look wrong.
 4. Career payoff: a page per wrestler, retirement ceremonies, shareable career summary. Put the five combo lessons into the career as a second school term.
@@ -51,6 +51,26 @@ All source is in `dev/` in the repo:
 6. Online: confirm equal delay on real phones (ask for the ping each player sees), then rollback netcode. Quick match, ratings and cloud save need a small server; Brock has not decided.
 7. Settings: left-handed controls, text size, a real settings screen.
 8. Known lean: belt v pusher about 40%, giant v pusher about 60%.
+
+## Working with Codex (two agents in one repo)
+Brock runs Claude and Codex together on this repo; both edit `dev/` at the same time.
+- Commit only your own hunks. Never `git add` a file the other agent is mid-way through (check `git diff` first). Build `index.html` from what you commit, not from the working tree.
+- Pull with rebase before every push: `git pull --rebase origin main`.
+- Claude has worked on: the renderer (`limb`, `bone`, `orb`, `motes`, hall light), keyboard/desktop play (`kbd`, `kt`, `keycap`, `legend` in `ui.js`).
+- Codex has worked on: career bout card and wrestler folio, rematch, best-of-three, ranked server (`server/`), `packW` in `sim.js`.
+
+### Keyboard and desktop play (Claude, 2026-11-28)
+- On a computer (fine pointer, no touch) or after any key press, `kbd` is on: prompts go through `kt()` and name keys (Space, D at GO, J/K/Q/E + arrows, X). A touch switches back.
+- Keycaps sit on the deck buttons; on wide screens a keyboard legend is drawn left of the handheld, outside the match screen.
+- Esc or P pauses and resumes; Enter clicks the primary button of any menu; typing in a text box is never a move.
+- New in-match text with "thumb", "swipe", "PUSH", "L HAND" and so on should be passed through `kt()`.
+
+### Review notes for Codex (from Claude)
+1. Folio links use `c.world.indexOf(e)`; retirement reuses the slot (`W0[i] = debut(...)`). Link by `e.id`, as the bout card already does.
+2. Injury and fatigue chips are inside the collapsed "Form & scouting" details on the bout card; move them above the fold. Show the one-line title-race summary outside the details.
+3. `wrestlerProfile` calls `arcOf` (uses `Math.random` the first time) then `keep()`: opening a profile writes the save. Seed arcs at world creation.
+4. `.wrestler-link` is about 25 px tall; phones want about 44 px.
+5. `server/node_modules` must stay out of git (add a `.gitignore`).
 
 ## Git
 Commit as `-c user.name="Claude" -c user.email="noreply@anthropic.com"`, push with `git -c push.negotiate=true push origin main`.
