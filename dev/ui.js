@@ -28,7 +28,8 @@ function boot() {
   let W = 0, H = 0, S0 = 60, S = 60, Z = 1, DPR = 1, cx = 0, cy = 0, camx = 0, camy = 0, shake = 0, flash = 0;
   const BT = {}, STK = { x: 0, y: 0, r: 50 }, FIST = { lx: 0, rx: 0, y: 0, r: 48 }, SAFE = { t: 0, b: 0, l: 0, r: 0 };
   const DEV = { x: 0, w: 360, cx: 180 }, SCR = { x: 0, y: 0, w: 360, h: 360 }, STRIP = { x: 0, y: 0, w: 360, h: 84 }, DECK = { y: 0, h: 260 }; // handheld layout: screen on top, controls below
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motionQuery = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  function reducedEffects() { return save.effects === 'reduced' || (save.effects !== 'full' && motionQuery && motionQuery.matches); }
   let vsLayout = false, lefty = false, wide = false; // lefty: the stick on the right, the buttons on the left (Settings)
   // keyboard play: on a computer with a mouse, or as soon as a key is pressed, prompts name keys instead of thumbs and swipes; a touch on the screen switches back
   let kbd = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches); // a laptop with a touchscreen still starts with keys; touching the screen switches
@@ -266,6 +267,7 @@ function boot() {
   function drawCast(cv2) {
     let sp; try { sp = JSON.parse(decodeURIComponent(cv2.getAttribute('data-spec'))); } catch (e) { return; }
     const c2 = cv2.getContext('2d'), Wc = cv2.width, Hc = cv2.height, bg = sp.bg || 'hall';
+    if (bg !== 'poster') {
     const BG = { hall: ['#4a5083', '#151830'], night: ['#2b3466', '#0b0d1f'], dojo: ['#c79a62', '#5a3b22'], clinic: ['#e6f0ee', '#9fb5b0'], shrine: ['#bfe0f2', '#7fb0cf'], dark: ['#3a3a48', '#0c0c12'], duel: ['#d9482e', '#3a0d12'], gold: ['#ffe9a8', '#c98f1f'], home: ['#f7c9a0', '#b46a3c'] }[bg] || ['#4a5083', '#151830'];
     const gr = c2.createRadialGradient(Wc / 2, Hc * 0.45, 10, Wc / 2, Hc * 0.5, Wc * 0.7); gr.addColorStop(0, BG[0]); gr.addColorStop(1, BG[1]); c2.fillStyle = gr; c2.fillRect(0, 0, Wc, Hc);
     if (bg === 'hall' || bg === 'gold') { for (let i = 0; i < 40; i++) { c2.fillStyle = ['rgba(233,183,160,0.5)', 'rgba(242,208,176,0.5)', 'rgba(217,167,140,0.5)'][i % 3]; c2.beginPath(); c2.arc((i * 37) % Wc, 18 + (i % 3) * 16, 9, 0, TAU); c2.fill(); } c2.fillStyle = 'rgba(106,63,165,0.8)'; c2.fillRect(0, 60, Wc, 10); }
@@ -278,6 +280,7 @@ function boot() {
     if (bg === 'home') { c2.fillStyle = '#7a4a2a'; c2.fillRect(Wc * 0.62, Hc * 0.08, Wc * 0.3, Hc * 0.34); c2.fillStyle = '#ffe2b0'; c2.fillRect(Wc * 0.635, Hc * 0.1, Wc * 0.27, Hc * 0.3); c2.strokeStyle = '#7a4a2a'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(Wc * 0.77, Hc * 0.1); c2.lineTo(Wc * 0.77, Hc * 0.4); c2.moveTo(Wc * 0.635, Hc * 0.25); c2.lineTo(Wc * 0.905, Hc * 0.25); c2.stroke(); c2.fillStyle = 'rgba(90,50,30,0.25)'; for (let i = 0; i < 6; i++) c2.fillRect(0, Hc * 0.62 + i * Hc * 0.07, Wc, 2); c2.fillStyle = '#d95b43'; c2.beginPath(); c2.arc(Wc * 0.14, Hc * 0.26, Wc * 0.05, 0, TAU); c2.fill(); c2.fillStyle = '#3a2a22'; c2.fillRect(Wc * 0.137, Hc * 0.3, Wc * 0.006, Hc * 0.14); }
     if (bg === 'dark') { const sg = c2.createLinearGradient(Wc / 2, 0, Wc / 2, Hc); sg.addColorStop(0, 'rgba(255,240,200,0.28)'); sg.addColorStop(1, 'rgba(255,240,200,0)'); c2.fillStyle = sg; c2.beginPath(); c2.moveTo(Wc * 0.42, 0); c2.lineTo(Wc * 0.58, 0); c2.lineTo(Wc * 0.86, Hc); c2.lineTo(Wc * 0.14, Hc); c2.closePath(); c2.fill(); }
     if (bg === 'gold') { for (let i = 0; i < 46; i++) { c2.fillStyle = ['#ff6b6b', '#ffd97a', '#7fd1ff', '#9be58f', '#fff'][i % 5]; c2.save(); c2.translate((i * 71) % Wc, (i * 43) % (Hc * 0.8)); c2.rotate(i * 1.3); c2.fillRect(-4, -2, 8, 4); c2.restore(); } }
+    }
     const figs = sp.figs || [], n = figs.length, u = Math.min(Hc * 0.165, Wc / (n * 4.2 + 0.5));
     figs.forEach((f, i) => { const x0 = f.x != null ? f.x * Wc : Wc * (i + 1) / (n + 1); c2.save(); c2.globalAlpha = 0.3; c2.fillStyle = '#1a0d08'; c2.beginPath(); c2.ellipse(x0 + u * 0.3, Hc * 0.6 + u * 2.05, u * 1.5, u * 0.34, 0, 0, TAU); c2.fill(); c2.restore(); }); // each figure stands on its own shadow
     figs.forEach((f, i) => { const x = f.x != null ? f.x * Wc : Wc * (i + 1) / (n + 1), y = Hc * 0.6, L = look(), o = Object.assign({}, f); if (f.you) Object.assign(o, { skin: undefined, belt: undefined, trait: undefined }); portrait(c2, x, y, u * (f.sc || 1), L, o); if (f.label) { c2.font = '700 ' + Math.round(u * 0.42) + 'px "Zen Maru Gothic", system-ui, sans-serif'; c2.textAlign = 'center'; const tw = c2.measureText(f.label).width + u * 0.5; c2.fillStyle = 'rgba(20,20,28,0.8)'; c2.fillRect(x - tw / 2, Hc - u * 0.75, tw, u * 0.62); c2.fillStyle = '#fff'; c2.fillText(f.label, x, Hc - u * 0.3); } });
@@ -403,13 +406,19 @@ function boot() {
     if (phase === 'bout' || phase === 'shikiri') { asGuest(() => { if (phase === 'bout' && P.launched) playerInput(); }); const f = fists(); net.inp = { ...(net.ranked && sk ? launchChoice(E) : {}), buttons: net.ranked ? chargeHeld() : undefined, sx: r3(E.sx), sy: r3(E.sy), pu: E.pushing ? 1 : 0, ot: [E.ott.l ? 1 : 0, E.ott.r ? 1 : 0], dr: [E.draw.l ? 1 : 0, E.draw.r ? 1 : 0], fl: f.L ? 1 : 0, fr: f.R ? 1 : 0 }; netPub(); }
   }
   const matchFinished = () => net.score.includes(2);
+  // The series score always reads you first, on the left, whichever side of the ring you had.
+  function onlineScore(mine, theirs, opponent) {
+    const name = String(opponent).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+    const side = (who, n) => `<div><span>${who}</span><b>${n}</b><span class="ob-pips" aria-hidden="true">${[0, 1].map(i => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span></div>`;
+    return `<div class="ob-score" role="group" aria-label="Series score: you ${mine}, ${name} ${theirs}. First to two.">${side('You', mine)}<em aria-hidden="true">–</em>${side(name, theirs)}</div>`;
+  }
   function onlineResult(d) {
     const mine = gx() ? 1 : 0, win = d.W === (gx() ? E : P), done = matchFinished();
     const bout = net.score[0] + net.score[1];
     show(`<p class="eyebrow">${net.ranked ? 'Ranked' : 'Best of three'} · Bout ${bout}</p><h1 class="${win ? 'win' : 'loss'}">${done ? 'Match' : 'Bout'} ${win ? 'won' : 'lost'}</h1>
-      <p class="lede">You ${net.score[mine]}–${net.score[1 - mine]} ${(gx() ? P : E).name}</p>
+      ${onlineScore(net.score[mine], net.score[1 - mine], (gx() ? P : E).name)}
       <p class="kim"><i>${KIM[d.kim][0]}</i><b>${d.kim}</b><span>${KIM[d.kim][1]}</span></p>
-      ${net.ranked && done ? `<p>Rating · ${net.rating}</p>` : ''}<div class="btns"><button data-a="${net.ranked && done ? 'ranked' : 'onagain'}" class="primary">${net.ranked && done ? 'Find next opponent' : done ? 'Rematch' : 'Next bout'}</button><button data-a="onleave">Leave</button></div>`);
+      ${net.ranked && done ? `<p class="ob-rating">Rating · ${net.rating}</p>` : ''}<div class="btns"><button data-a="${net.ranked && done ? 'ranked' : 'onagain'}" class="primary">${net.ranked && done ? 'Find next opponent' : done ? 'Rematch' : 'Next bout'}</button><button data-a="onleave">Leave</button></div>`);
   }
   function updateRematchButton(peerReady, mineReady) {
     const button = panel.querySelector('[data-a="onagain"]');
@@ -450,8 +459,9 @@ function boot() {
     net.role = role; net.code = code; show(`<h2>${role === 'host' ? 'Creating match…' : 'Joining match…'}</h2><p class="lede">Code <b class="code4">${code}</b></p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
     try { net.nr = await roomNs.join('mb-bo3-' + code.toLowerCase()); } catch (e) { netLeave(); return show(`<h2>Could not connect</h2><p class="lede">${e && e.code === 'not_permitted' ? 'Online matches are not available for this account here.' : e && e.code === 'no_match' ? 'No match found with that code. Check it with the host and try again.' : e && e.code === 'taken' ? 'That code is busy. Create a new match.' : 'The connection did not go through. Try again in a moment.'}</p><div class="btns"><button data-a="online" class="primary">Back</button></div>`); }
     netPub(); net.peerT = time;
-    if (role === 'host') { net.lobby = true; show(`<p class="eyebrow">Head to head</p><h2>Your match code</h2><p class="code4 big">${code}</p><p class="lede">Ask your friend to open Mochi Basho on their phone, tap <b>Head to head</b>, and enter this code. The bout starts as soon as they join.</p><p class="small">You run the match on this phone, so keep the game open.</p><div class="btns">${window.claude ? '' : '<button data-a="oninvite" class="primary">Send a fight-me link</button>'}<button data-a="onleave">Cancel</button></div>`); }
-    else show(`<p class="eyebrow">Head to head</p><h2>Waiting for the host</h2><p class="code4 big">${code}</p><p class="lede">You are in. The bout starts when the host's phone is ready.</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
+    const codeCard = `<p class="code4 big ob-code" role="img" aria-label="Match code ${code.split('').join(' ')}">${code}</p>`;
+    if (role === 'host') { net.lobby = true; show(`<p class="eyebrow">Head to head · Best of three</p><h2>Your match code</h2>${codeCard}<p class="ob-wait" role="status">Waiting for your friend to join</p><p class="lede">Ask your friend to open Mochi Basho on their phone, tap <b>Head to head</b>, and enter this code. The bout starts as soon as they join.</p><p class="small">You run the match on this phone, so keep the game open.</p><div class="btns">${window.claude ? '' : '<button data-a="oninvite" class="primary">Send a fight-me link</button>'}<button data-a="onleave">Cancel</button></div>`); }
+    else show(`<p class="eyebrow">Head to head · Best of three</p><h2>Waiting for the host</h2>${codeCard}<p class="ob-wait" role="status">Connected</p><p class="lede">You are in. The bout starts when the host's phone is ready.</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
   }
   const rankedPath = document.querySelector('meta[name="mochi-ranked"]')?.content;
   function startRanked() {
@@ -465,7 +475,7 @@ function boot() {
     function finishRanked(message) {
       const rating = net.rating;
       netLeave(); g = null; phase = 'title'; skipBtn.hidden = true;
-      show(`<h2>Ranked match</h2><p class="lede">${message}</p>${rating != null ? `<p>Rating · ${rating}</p>` : ''}<div class="btns"><button data-a="ranked" class="primary">Queue again</button><button data-a="online">Back</button></div>`);
+      show(`<p class="eyebrow">Ranked · Best of three</p><h2>Ranked match</h2><p class="lede">${message}</p>${rating != null ? `<p class="ob-rating">Rating · ${rating}</p>` : ''}<div class="btns"><button data-a="ranked" class="primary">Queue again</button><button data-a="online">Back</button></div>`);
     }
     net.role = 'guest'; net.ranked = true;
     net.nr = {
@@ -494,7 +504,7 @@ function boot() {
     ws.onmessage = event => {
       const m = JSON.parse(event.data);
       if (m.rating != null) net.rating = m.rating;
-      if (m.type === 'queued') show(`<h2>Ranked queue</h2><p class="lede">Waiting for an opponent · Rating ${net.rating}</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
+      if (m.type === 'queued') show(`<p class="eyebrow">Ranked · Best of three</p><h2>Ranked queue</h2><p class="ob-rating">Rating · ${net.rating}</p><p class="ob-wait" role="status">Waiting for an opponent</p><p class="small">First to two bout wins. Once paired, leaving forfeits the match.</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
       if (m.type === 'paired') {
         peer = { presence: { role: 'host', nm: m.opponent.name, lk: [m.opponent.color, m.opponent.skin, 'none', 1] } };
         net.selfCfg = m.self;
@@ -505,9 +515,41 @@ function boot() {
         while (net.acts.length && net.acts[0].q <= m.s.ack) net.acts.shift();
       }
     };
-    show('<h2>Connecting to ranked…</h2><div class="btns"><button data-a="onleave">Cancel</button></div>');
+    show('<p class="eyebrow">Ranked · Best of three</p><h2>Connecting to ranked…</h2><div class="btns"><button data-a="onleave">Cancel</button></div>');
   }
-  function toOnline() { const records = table => Object.entries(table || {}).map(([n, r]) => `${String(n).replace(/[<>&]/g, '')} ${r[0]}–${r[1]}`).slice(-6).join(' · '); const hh = records(save.h2hSeries), old = records(save.h2h); show(`<h2>Head to head</h2><p class="lede">First to two bout wins takes the match.</p>${hh ? `<p class="small"><b>Your match records:</b> ${hh}</p>` : ''}${old ? `<p class="small"><b>Earlier single bouts:</b> ${old}</p>` : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns">${rankedPath ? '<button data-a="ranked" class="primary">Find ranked match<small>Best of three · leaving a paired match forfeits</small></button>' : ''}<button data-a="onhost" class="primary">Create a match</button></div><p class="lbl">Or join with a code</p><div class="nmrow"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><div class="btns"><button data-a="title">Back</button></div>`); }
+  function toOnline() {
+    const text = v => String(v).replace(/[<>&]/g, '');
+    const records = (table, title) => { const rows = Object.entries(table || {}).slice(-6); return rows.length ? `<div class="ob-records"><p class="lbl">${title}</p><ul>${rows.map(([n, r]) => `<li>${text(n)} <b>${+r[0] || 0}–${+r[1] || 0}</b></li>`).join('')}</ul></div>` : ''; };
+    const hh = records(save.h2hSeries, 'Your match records'), old = records(save.h2h, 'Earlier single bouts');
+    show(`<p class="eyebrow">Best of three</p><h2>Head to head</h2><p class="lede">First to two bout wins takes the match.</p>${hh}${old}${hh || old ? '<p class="small">Records show wins–losses, yours first.</p>' : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns">${rankedPath ? '<button data-a="ranked" class="primary">Find ranked match<small>Best of three · leaving a paired match forfeits</small></button>' : ''}<button data-a="onhost" class="primary">Create a match</button></div><label class="lbl ob-label" for="oncode">Or join with a code</label><div class="nmrow ob-join"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="oncode-hint" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><p id="oncode-hint" class="small" aria-live="polite">4 letters. You can also paste an invite link.</p><div class="btns"><button data-a="title">Back</button></div>`);
+    onlineCodeEntry();
+  }
+  function onlineCodeEntry() {
+    const input = panel.querySelector('#oncode'), join = panel.querySelector('[data-a="onjoin"]'), hint = panel.querySelector('#oncode-hint');
+    if (!input || !join || !hint) return;
+    const help = hint.textContent, letters = v => String(v).toUpperCase().replace(/[^A-Z]/g, '');
+    const reset = () => { input.removeAttribute('aria-invalid'); join.textContent = 'Join'; hint.textContent = help; };
+    const tidy = e => {
+      if (e.isComposing) return;
+      const v = letters(input.value).slice(0, 4);
+      if (v !== input.value) { const at = letters(input.value.slice(0, input.selectionStart)).length; input.value = v; input.setSelectionRange(at, at); }
+      reset();
+    };
+    input.addEventListener('input', tidy);
+    input.addEventListener('compositionend', tidy);
+    // maxlength would cut a pasted link or "AB CD" short before it could be cleaned
+    input.addEventListener('paste', e => {
+      const raw = e.clipboardData ? e.clipboardData.getData('text') : '', link = /[?&]fight=([a-z]{4})(?![a-z])/i.exec(raw), bare = letters(raw);
+      if (!link && (!bare || bare.length > 4)) return;
+      e.preventDefault();
+      input.value = link ? letters(link[1]) : (input.value.slice(0, input.selectionStart) + bare + input.value.slice(input.selectionEnd)).slice(0, 4);
+      reset();
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && !e.repeat) { e.preventDefault(); join.click(); } });
+    // the page blocks long-press menus and selection for play; this box needs them back to paste and edit
+    for (const ev of ['contextmenu', 'selectstart', 'dblclick']) input.addEventListener(ev, e => e.stopPropagation());
+    join.addEventListener('click', () => { if (letters(input.value).length === 4) return; input.setAttribute('aria-invalid', 'true'); hint.textContent = 'Enter all 4 letters to join.'; input.focus(); });
+  }
   /* panels */
   // The coach: a log of who read whom during the bout, turned into plain advice on the result card.
   let coach = { g: null, log: [], pun: 0 }, coachNote = null;
@@ -526,7 +568,7 @@ function boot() {
     if (coach.pun >= 2) out.push(`You swung at air and were punished ${coach.pun} times. Thrust only inside arm's length.`);
     if (!win) out.push('<b>Try next:</b> ' + ({ pusher: 'against a pusher, let him lean on you, slap him down (swipe PUSH away), then throw as he stumbles in.', belt: 'against a belt man, keep him off the belt with the one-two; if he gets a grip, tap that HAND to break it before he sets his feet.', tech: 'against a technician, do not overcommit. Sink when you see blue, then drive him while he recovers.', giant: 'against a giant, do not push him straight back. Take the belt, tug him forward, then throw: tug, throw is two beats.' }[E.arche] || 'one-two, then pull him down, then throw as he stumbles: thrust, thrust, pull, throw.'));
     return `<div class="coach"><p class="small" style="text-align:left"><b>Coach:</b> ${out.join(' ')}</p></div>`; }
-  function show(html) { if (coachNote && typeof html === 'string' && html.indexOf('<div class="btns">') >= 0 && phase !== 'title') { html = html.replace('<div class="btns">', kt(coachNote) + '<div class="btns">'); coachNote = null; } try { rpBtn.hidden = true; clipBtn.hidden = true; } catch (e) { } panel.innerHTML = html; panel.hidden = false; skipBtn.hidden = true; storyOn = html.indexOf('class="manga"') >= 0; panel.scrollTop = 0; try { panel.querySelectorAll('canvas[data-spec]').forEach(drawCast); } catch (e) { } }
+  function show(html) { if (coachNote && typeof html === 'string' && html.indexOf('<div class="btns">') >= 0 && phase !== 'title') { html = html.replace('<div class="btns">', kt(coachNote) + '<div class="btns">'); coachNote = null; } try { rpBtn.hidden = true; clipBtn.hidden = true; } catch (e) { } panel.classList.toggle('large-menu', !!save.largeMenu); panel.innerHTML = html; panel.hidden = false; skipBtn.hidden = true; storyOn = html.indexOf('class="manga"') >= 0; panel.scrollTop = 0; try { panel.querySelectorAll('canvas[data-spec]').forEach(drawCast); } catch (e) { } }
   function hide() { panel.hidden = true; }
   panel.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; audioOn(); { const a0 = b.getAttribute('data-a'); if (a0 === 'c:story') jingle.page(); else if (/^c:ch\d/.test(a0)) jingle.pick(); else sfx.clack(); }
@@ -558,6 +600,12 @@ function boot() {
       else if (net.role === 'guest') { net.guestReady = true; netAct({ a: 'a', b: net.gbid }); updateRematchButton(false, true); }
     }
     else if (a === 'versus' || a === 'vsagain') { mode = 'versus'; if (a === 'versus') { foeIdx = Math.floor(Math.random() * 15); qseed = 1 + Math.floor(Math.random() * 1e5); } startBout(false); }
+    else if (a === 'effects' || a === 'menutext') {
+      if (a === 'effects') save.effects = ({full:'reduced',reduced:'system'})[save.effects] || 'full';
+      else save.largeMenu = !save.largeMenu;
+      const scroll = panel.scrollTop; store(); toSettings(); panel.scrollTop = scroll;
+      const changed = panel.querySelector('[data-a="' + a + '"]'); if (changed) changed.focus({preventScroll:true});
+    }
     else if (a === 'lefty') { save.lefty = !save.lefty; lefty = save.lefty; store(); resize(); toSettings(); }
     else if (a === 'diff') { save.diff = ((save.diff == null ? 1 : save.diff) + 1) % 3; store(); toSettings(); }
     else if (a === 'bk') { let code = ''; try { code = btoa(unescape(encodeURIComponent(JSON.stringify(save)))); } catch (e) { } show(`<h2>Back up your save</h2><p class="small">Copy this code and keep it in your notes. Paste it into Restore to bring everything back: careers, your stable, achievements and your wrestler.</p><textarea id="bkt" class="code" readonly>${code}</textarea><div class="btns"><button data-a="bkc" class="primary">Copy code</button><button data-a="set">Back</button></div>`); }
@@ -645,19 +693,18 @@ function boot() {
   rpBtn.addEventListener('click', () => { if (!g || rec.length < 30 || phase !== 'result') return; audioOn(); rp = { i: 0, f: rec.slice(), dec, banner }; dec = null; banner = null; fx = []; panel.hidden = true; rpBtn.hidden = true; clipBtn.hidden = true; phase = 'replay'; slowT = 0; impact = 0; sfx.whoosh(); });
   function endReplay() { clipStop(); const last = rp.f[rp.f.length - 1]; Object.assign(P, last.a); Object.assign(E, last.b); dec = rp.dec; rp = null; phase = 'result'; panel.hidden = false; replayBtn(); }
   function snapW(w) { const o = {}; for (const k in w) { const v = w[k]; if (v === null || typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') o[k] = v; else if (k === 'hl' || k === 'hr' || k === 'ott' || k === 'draw' || k === 'anim' || k === 'wind' || k === 'last' || k === 'big') o[k] = Object.assign({}, v); } return o; }
-  function heroSpec() { const L = look(); return encodeURIComponent(JSON.stringify({ bg: 'hall', figs: [{ you: 1, apron: 1, up: 1, x: 0.5, sek: 1, shp: (career.body() || {}).shp }] })); }
+  function heroSpec() { const L = look(); return encodeURIComponent(JSON.stringify({ bg: 'poster', figs: [{ you: 1, apron: 1, up: 1, x: 0.74, sek: 1, shp: (career.body() || {}).shp }] })); }
   function toTitle() {
     phase = 'title'; g = null; ptr2.clear(); vsLayout = false; resize(); const mid = save.day > 1 && save.day <= 15;
-    show(`<div class="logo"><span class="kj">餅場所</span><h1>Mochi Basho</h1><p class="tag">Physics sumo · from the dirt ring to yokozuna</p></div>
-    <canvas class="hero" width="640" height="300" data-spec="${heroSpec()}"></canvas>
-    <div class="btns"><button data-a="c:open" class="primary big">${career.has() ? 'Continue career<small>' + career.label() + '</small>' : 'Career: story mode<small>From unranked eighth grader to yokozuna</small>'}</button></div>
-    <div class="grid">
+    show(`<div class="title-poster"><canvas width="680" height="280" aria-hidden="true" data-spec="${heroSpec()}"></canvas><div class="title-wordmark"><span class="seal" lang="ja">餅場所</span><h1>Mochi <span>Basho</span></h1></div></div>
+    <div class="title-main"><button data-a="c:open"><b>${career.has() ? 'Continue career' : 'Start your career'}</b><small>${career.has() ? career.label() : 'Enter a stable as a young rikishi'}</small><i aria-hidden="true">›</i></button>
+    <button data-a="online"><b>Head to head</b><small>${rankedPath ? 'Ranked queue or a private match' : 'Invite a friend · best of three'}</small><i aria-hidden="true">›</i></button></div>
+    <div class="grid title-modes">
       <button data-a="basho" class="tile t1"><b>${mid ? 'Continue tournament' : 'Tournament'}</b><small>${mid ? `Day ${save.day} · ${save.w}–${save.l}` : '15 days, 15 opponents'}</small></button>
       <button data-a="quick" class="tile t2"><b>Quick bout</b><small>One fight, random rival</small></button>
       <button data-a="practice" class="tile t3"><b>Practice ring</b><small>Hints on, no pressure</small></button>
       <button data-a="look" class="tile t4"><b>Your wrestler</b><small>Look, belt, apron</small></button>
       <button data-a="book" class="tile t5"><b>Technique book</b><small>${bookN()} of ${KN} stamped</small></button>
-      <button data-a="online" class="tile t2"><b>Head to head</b><small>A friend, on their phone or computer</small></button>
       <button data-a="ach" class="tile t7"><b>Achievements</b><small>${Object.keys(save.ach || {}).length} of ${ACH.length}</small></button>
       <button data-a="help" class="tile t6"><b>How to play</b><small>Controls and counters</small></button>
       <button data-a="set" class="tile t8"><b>Settings</b><small>Sound, music, ritual</small></button>
@@ -667,17 +714,17 @@ function boot() {
   let achFrom = 't';
   function toAch() { const A = save.ach || {}; show(`<h2>Achievements</h2><p class="small">${Object.keys(A).length} of ${ACH.length} · these carry over between careers</p><div class="book">${ACH.map(a => `<div class="${A[a[0]] ? 'got' : ''}"><b>${A[a[0]] ? '🏅 ' : ''}${a[1]}</b><span>${a[2]}</span></div>`).join('')}</div><div class="btns"><button data-a="${achFrom === 'c' ? 'c:hub' : 'title'}" class="primary">Back</button></div>`); }
   function toSettings() {
-    show(`<h2>Settings</h2><div class="btns">
-    <button data-a="snd">Sound effects: ${save.snd === false ? 'off' : 'on'}</button>
-    <button data-a="mus">Music: ${save.mus === false ? 'off' : 'on'}</button>
-    <button data-a="rit2">Pre-bout ritual: ${save.ritual ? 'on' : 'off'}<small>Leg stomps, salt and the clap before each bout</small></button>
-    <button data-a="pref2">Favourite grip: ${prefTxt(save.pref)}</button>
-    <button data-a="lefty">Controls: ${save.lefty ? 'left-handed' : 'right-handed'}<small>${save.lefty ? 'Stick on the right, buttons on the left' : 'Stick on the left, buttons on the right'}</small></button>
-    <button data-a="diff">Difficulty: ${['Gentle', 'Normal', 'Hard'][save.diff == null ? 1 : save.diff]}<small>Opponents' skill and strength in every mode except practice</small></button>
-    <button data-a="lesson">Play the first lesson</button>
-    <button data-a="bk">Back up your save<small>A code you can keep somewhere safe</small></button><button data-a="rs">Restore from a backup</button>
-    ${canFull ? '<button data-a="full">Full screen</button>' : ''}
-    <button data-a="title" class="primary">Back</button></div>`);
+    const row = (id,name,value,detail = '') => `<button data-a="${id}">${name}<span class="setting-value">${value}</span>${detail ? '<small>'+detail+'</small>' : ''}</button>`;
+    show(`<div class="menu-settings"><h2>Settings</h2><h3 class="menu-section">Presentation</h3><div class="btns">
+    ${row('snd','Sound effects',save.snd === false ? 'Off' : 'On')}${row('mus','Music',save.mus === false ? 'Off' : 'On')}
+    ${row('effects','Impact effects',({reduced:'Reduced',full:'Full'})[save.effects] || 'Device setting','Camera shake, flashes and impact particles')}
+    ${row('menutext','Menu reading size',save.largeMenu ? 'Larger' : 'Standard','Menu descriptions and help text')}
+    ${row('rit2','Pre-bout ritual',save.ritual ? 'On' : 'Off','Leg stomps, salt and the clap')}</div>
+    <h3 class="menu-section">Wrestling</h3><div class="btns">${row('pref2','Favourite grip',prefTxt(save.pref))}
+    ${row('lefty','Controls',save.lefty ? 'Left-handed' : 'Right-handed',save.lefty ? 'Stick on the right' : 'Stick on the left')}
+    ${row('diff','Difficulty',['Gentle','Normal','Hard'][save.diff == null ? 1 : save.diff])}<button data-a="lesson">Play the first lesson</button></div>
+    <h3 class="menu-section">Device and save</h3><div class="btns"><button data-a="bk">Back up your save</button><button data-a="rs">Restore from a backup</button>
+    ${canFull ? '<button data-a="full">Full screen</button>' : ''}<button data-a="title" class="primary">Back</button></div></div>`);
   }
   function toHelp() {
     show(`<h2>How to play</h2><div class="help">
@@ -745,7 +792,7 @@ function boot() {
     if (mode === 'versus') f = Object.assign({}, f, { name: 'Player 2', arche: 'human', skill: 1, str: 1, mass: 135, color: f.color === lookCfg().color ? '#2f6fb0' : f.color });
     if (mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar) && save.diff != null && save.diff !== 1) f = Object.assign({}, f, save.diff === 0 ? { skill: (f.skill || 0.5) * 0.72, str: (f.str || 1) * 0.92 } : { skill: Math.min(0.99, (f.skill || 0.5) + 0.14), str: (f.str || 1) * 1.06 });
     rec = []; rp = null; const comp = rematch && mode !== 'online' && P ? P.comp : 0.5;
-    g = newGame(cb && !cb.o.term ? cb.p : Object.assign({}, PLAYER, lookCfg(), { pref: save.pref }), f); P = g.a; E = g.b; P.comp = comp; E.comp = 0.5; if (P.stMax) P.st = P.stMax; fx = []; dec = null; ptr.clear(); slowT = 0;
+    g = newGame(cb && !cb.o.term ? cb.p : Object.assign({}, PLAYER, lookCfg(), { pref: save.pref }), f); P = g.a; E = g.b; prints.length = 0; P.comp = comp; E.comp = 0.5; if (P.stMax) P.st = P.stMax; fx = []; dec = null; ptr.clear(); slowT = 0;
     P.x = -1.5; E.x = 1.5; skipBtn.hidden = true; hitStop = 0;
     for (const w of [P, E]) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); if (!w.shp) w.shp = w === E ? shapeOf(w.arche, ((w.name || 'x').length * 0.173 + (w.mass % 17) / 17) % 1) : { belly: 1, chest: 1, leg: 1, tall: 1 }; if (w.sek == null) w.sek = mode !== 'career'; if (w === P) { const L = look(); w.eyes = L.eyes; w.blush = L.blush; if (L.brows) w.shp = Object.assign({}, w.shp, { brow: L.brows === 3 ? 2 : 1 }); } w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
     if (mode === 'practice') { skipBtn.textContent = 'Exit practice'; skipBtn.hidden = false; }
@@ -999,8 +1046,8 @@ function boot() {
   }
 
   /* fx */
-  function puff(x, y, n) { for (let i = 0; i < n; i++) fx.push({ k: 'dust', x, y, z: 0.05, vx: (Math.random() - 0.5) * 1.6, vy: (Math.random() - 0.5) * 1.2, vz: 0.3 + Math.random() * 0.6, life: 0.5 }); }
-  const prints = []; function print(w) { prints.push({ x: w.x, y: w.y, a: w.face, life: 5 }); if (prints.length > 70) prints.shift(); }
+  function puff(x, y, n) { if (reducedEffects()) n = Math.ceil(n / 3); for (let i = 0; i < n; i++) fx.push({ k: 'dust', x, y, z: 0.05, vx: (Math.random() - 0.5) * 1.6, vy: (Math.random() - 0.5) * 1.2, vz: 0.65 + Math.random() * 0.9, radius: 0.045 + Math.random() * 0.075, life: 0.5 }); }
+  const prints = []; function print(w) { prints.push({ x: w.x, y: w.y, a: w.face, until: time + 5 }); if (prints.length > 70) prints.shift(); }
   function ring(x, y) { fx.push({ k: 'ring', x, y, z: 0, vx: 0, vy: 0, vz: 0, life: 0.4, still: 1 }); }
   function floatTxt(w, t, col, force) { if (!tipsOn() && !force) return; fx.push({ k: 'txt', x: w.x, y: w.y, z: 1.9, vx: 0, vy: 0, vz: 0.5, life: 0.9, t, c: col || (w === P ? '#ffd97a' : '#ffffff'), still: 1 }); }
   const LABEL = { tug: 'Tug', nodowa: 'Nodowa!', shoot: 'Shoot!', blocked: 'Blocked!', counter: 'Counter!', gaburi: 'Gaburi!', shove: 'Morotezuki!', slap: 'Hataki!', makikae: 'Makikae!', lift: 'Tsuri!', liftfail: 'Hoist!', slam: 'Slam!' };
@@ -1121,11 +1168,28 @@ function boot() {
     if (excite > 0.3) { ctx.fillStyle = `rgba(255,214,150,${(0.07 * Math.min(1, excite)).toFixed(3)})`; ctx.fillRect(0, 0, W, top); }
     // the hanging roof: shrine gables, crossed finials, purple curtain, and the four season tassels
     const rw = Math.min(W * 0.92, S0 * 4.8), ry = Math.max(52, top - S * 2.3);
-    ctx.fillStyle = '#20140f'; ctx.beginPath(); ctx.moveTo(cx - rw / 2 - 10, ry); ctx.lineTo(cx - rw * 0.32, ry - 34); ctx.lineTo(cx + rw * 0.32, ry - 34); ctx.lineTo(cx + rw / 2 + 10, ry); ctx.closePath(); ctx.fill();
+    const roof = ctx.createLinearGradient(0,ry-34,0,ry);
+    roof.addColorStop(0,'#80523b'); roof.addColorStop(.18,'#4c3840'); roof.addColorStop(.8,'#34252a'); roof.addColorStop(1,'#191722');
+    ctx.fillStyle = roof; ctx.beginPath(); ctx.moveTo(cx - rw / 2 - 10, ry); ctx.lineTo(cx - rw * 0.32, ry - 34); ctx.lineTo(cx + rw * 0.32, ry - 34); ctx.lineTo(cx + rw / 2 + 10, ry); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#c9a352'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#3a2418'; ctx.fillRect(cx - rw * 0.34, ry - 40, rw * 0.68, 7);
+    ctx.beginPath();
+    for (let i=-9;i<=9;i++) {
+      const fraction = i / 9;
+      ctx.moveTo(cx + fraction * rw * .31,ry-32);
+      ctx.lineTo(cx + fraction * (rw*.5+7),ry-2);
+    }
+    ctx.lineWidth=1; ctx.strokeStyle='rgba(215,164,115,.32)'; ctx.stroke();
+    ctx.fillStyle='#97693d'; ctx.fillRect(cx-rw*.5-7,ry-2,rw+14,2);
     ctx.strokeStyle = '#20140f'; ctx.lineWidth = 4; ctx.lineCap = 'round'; for (const s2 of [-1, 1]) { const x = cx + s2 * rw * 0.33; ctx.beginPath(); ctx.moveTo(x - 9, ry - 52); ctx.lineTo(x + 9, ry - 30); ctx.moveTo(x + 9, ry - 52); ctx.lineTo(x - 9, ry - 30); ctx.stroke(); }
     ctx.fillStyle = '#c9a352'; for (let i = -2; i <= 2; i++) ell(cx + i * rw * 0.12, ry - 43, 4, 3, '#c9a352');
     ctx.fillStyle = '#5b2a86'; ctx.fillRect(cx - rw / 2, ry, rw, 12); for (let i = -3; i <= 3; i++) { ell(cx + i * rw / 7, ry + 6, 3.5, 3.5, 'rgba(255,255,255,0.85)'); ctx.fillStyle = '#5b2a86'; ctx.beginPath(); ctx.moveTo(cx + i * rw / 7 - rw / 14, ry + 12); ctx.quadraticCurveTo(cx + i * rw / 7, ry + 18, cx + i * rw / 7 + rw / 14, ry + 12); ctx.fill(); }
+    const folds = ctx.createLinearGradient(cx-rw/2,0,cx+rw/2,0);
+    for (let i=0;i<7;i++) {
+      folds.addColorStop(i/7,'rgba(20,12,36,.48)');
+      folds.addColorStop((i+.45)/7,'rgba(232,194,222,.14)');
+      folds.addColorStop((i+.9)/7,'rgba(28,12,42,.16)');
+    }
+    ctx.fillStyle=folds; ctx.fillRect(cx-rw/2,ry,rw,12);
     [['#2e9e5b', -0.5], ['#d7263d', 0.5], ['#f4f1ea', -0.36], ['#16161a', 0.36]].forEach((t, i) => { const x = cx + rw * t[1] + Math.sin(time * 1.4 + i) * 1.5, y0 = ry + (i < 2 ? 11 : 6), len = i < 2 ? 26 : 16; ctx.fillStyle = t[0]; ctx.fillRect(x - 3.5, y0, 7, len); ell(x, y0 + 3, 5, 4, t[0]); ctx.beginPath(); ctx.moveTo(x - 6, y0 + len); ctx.lineTo(x + 6, y0 + len); ctx.lineTo(x + 3, y0 + len + 9); ctx.lineTo(x - 3, y0 + len + 9); ctx.closePath(); ctx.fill(); });
     scene2(V, top, rw, ry);
   }
@@ -1141,10 +1205,19 @@ function boot() {
     const sg = ctx.createRadialGradient(c0.x, c0.y - S * 0.3, S * 0.2, c0.x, c0.y, R * S); sg.addColorStop(0, '#f6e4bc'); sg.addColorStop(0.7, '#e8cf9c'); sg.addColorStop(1, '#d9bd88'); ell(c0.x, c0.y, R * S, R * S * KY, sg);
     for (const rr2 of [0.55, 1.1, 1.65]) ell(c0.x, c0.y, rr2 * S, rr2 * S * KY, null, 'rgba(160,125,70,0.10)', 2);
     for (const s of specks) { const p = proj(s.x, s.y, 0); ctx.fillStyle = s.c; ctx.fillRect(p.x, p.y, 2, 1.5); }
-    for (const q of prints) { q.life -= 0.016; const p = proj(q.x, q.y, 0); for (const s2 of [-1, 1]) ell(p.x - Math.sin(q.a) * s2 * S * 0.2, p.y + Math.cos(q.a) * s2 * S * 0.2 * KY, S * 0.11, S * 0.06, `rgba(150,110,60,${Math.max(0, Math.min(0.3, q.life * 0.1))})`); }
+    while (prints.length && prints[0].until <= time) prints.shift();
+    for (const q of prints) { const p = proj(q.x, q.y, 0); for (const s2 of [-1, 1]) ell(p.x - Math.sin(q.a) * s2 * S * 0.2, p.y + Math.cos(q.a) * s2 * S * 0.2 * KY, S * 0.11, S * 0.06, `rgba(150,110,60,${Math.max(0, Math.min(0.3, (q.until - time) * 0.1))})`); }
     // straw bales: shadow, body, highlight
     const tw = Math.max(4, S * 0.11); ctx.setLineDash([S * 0.3, S * 0.045]);
     ell(c0.x, c0.y + 3, (R + 0.05) * S, (R + 0.05) * S * KY, null, '#7a5a22', tw); ell(c0.x, c0.y, (R + 0.05) * S, (R + 0.05) * S * KY, null, '#c9a352', tw * 0.8); ell(c0.x, c0.y - tw * 0.22, (R + 0.05) * S, (R + 0.05) * S * KY, null, 'rgba(255,240,190,0.55)', tw * 0.22); ctx.setLineDash([]);
+    ctx.beginPath();
+    for (let k=0;k<56;k++) {
+      const angle=(k+.4)*TAU/56, x=Math.cos(angle), y=Math.sin(angle);
+      const inner=(R+.05)*S-tw*.3, outer=inner+tw*.62;
+      ctx.moveTo(c0.x+x*inner,c0.y+y*inner*KY);
+      ctx.lineTo(c0.x+x*outer-y*1.3,c0.y+y*outer*KY+x*1.3);
+    }
+    ctx.strokeStyle='rgba(105,70,28,.63)'; ctx.lineWidth=1; ctx.stroke();
     { ctx.strokeStyle = '#c9a352'; ctx.lineWidth = tw * 0.8; for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a0 = Math.atan2(ay, ax), rr4 = R + 0.13; ctx.beginPath(); for (let k = -3; k <= 3; k++) { const a1 = a0 + k * 0.035, q2 = proj(Math.cos(a1) * rr4, Math.sin(a1) * rr4, 0); k === -3 ? ctx.moveTo(q2.x, q2.y) : ctx.lineTo(q2.x, q2.y); } ctx.stroke(); } }
     for (const s of [-1, 1]) { const q = proj(s * 2.85, -2.75, 0), u2 = S * 0.16; ctx.fillStyle = '#7a4a22'; ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.fillRect(q.x - u2, q.y - u2 * 1.6, u2 * 2, u2 * 1.6); ctx.strokeRect(q.x - u2, q.y - u2 * 1.6, u2 * 2, u2 * 1.6); ell(q.x, q.y - u2 * 1.6, u2 * 0.95, u2 * 0.4, s < 0 ? '#fff' : '#9fd0ff', OUT, 1.5); }
     // judges in black at the back (only in a tournament hall)
@@ -1172,7 +1245,7 @@ function boot() {
     motes(c0.x - R * S * 0.8, ry + 16, R * S * 1.6, c0.y - ry - 16, 14);
   }
   // dust in the light: each mote has a fixed column, rises slowly, sways, and fades in and out at the ends of its climb. Pure decoration, driven by the clock only.
-  function motes(x0, y0, w, h, n) { if (reduce || h < 20) return; ctx.fillStyle = '#fff4d6'; for (let i = 0; i < n; i++) { const v = (i * 0.377 + time * (0.012 + (i % 3) * 0.006)) % 1, x = x0 + ((i * 0.618) % 1 + Math.sin(time * 0.6 + i * 2.1) * 0.03) * w, y = y0 + (1 - v) * h; ctx.globalAlpha = (0.12 + 0.2 * (0.5 + 0.5 * Math.sin(time * 1.7 + i * 1.3))) * Math.sin(Math.PI * v); ctx.fillRect(x, y, 1.6, 1.6); } ctx.globalAlpha = 1; }
+  function motes(x0, y0, w, h, n) { if (reducedEffects() || h < 20) return; ctx.fillStyle = '#fff4d6'; for (let i = 0; i < n; i++) { const v = (i * 0.377 + time * (0.012 + (i % 3) * 0.006)) % 1, x = x0 + ((i * 0.618) % 1 + Math.sin(time * 0.6 + i * 2.1) * 0.03) * w, y = y0 + (1 - v) * h; ctx.globalAlpha = (0.12 + 0.2 * (0.5 + 0.5 * Math.sin(time * 1.7 + i * 1.3))) * Math.sin(Math.PI * v); ctx.fillRect(x, y, 1.6, 1.6); } ctx.globalAlpha = 1; }
   const tod = () => VEN < 0 ? 0.5 : BOUT.boss ? 1 : mode === 'basho' ? 0.55 + 0.45 * clamp(foeIdx / 14, 0, 1) : mode === 'career' ? clamp(BOUT.div / 6, 0, 1) * 0.85 + (BOUT.kensho >= 6 ? 0.15 : 0) : 0.8;
   let edgeWas = false, gaspT = -9;
   function gyTick(dt) {
@@ -1578,9 +1651,13 @@ function boot() {
       if (f.life <= 0) { fx.splice(i, 1); continue; }
       const p = proj(f.x, f.y, f.z);
       if (f.k === 'salt') { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, f.life)})`; ctx.fillRect(p.x, p.y, 2.2, 2.2); }
-      else if (f.k === 'dust') ell(p.x, p.y, 5, 4, `rgba(190,160,110,${f.life * 1.4})`);
+      else if (f.k === 'dust') {
+        const age = 1 - f.life / .5, r = Math.max(1.2,S * (f.radius || .07)) * (.6 + age);
+        ell(p.x,p.y,r,r * .58,`rgba(167,119,72,${.55 * (1-age)})`);
+        ell(p.x-r*.15,p.y-r*.19,r*.72,r*.35,`rgba(245,215,161,${.62 * (1-age)})`);
+      }
       else if (f.k === 'sweat') ell(p.x, p.y, 2.2, 3, `rgba(160,215,255,${Math.min(1, f.life * 3)})`);
-      else if (f.k === 'burst') { const e = 1 - f.life / 0.3; ctx.strokeStyle = `rgba(255,255,255,${1 - e})`; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let k2 = 0; k2 < 14; k2++) { const a2 = k2 * TAU / 14 + 0.2, r1 = S * (0.5 + e * 0.9), r2 = S * (0.8 + e * 1.5); ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a2) * r1, p.y + Math.sin(a2) * r1 * 0.7); ctx.lineTo(p.x + Math.cos(a2) * r2, p.y + Math.sin(a2) * r2 * 0.7); ctx.stroke(); } }
+      else if (f.k === 'burst') { if (reducedEffects()) continue; const e = 1 - f.life / 0.3; ctx.strokeStyle = `rgba(255,255,255,${1 - e})`; ctx.lineWidth = 3; ctx.lineCap = 'round'; for (let k2 = 0; k2 < 14; k2++) { const a2 = k2 * TAU / 14 + 0.2, r1 = S * (0.5 + e * 0.9), r2 = S * (0.8 + e * 1.5); ctx.beginPath(); ctx.moveTo(p.x + Math.cos(a2) * r1, p.y + Math.sin(a2) * r1 * 0.7); ctx.lineTo(p.x + Math.cos(a2) * r2, p.y + Math.sin(a2) * r2 * 0.7); ctx.stroke(); } }
       else if (f.k === 'rip') { const e = 1 - f.life / 0.28; ctx.globalAlpha = (1 - e) * 0.8; for (const m of [0.45, 0.8]) ell(p.x, p.y, f.r * S * (m + e * 0.7), f.r * S * (m + e * 0.7) * 0.8, null, 'rgba(255,255,255,0.9)', Math.max(0.6, 2.5 - e * 1.6)); ctx.globalAlpha = 1; }
       else if (f.k === 'sand') ell(p.x, p.y, 2, 2, `rgba(225,200,150,${Math.min(1, f.life * 3)})`);
       else if (f.k === 'ghost') { ctx.globalAlpha = f.life * 1.2; ell(p.x, p.y - f.r * S * 1.1, f.r * S * 1.1, f.r * S * 1.2, f.c); ctx.globalAlpha = 1; }
@@ -1788,14 +1865,15 @@ function boot() {
     shell(); legend();
     if (mode === 'versus' && g) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, SCR.y); ctx.clip(); ctx.translate(W, H); ctx.rotate(Math.PI); shell(); ctx.restore(); }
     ctx.save(); rrect(SCR.x, SCR.y, SCR.w, SCR.h, 8); ctx.clip(); ctx.translate(SCR.x, SCR.y); const W0 = W, H0 = H; W = SCR.w; H = SCR.h; // everything in here draws in screen space
-    ctx.save(); if (shake > 0 && !reduce) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    ctx.save(); if (shake > 0 && !reducedEffects()) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     gyTick(rdt); ambTick(); musTick(); scene(); const gyF = g && GY.y > (P.y + E.y) / 2 + 0.05; if (!gyF) gyoji();
     if (g) { drawPair(dt); if (gyF) gyoji(); drawFx(rdt); }
     ctx.restore();
     { const vg = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.4, cx, cy, Math.max(W, H) * 0.85); vg.addColorStop(0, 'rgba(8,10,26,0)'); vg.addColorStop(1, 'rgba(8,10,26,0.5)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
     { // cinematic bars and the impact frame
       const lb = (slowT > 0 || (phase === 'decision' && dec && !dec.shown) || phase === 'intro' || phase === 'replay') ? 1 : 0; frame.lb = lerp(frame.lb || 0, lb, 0.18); if (frame.lb > 0.01) { const bh = H * 0.085 * frame.lb; ctx.fillStyle = '#05060c'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh); }
-      if (impact > 0 && !reduce && g) { impact -= rdt; const L = P.state !== 'stand' ? P : E, q = proj(L.x, L.y, 0.6); ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#14141c'; ctx.lineCap = 'butt'; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + (i % 3) * 0.07, r1 = Math.max(W, H) * (0.22 + (i % 4) * 0.035), r2 = Math.max(W, H); ctx.lineWidth = 2 + (i % 3) * 2.5; ctx.beginPath(); ctx.moveTo(q.x + Math.cos(a) * r1, q.y + Math.sin(a) * r1); ctx.lineTo(q.x + Math.cos(a) * r2, q.y + Math.sin(a) * r2); ctx.stroke(); } }
+      if (impact > 0) impact = Math.max(0,impact-rdt);
+      if (impact > 0 && !reducedEffects() && g) { const L = P.state !== 'stand' ? P : E, q = proj(L.x, L.y, 0.6); ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#14141c'; ctx.lineCap = 'butt'; for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + (i % 3) * 0.07, r1 = Math.max(W, H) * (0.22 + (i % 4) * 0.035), r2 = Math.max(W, H); ctx.lineWidth = 2 + (i % 3) * 2.5; ctx.beginPath(); ctx.moveTo(q.x + Math.cos(a) * r1, q.y + Math.sin(a) * r1); ctx.lineTo(q.x + Math.cos(a) * r2, q.y + Math.sin(a) * r2); ctx.stroke(); } }
       if (phase === 'replay') { text('REPLAY', 14, H * 0.085 * (frame.lb || 1) + 18, 14, '#ff5a4a', 'left'); text('0.4×', W - 14, H * 0.085 * (frame.lb || 1) + 18, 12, 'rgba(255,255,255,0.8)', 'right', false); }
       if (slowT > 0 && g) { heartT -= rdt; if (heartT <= 0) { heartT = 0.42; jingle.heart(); } }
       if (phase === 'intro' && intro && g && intro.t < intro.cer) { const t = intro.t, a = clamp(t / 0.3, 0, 1) * clamp((intro.cer - t) / 0.25, 0, 1), up = clamp((t - 0.7) / 0.35, 0, 1) * (t > 1.5 ? clamp((1.75 - t) / 0.2, 0, 1) : 1); ctx.globalAlpha = a; const gr = ctx.createRadialGradient(W / 2, H * 0.45, 10, W / 2, H * 0.5, H * 0.8); gr.addColorStop(0, '#4a5083'); gr.addColorStop(1, '#0b0d1c'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#e9cf9a'; ctx.beginPath(); ctx.ellipse(W / 2, H * 0.86, W * 0.55, H * 0.1, 0, 0, TAU); ctx.fill(); portrait(ctx, W / 2, H * 0.52 + Math.abs(Math.sin(Math.min(t, 0.6) / 0.6 * Math.PI)) * -6, Math.min(W, H) * 0.14, look(), { apron: true, up, shp: P.shp }); text('Ring-entering', W / 2, H * 0.13, 12, 'rgba(255,255,255,0.8)', 'center', false); text(P.name, W / 2, H * 0.2, Math.min(24, W * 0.065), '#ffd97a'); ctx.globalAlpha = 1; if (up > 0.9 && !intro.clap) { intro.clap = 1; sfx.clack(); sfx.cheer(0.8); } }
@@ -1808,7 +1886,7 @@ function boot() {
         if (intro.big && t > 0.5 && out < 0.5) { ctx.fillStyle = '#b23a2e'; ctx.fillRect(0, H * 0.14, W, 26); text(E.boss ? 'THE PRODIGY' : 'RIVAL BOUT', W / 2, H * 0.14 + 18, 14, '#fff'); }
         if (out < 0.5) text((cb && cb.o.label ? cb.o.label + ' · ' : '') + (VEN >= 0 ? VENUES[VEN].name : 'Stable practice ring'), W / 2, H * 0.86, 12, 'rgba(255,255,255,0.85)', 'center', false); }
     }
-    if (flash > 0 && !reduce) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
+    if (flash > 0 && !reducedEffects()) { ctx.fillStyle = `rgba(255,255,255,${flash * 0.5})`; ctx.fillRect(0, 0, W, H); }
     W = W0; H = H0; ctx.restore();
     ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2; rrect(SCR.x + 1, SCR.y + 1, SCR.w - 2, SCR.h - 2, 8); ctx.stroke();
     if (phase !== 'title') { ctx.save(); ctx.beginPath(); ctx.rect(SCR.x, SCR.y, SCR.w, SCR.h); ctx.clip(); const cx0 = SCR.x + SCR.w / 2, cy0 = SCR.y + SCR.h * 0.58, vg = ctx.createRadialGradient(cx0, cy0, SCR.w * 0.28, cx0, cy0, SCR.w * 0.95); vg.addColorStop(0, 'rgba(255,240,200,0.07)'); vg.addColorStop(0.45, 'rgba(30,14,30,0)'); vg.addColorStop(1, 'rgba(24,10,30,0.42)'); ctx.fillStyle = vg; ctx.fillRect(SCR.x, SCR.y, SCR.w, SCR.h); ctx.restore(); }
