@@ -198,10 +198,10 @@ function boot() {
   const fseed = () => mode === 'basho' ? (save.bv || 0) : mode === 'quick' ? qseed : 0;
   const tipsOn = () => mode === 'practice' || !!(cb && cb.o.spar);
   const know = id => !cb || mode !== 'career' || !cb.o.sk || !!cb.o.sk[id] || cb.o.drill === id;
-  const useSk = id => { if (!know(id)) { if (tipsOn()) floatTxt(P, 'Not learned yet', '#ff9d8a'); return false; } if (cb && cb.o.drill === id) schoolHit(1600); return true; };
-  function schoolHit(ms) { if (!cb || cb.used) return; cb.used = 1; if (!cb.o.school) return; const me = cb; later(() => { if (cb === me && phase === 'bout') { say('✓ ' + me.o.label, 'Lesson passed', 1.2); jingle.pick(); later(() => { if (cb === me && g && phase !== 'result') { skipBtn.hidden = true; phase = 'result'; ptr.clear(); career.result(false, null, 1); } }, 1300); } }, ms || 500); }
+  const useSk = id => { if (!know(id)) { if (tipsOn()) floatTxt(P, 'Not learned yet', '#ff9d8a'); return false; } return true; };
+  function schoolHit(ms) { if (!cb || cb.used) return; cb.used = 1; if (!cb.o.school) return; const me = cb; later(() => { if (cb === me && phase === 'bout') { if (!me.o.term) say('✓ ' + me.o.label, 'Lesson passed', 1.2); jingle.pick(); later(() => { if (cb === me && g && phase !== 'result') { skipBtn.hidden = true; phase = 'result'; ptr.clear(); career.result(false, null, 1); } }, 1300); } }, ms || 500); }
   const GY = { x: 0, y: -1.5, mv: 0 };
-  const career = mkCareer({ unl: () => unl(), clean: v => cleanName(v), nameB: (cur, use, back) => nameBuilder(cur, use, back), sfx: n => { try { audioOn(); (jingle[n] || (() => { }))(); } catch (e) { } }, save: () => save, store: () => store(), look: () => lookCfg(), show: h => show(h), title: () => toTitle(), bout: (p, e, o) => { cb = { p, e, o: o || {} }; mode = 'career'; startBout(false); } });
+  const career = mkCareer({ unl: () => unl(), clean: v => cleanName(v), nameB: (cur, use, back) => nameBuilder(cur, use, back), sfx: n => { try { audioOn(); (jingle[n] || (() => { }))(); } catch (e) { } }, save: () => save, store: () => store(), look: () => lookCfg(), show: h => show(h), title: () => toTitle(), term: () => termList(), bout: (p, e, o) => { cb = { p, e, o: o || {} }; if (cb.o.term) cb.ls = { L: LESSON.find(x => x.n === cb.o.term), f: {}, nx: 0 }; mode = 'career'; startBout(false); } });
   /* your wrestler: look, belt and ceremonial apron */
   const LOOKS = { skin: ['#f9dcc0', '#f7d3ad', '#eebf94', '#d9a06c', '#a8703f', '#7a4a2a'], belt: ['#f08a24', '#b23a2e', '#2f6fb0', '#3d8f6b', '#6b3fa0', '#d9486e', '#c9a227', '#26262b', '#f4f1e8', '#317a86'], trait: ['mikan', 'yuzu', 'peach', 'dango', 'leaf', 'cat', 'rabbit', 'fox'], build: [['Lean', 0.94], ['Solid', 1], ['Round', 1.07]],
     apc: ['#1f3a6b', '#7a1f1f', '#1f5a3a', '#f4f1e8', '#26262b', '#f08a24', '#4a2a6b', '#c9a227'], em: ['mikan', 'wave', 'mountain', 'sun', 'cat', 'bolt', 'flower', 'torii', 'fan', 'star', 'cup', 'gold', 'rope'], eyes: ['Round', 'Sleepy', 'Fierce', 'Sparkle'], brows: ['None', 'Thin', 'Thick', 'Angry'], pat: ['Plain', 'Waves', 'Stripes', 'Sunburst', 'Checks'], fr: [['Gold', '#e8b93a'], ['Red', '#c0392b'], ['White', '#f4f1e8'], ['Silver', '#b9c0c9'], ['Purple', '#6a3fa5']] };
@@ -594,8 +594,13 @@ function boot() {
     { n: 'Thrust, thrust, pull', h: 'One-two, then at once swipe PUSH away from him to slap him down.', ok: () => lf('rn:One-two, slap down') },
     { n: 'Thrust, thrust, pull, throw', h: 'One-two, slap him down, then swipe a HAND down to throw as he stumbles in. Four beats, one combo.', ok: () => lf('rn:Thrust, thrust, pull, throw') },
     { n: 'Two-part throw', h: 'Grab the belt. Swipe that HAND down to throw, then swipe the SAME hand another way at once. The second swipe follows straight through.', ok: () => lf('rn:Two-part throw') },
-    { n: 'Make him miss', h: 'He swings on a beat. Step back out of reach, let him hit air, then step in and thrust while he is open.', drill: () => { E.hr.want = E.hl.want = false; if (g.t > (lesson.nx || 0)) { lesson.nx = g.t + 1.1; thrust(g, E, P); } }, ok: () => lf('punish') }];
-  const lf = k => !!(lesson && lesson.f && g && g.t - (lesson.f[k] || -9) < 0.6);
+    { n: 'Make him miss', h: 'He swings on a beat. Step back out of reach, let him hit air, then step in and thrust while he is open.', drill: () => { E.hr.want = E.hl.want = false; const s = lst(); if (g.t > (s.nx || 0)) { s.nx = g.t + 1.1; thrust(g, E, P); } }, ok: () => lf('punish') }];
+  const lf = k => { const s = lst(); return !!(s && s.f && g && g.t - (s.f[k] || -9) < 0.6); };
+  /* second term: Fight School's advanced lessons, run as career bouts with the same partner, scripts and detectors */
+  const TERM = ['Chain two', 'Thrust, thrust, pull', 'Thrust, thrust, pull, throw', 'Two-part throw', 'Make him miss'];
+  const lst = () => lesson || (mode === 'career' && cb && cb.ls) || null;
+  const termList = () => TERM.map(n => ({ n, h: kt(LESSON.find(x => x.n === n).h) }));
+  function termTick() { const s = mode === 'career' && cb && cb.ls; if (!s || !g || cb.used || phase !== 'bout') return; if (s.L.drill && E.launched && P.launched && E.state === 'stand') { try { s.L.drill(); } catch (e) { } } if (s.L.ok()) schoolHit(); }
   const DUMMY = [['stand', 'Stands still'], ['drive', 'Drives at you'], ['shove', 'Loads shoves'], ['throw', 'Grips and throws'], ['pull', 'Pulls you down'], ['thrust', 'Thrusts in rhythm'], ['mix', 'Mixes everything']];
   let dmT = 0;
   function dummyTick() { const cd = mode === 'career' && cb && cb.o.dummy; if (lesson || !g || (mode !== 'practice' && !cd) || phase !== 'bout' || !E.launched || !P.launched || E.state !== 'stand') return; const k = cd || save.dummy || 'stand'; if (k === 'stand') return;
@@ -603,7 +608,7 @@ function boot() {
     if (kk === 'drive') { E.sx = E.nx; E.sy = E.ny; E.pushing = true; return; } E.pushing = false;
     if (kk === 'throw') { E.hr.want = true; if (due && E.hr.g) { dmT = g.t + 2.4; cmd(g, E, P, { t: 'hand', k: 'r', dir: Math.floor(g.t) % 2 ? 'side' : 'down' }); } }
     else if (due && inReach(E, P)) { if (kk === 'shove') { dmT = g.t + 2.4; cmd(g, E, P, { t: 'shove' }); } else if (kk === 'pull') { dmT = g.t + 2.4; cmd(g, E, P, { t: 'slap' }); } else if (kk === 'thrust') { dmT = g.t + 0.5; cmd(g, E, P, { t: 'thrust' }); } } }
-  function lessonTick() { dummyTick(); if (!lesson || !g || mode !== 'practice') return; const L = LESSON[lesson.i]; if (L && L.drill && phase === 'bout' && E.launched && P.launched && E.state === 'stand') { try { L.drill(); } catch (e) { } } if (L && L.ok && L.ok()) lessonNext(); }
+  function lessonTick() { dummyTick(); termTick(); if (!lesson || !g || mode !== 'practice') return; const L = LESSON[lesson.i]; if (L && L.drill && phase === 'bout' && E.launched && P.launched && E.state === 'stand') { try { L.drill(); } catch (e) { } } if (L && L.ok && L.ok()) lessonNext(); }
   function lessonNext() { const L = LESSON[lesson.i]; jingle.pick(); say('✓ ' + L.n, '', 1.1); lesson.i++; if (lesson.i >= LESSON.length) { lesson = null; save.tut = 1; store(); later(() => { ptr.clear(); g = null; phase = 'title'; show(`<h2>Lesson complete</h2><p class="lede">That is the core of it: win the charge, get the belt, drive him out, and pull or throw when he leans. The practice ring is always there, with hints on.</p><div class="btns"><button data-a="c:open" class="primary">Start your career</button><button data-a="practice">Keep practising</button><button data-a="title">Title</button></div>`); }, 1200); return; } if (LESSON[lesson.i].foe || LESSON[lesson.i - 1].out) later(() => { if (lesson) { sk = null; startBout(true); } }, 1300); }
   const rpBtn = document.createElement('button'); rpBtn.id = 'replay'; rpBtn.type = 'button'; rpBtn.hidden = true; rpBtn.textContent = '▶ Replay'; document.body.appendChild(rpBtn);
   // Save clip: the slow-motion replay is recorded from the match screen into a short video the player can share or download
@@ -740,11 +745,11 @@ function boot() {
     if (mode === 'versus') f = Object.assign({}, f, { name: 'Player 2', arche: 'human', skill: 1, str: 1, mass: 135, color: f.color === lookCfg().color ? '#2f6fb0' : f.color });
     if (mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar) && save.diff != null && save.diff !== 1) f = Object.assign({}, f, save.diff === 0 ? { skill: (f.skill || 0.5) * 0.72, str: (f.str || 1) * 0.92 } : { skill: Math.min(0.99, (f.skill || 0.5) + 0.14), str: (f.str || 1) * 1.06 });
     rec = []; rp = null; const comp = rematch && mode !== 'online' && P ? P.comp : 0.5;
-    g = newGame(cb ? cb.p : Object.assign({}, PLAYER, lookCfg(), { pref: save.pref }), f); P = g.a; E = g.b; P.comp = comp; E.comp = 0.5; if (P.stMax) P.st = P.stMax; fx = []; dec = null; ptr.clear(); slowT = 0;
+    g = newGame(cb && !cb.o.term ? cb.p : Object.assign({}, PLAYER, lookCfg(), { pref: save.pref }), f); P = g.a; E = g.b; P.comp = comp; E.comp = 0.5; if (P.stMax) P.st = P.stMax; fx = []; dec = null; ptr.clear(); slowT = 0;
     P.x = -1.5; E.x = 1.5; skipBtn.hidden = true; hitStop = 0;
     for (const w of [P, E]) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); if (!w.shp) w.shp = w === E ? shapeOf(w.arche, ((w.name || 'x').length * 0.173 + (w.mass % 17) / 17) % 1) : { belly: 1, chest: 1, leg: 1, tall: 1 }; if (w.sek == null) w.sek = mode !== 'career'; if (w === P) { const L = look(); w.eyes = L.eyes; w.blush = L.blush; if (L.brows) w.shp = Object.assign({}, w.shp, { brow: L.brows === 3 ? 2 : 1 }); } w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
     if (mode === 'practice') { skipBtn.textContent = 'Exit practice'; skipBtn.hidden = false; }
-    if (cb) { cb.used = 0; if (cb.o.drill) { skipBtn.textContent = 'End drill'; skipBtn.hidden = false; } }
+    if (cb) { cb.used = 0; cb.evidence = new Set(); if (!cb.o.term && cb.o.drill !== '_') g.drillId = cb.o.drill; if (cb.o.drill) { skipBtn.textContent = 'End drill'; skipBtn.hidden = false; } }
     GY.x = 0; GY.y = -1.5;
     { const sp2 = mode === 'practice' || (cb && cb.o.spar); VEN = sp2 ? -1 : cb && cb.o.basho != null ? cb.o.basho : mode === 'basho' ? (save.bv || 0) % 6 : Math.floor(Math.random() * 6); BOUT = sp2 ? { div: 0, n: 9, kensho: 0 } : cb ? { div: cb.o.div != null ? cb.o.div : 6, n: cb.o.n != null ? cb.o.n : 1, kensho: cb.o.kensho || 0, boss: !!f.boss } : mode === 'basho' ? { div: 6, n: foeIdx >= 11 ? -2 : 1, kensho: 2 + Math.floor(foeIdx / 2) + (foeIdx >= 12 ? 6 : 0) } : { div: 6, n: 1, kensho: Math.floor(Math.random() * 5) }; gyRobe = ['#3c5a8c', '#6b2a2a', '#2f5a45', '#5a4a7a', '#8a6a2a', '#2a4a6a', '#7a3a5a'][Math.floor(Math.random() * 7)]; }
     const goRit = () => {
@@ -849,7 +854,7 @@ function boot() {
     if (mode === 'versus') { phase = 'result'; save.vs = save.vs || [0, 0]; save.vs[win ? 0 : 1]++; store(); show(`<p class="eyebrow">Two players · ${save.vs[0]}–${save.vs[1]}</p><h1 class="${win ? 'win' : 'loss'}">${win ? 'Player 1' : 'Player 2'} wins</h1><p class="kim"><i>${KIM[d.kim][0]}</i><b>${d.kim}</b><span>${KIM[d.kim][1]}</span></p><div class="btns"><button data-a="vsagain" class="primary">Rematch</button><button data-a="title">Done</button></div>`); later(replayBtn, 30); return; }
     if (mode === 'practice') { if (lesson && LESSON[lesson.i] && LESSON[lesson.i].out) { if (win && d.L.loseHow === 'out') { lessonNext(); return; } say('Try again', 'Drive him OUT of the ring', 1.2); } if (lesson && !LESSON[lesson.i]) return; sk = null; startBout(true); return; }
     if (win) save.book[d.kim] = 1;
-    if (mode === 'career') { store(); phase = 'result'; skipBtn.hidden = true; career.result(win, d.kim, cb && cb.used); replayBtn(); return; }
+    if (mode === 'career') { store(); phase = 'result'; skipBtn.hidden = true; career.result(win, d.kim, cb && cb.used, cb && Array.from(cb.evidence || [])); replayBtn(); return; }
     if (mode === 'basho') { if (win) save.w++; else save.l++; save.day++; }
     store(); phase = 'result'; later(replayBtn, 30);
     show(`<p class="eyebrow">${mode === 'basho' ? `Day ${save.day - 1} of 15` : mode === 'practice' ? 'Practice' : 'Quick bout'}</p><h1 class="${win ? 'win' : 'loss'}">${win ? 'Win' : 'Loss'}</h1>
@@ -1003,6 +1008,18 @@ function boot() {
     if (net.role === 'host' && mode === 'online') for (const e of g.ev) { net.evBuf.push({ i: ++net.evId, t: e.t, s: e.w === P ? 'a' : 'b', v: e.v != null ? r3(e.v) : undefined, n: e.name, k: e.k, c: e.sp ? r3(e.sp.charge || 0) : undefined, p: e.sp ? e.sp.t : undefined }); if (net.evBuf.length > 14) net.evBuf.shift(); }
     for (const e of g.ev) {
       const w = e.w;
+      if (mode === 'career' && cb && cb.evidence) {
+        if (w === P) {
+          if (e.t === 'drillLanded' || (g.drillId === 'henka' && e.t === 'launch' && P.launchStyle === 'henka') || (g.drillId === 'shoot' && e.t === 'grip' && hand(P,e.k).shoot > 0 && hand(P,e.k).pos === 'in')) schoolHit();
+          if (e.t === 'onetwo') cb.evidence.add('rhythm');
+          if (e.t === 'tachi') cb.evidence.add('charge');
+          if (e.t === 'grip' && hand(P,e.k).pos === 'in') cb.evidence.add('inside');
+          if (e.t === 'pos' && e.k === 'moro') cb.evidence.add('double');
+          if (e.t === 'read' && (e.k === 'chain' || e.k === 'combo')) cb.evidence.add('setup');
+          if (e.t === 'punish') cb.evidence.add('punish');
+          if (e.t === 'recover' && e.fast) cb.evidence.add('recover');
+        } else if (w === E && e.t === 'read' && ['perfect','denied','rode'].includes(e.k)) cb.evidence.add('defend');
+      }
       if (e.t === 'clash') { hitStop = 0.07; shake = Math.min(14, 4 + e.v * 2); sfx.thud(1.2); buzz(50); puff((P.x + E.x) / 2, (P.y + E.y) / 2, 12); ring((P.x + E.x) / 2, (P.y + E.y) / 2); fx.push({ k: 'burst', x: (P.x + E.x) / 2, y: (P.y + E.y) / 2, z: 0.9, vx: 0, vy: 0, vz: 0, life: 0.3, still: 1 }); excite = 1; flash = 0.5; }
       else if (e.t === 'tachi') { const L = w === P ? E : P; hitStop = Math.max(hitStop, 0.09 + 0.05 * e.v); shake = Math.max(shake, 10 + 6 * e.v); flash = 0.7; sfx.taiko(1); sfx.gasp(); excite = 1; L.sqv = (L.sqv || 0) + 5; L.vrx = w.nx * 12; L.vhx = w.nx * 14; L.vhy = -5; for (let i = 0; i < 14; i++) fx.push({ k: 'sweat', x: L.x, y: L.y, z: 1.3, vx: w.nx * 2.5 + (Math.random() - 0.5) * 3, vy: w.ny * 2.5 + (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.6 }); ring(L.x, L.y); floatTxt(w, w === P ? 'You won the charge!' : 'He won the charge', '#ffd97a'); if (w !== P) buzz(60); }
       else if (e.t === 'kachi') { const L = w === P ? E : P; sfx.thud(1.3); shake = Math.max(shake, 9); L.vhy = -9 * e.v; L.vhx = w.nx * 6; for (let i = 0; i < 6; i++) fx.push({ k: 'star', x: L.x, y: L.y, z: 1.5, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 2, vz: 1.5 + Math.random() * 2, life: 0.45 }); floatTxt(w, 'Forearm!', '#ffd97a'); }
@@ -1015,7 +1032,7 @@ function boot() {
       }
       else if (e.t === 'wind') { if (w === P) { const sp = e.sp, nm = sp.charge > 0.4 ? 'Heavy…' : '…'; floatTxt(w, nm, '#ffd97a'); } else { sfx.clack(); } }
       else if (e.t === 'stuffed') { floatTxt(w, 'Stuffed! 💢', '#ff5a4a'); shake = Math.max(shake, 7); hitStop = 0.06; }
-      else if (e.t === 'read') { const o2 = w === P ? E : P; try { coachLog({ by: w === P ? 'P' : 'E', k: e.k, m: e.sp ? MK(e.sp) : '', c: e.sp ? CLS(e.sp) : 'F', rn: e.rn || '' }); } catch (er) { } if (lesson) { lesson.f = lesson.f || {}; lesson.f[e.k + (w === P ? 'P' : 'E')] = g.t; if (e.rn && w === P) lesson.f['rn:' + e.rn] = g.t; }
+      else if (e.t === 'read') { const o2 = w === P ? E : P; try { coachLog({ by: w === P ? 'P' : 'E', k: e.k, m: e.sp ? MK(e.sp) : '', c: e.sp ? CLS(e.sp) : 'F', rn: e.rn || '' }); } catch (er) { } const ls = lst(); if (ls) { ls.f = ls.f || {}; ls.f[e.k + (w === P ? 'P' : 'E')] = g.t; if (e.rn && w === P) ls.f['rn:' + e.rn] = g.t; }
         if (cb && cb.o.goal) { const gl = cb.o.goal; if ((gl === 'caught' && w === P && (e.k === 'caught' || e.k === 'answer')) || (gl === 'denied' && w === E && (e.k === 'denied' || e.k === 'perfect')) || (gl === 'combo' && w === P && (e.k === 'combo' || e.k === 'chain'))) schoolHit(); }
         if (e.k === 'caught') { floatTxt(o2, 'CAUGHT!', '#ff5a4a', 1); shake = Math.max(shake, 9); hitStop = Math.max(hitStop, 0.09); }
         else if (e.k === 'denied') { floatTxt(o2, 'READ!', '#8fe3a0', 1); sfx.clack(); hitStop = Math.max(hitStop, 0.05); }
@@ -1040,8 +1057,8 @@ function boot() {
       else if (e.t === 'fail') { floatTxt(w, 'Missed · open', '#ff9d8a'); }
       else if (e.t === 'foul') { floatTxt(w, 'Foul!', '#ff5a4a'); gyoji_('Kinjite!'); }
       else if (e.t === 'whiff') { sfx.swish(); for (let i = 0; i < 3; i++) fx.push({ k: 'sweat', x: w.x + w.nx * 0.5, y: w.y + w.ny * 0.5, z: 1.3, vx: w.nx * 2.5 + (Math.random() - 0.5), vy: w.ny * 2.5 + (Math.random() - 0.5), vz: 0.6, life: 0.35 }); }
-      else if (e.t === 'onetwo') { if (w === P && cb && cb.o.goal === 'onetwo') schoolHit(); if (w === P) { floatTxt(w, 'One-two!', '#ffd97a'); if (lesson) { lesson.f = lesson.f || {}; lesson.f.onetwo = g.t; } } }
-      else if (e.t === 'punish') { if (w === E) coachLog('pun'); if (lesson && w === P) { lesson.f = lesson.f || {}; lesson.f.punish = g.t; } hitStop = Math.max(hitStop, 0.07); shake = Math.max(shake, 7); excite = Math.max(excite, 0.8); floatTxt(w, 'Whiff punished!', '#ffd97a'); }
+      else if (e.t === 'onetwo') { if (w === P && cb && cb.o.goal === 'onetwo') schoolHit(); if (w === P) { floatTxt(w, 'One-two!', '#ffd97a'); const ls = lst(); if (ls) { ls.f = ls.f || {}; ls.f.onetwo = g.t; } } }
+      else if (e.t === 'punish') { if (w === E) coachLog('pun'); const ls = lst(); if (ls && w === P) { ls.f = ls.f || {}; ls.f.punish = g.t; } hitStop = Math.max(hitStop, 0.07); shake = Math.max(shake, 7); excite = Math.max(excite, 0.8); floatTxt(w, 'Whiff punished!', '#ffd97a'); }
       else if (e.t === 'circle') { floatTxt(w, 'Circling the straw', '#9be58f'); puff(w.x, w.y, 8); excite = Math.max(excite, 0.7); }
       else if (e.t === 'laststand') { floatTxt(w, 'Last stand!', '#ffd97a'); sfx.gasp(); excite = 1; }
       else if (e.t === 'stumble') { floatTxt(w, '!? Stumble', '#ff9d8a'); puff(w.x, w.y, 6); }

@@ -43,10 +43,10 @@ const SK = [
   ['bpull', 'Belt pull', 'Gripping HAND, swipe away from him', 'Pulling throws and the force-down.', 3],
   ['lift', 'Lift', 'Gripping HAND, swipe up', 'Hoist him and carry him out, or twist him down.', 3, 'pow', 30],
   ['trip', 'Trips', 'TRIP button: tap, or swipe to choose', 'Hooks and sweeps. They only bite on a man already off balance.', 3],
-  ['arm', 'Arm and head throws', 'Free HAND, swipe away, up or down', 'Throws without the belt.', 3, 'tec', 30],
+  ['arm', 'Arm and head throws', 'At close range with a free HAND, swipe away, up or down', 'Throws without the belt.', 3, 'tec', 30],
   ['legthrow', 'Leg throws', 'Gripping HAND, swipe toward him', 'Throw with your leg hooked in.', 3, 'tec', 35],
   ['henka', 'Sidestep at the charge', 'Drag the left thumb up or down before you release', 'Jump aside as he charges.', 2, 'bal', 30],
-  ['heavy', 'Heavy techniques', 'Hold a button first, then swipe', 'Charged versions: hip throw, inner thigh throw, big trips.', 4, 'tec', 45]
+  ['heavy', 'Heavy techniques', 'Hold a gripping HAND or TRIP to charge, then swipe', 'Charged versions: hip throw, inner thigh throw, big trips.', 4, 'tec', 45]
 ];
 // Stable school: a new recruit's first days. Each lesson teaches one piece of the fight and unlocks a move when it is passed.
 const SCHOOL = [
@@ -66,7 +66,7 @@ const SKST = { pusher: 'shove', belt: 'throw', tech: 'trip', giant: 'lift' }, ST
 const HOME = [['apt', 'Your own apartment', 60, 'A quiet place away from the dormitory. 4 less fatigue every week.'], ['kitchen', 'A proper kitchen', 40, 'Eating adds 40% more weight.'], ['treat', 'Treatment room', 50, 'Resting heals injuries a week faster.'], ['share', 'Elder share', 300, 'Lets you stay in sumo as an elder when you retire, and open your own stable.']];
 const FAC = [['ring', 'Second practice ring', 120, 'All training +15% for your wrestlers.'], ['dorm', 'Bigger dormitory', 100, 'Room for four wrestlers instead of two.'], ['pot', 'Stable kitchen', 80, 'Your wrestlers gain weight 30% faster.'], ['clinic', 'Treatment room', 100, 'Clinic visits are free.']];
 const BUILDS = [['Big for his age', { kg: 14, pow: 4 }], ['Quick feet', { bal: 7, kg: -4 }], ['Never gets tired', { sta: 7 }], ['Clever hands', { tec: 7 }], ['Farm strong', { pow: 7 }]];
-const BOONS = { pow: ['Iron palms', 'Power +4'], tec: ['Clever hands', 'Technique +4'], bal: ['Rooted like a tree', 'Balance +4'], sta: ['Second wind', 'Stamina +4'], all: ['Whole body', 'Every stat +1.5'], heal: ['Deep sleep', 'Fatigue −30, injuries heal 2 weeks'], study: ['Flash of insight', '+2 progress on a technique you have not learned'] };
+const BOONS = { pow: ['Iron palms', 'Power +4'], tec: ['Clever hands', 'Technique +4'], bal: ['Rooted like a tree', 'Balance +4'], sta: ['Second wind', 'Stamina +4'], all: ['Whole body', 'Every stat +1.5'], heal: ['Deep sleep', 'Fatigue −30, injuries heal 2 weeks'], study: ['Flash of insight', 'Study an available move, or gain Technique when there is nothing to study'] };
 const KCAT = { oshidashi: 'push', oshitaoshi: 'push', tsukidashi: 'push', tsukitaoshi: 'push', yorikiri: 'belt', yoritaoshi: 'belt', tsuridashi: 'belt', kimedashi: 'belt', abisetaoshi: 'belt', waridashi: 'belt', hatakikomi: 'pull', hikiotoshi: 'pull', tsukiotoshi: 'pull', katasukashi: 'pull', hikkake: 'pull', tottari: 'pull', utchari: 'throw' };
 const EPI = { push: 'the Bulldozer', belt: 'the Vise', throw: 'the Whirlwind', pull: 'the Matador', trip: 'the Scythe' };
 const ITEMS = [['charm', 'Shrine charm', 12, 'Calmer at the charge: steadier on your feet in the first moments of every bout.'], ['tape', 'Wrist tape', 18, 'Power +3% in every bout.'], ['belt', 'A well-worn practice belt', 22, 'Technique +3% in every bout.'], ['sandals', 'Good sandals', 10, '1 less fatigue every week.'], ['tonic', 'Stamina tonic', 6, 'One use. Walk into your next tournament with no fatigue.']];
@@ -111,7 +111,7 @@ function mkCareer(api) {
   const S = () => api.save(); let c = null, mute = false;
   const show = h => { if (!mute) api.show(h); };
   const dj = () => S().dojo || null;
-  const sync = () => { c = S().career || null; if (c && c.hist && !c.arc) extras(c); if (c && c.hist && !c.world) { c.world = mkWorld(); c.prz = c.prz || { op: 0, fs: 0, te: 0 }; c.kin = c.kin || 0; } if (c && !c.sk) { c.sk = {}; c.skp = {}; c.home = c.home || {}; if (c.rank.d >= 3) for (const k of SK) c.sk[k[0]] = 1; else c.sk[SKST[stb().style]] = 1; } };
+  const sync = () => { c = S().career || null; if (c && c.hist && !c.arc) extras(c); if (c && c.hist && !c.world) { c.world = mkWorld(); c.prz = c.prz || { op: 0, fs: 0, te: 0 }; c.kin = c.kin || 0; } if (c && !c.skp) c.skp = {}; if (c && !c.sk) { c.sk = {}; c.skp = {}; c.home = c.home || {}; if (c.rank.d >= 3) for (const k of SK) c.sk[k[0]] = 1; else c.sk[SKST[stb().style]] = 1; } };
   const keep = () => { if (mute) return; S().career = c; api.store(); };
   function extras(w) { if (w.age == null) { const y = Math.floor(w.hist.length / 6); w.age = 15 + y; w.cm = Math.round(168 + Math.random() * 8 + Math.min(4, y) * 2.6); } w.xp = w.xp || 0; w.lvl = w.lvl || 1; w.chap = w.chap || w.hist.length; w.arc = w.arc || { resp: 0, slump: 0, hot: 0 }; w.bv = w.bv || [0, 0]; w.kw = w.kw || { push: 0, belt: 0, throw: 0, pull: 0, trip: 0 }; if (!w.boss) w.boss = { name: pick(['Kurogane', 'Onigashima', 'Raiden', 'Hagane', 'Tetsuzan']), color: '#2b2b33', trait: 'boss' }; return w; }
   const need = () => 50 + 30 * c.lvl;
@@ -174,7 +174,7 @@ function mkCareer(api) {
     const figs = two.map((x, i) => Object.assign(castFig(x.k, x.mood), { x: two.length === 1 ? 0.5 : i ? 0.72 : 0.28, pose: x.mood === 'angry' ? (x.k === 'rival' && i ? 'fist' : 'cross') : x.mood === 'grin' ? (x.k === 'master' ? 'cross' : 'wave') : x.mood === 'sad' ? 'sad' : x.k === 'boss' || x.k === 'master' ? 'cross' : 'down' }));
     return `<canvas class="cast" width="640" height="300" data-spec="${encodeURIComponent(JSON.stringify({ bg, figs }))}"></canvas>`;
   }
-  function boon(k, L) { const s = c.s; if (k === 'all') for (const x in s) s[x] = Math.min(100, s[x] + 1.5); else if (k === 'heal') { fatg(-30); heal(2, L || []); } else if (k === 'study') { const u = SK.filter(x => !c.sk[x[0]]); if (u.length) { const x = pick(u); c.skp[x[0]] = (c.skp[x[0]] || 0) + 2; if (c.skp[x[0]] >= x[4]) c.sk[x[0]] = 1; return `${x[1]}: ${c.sk[x[0]] ? 'unlocked.' : 'progress +2.'}`; } s.tec = Math.min(100, s.tec + 4); } else s[k] = Math.min(100, s[k] + 4); return BOONS[k][1] + '.'; }
+  function boon(k, L) { const s = c.s; if (k === 'all') for (const x in s) s[x] = Math.min(100, s[x] + 1.5); else if (k === 'heal') { fatg(-30); heal(2, L || []); } else if (k === 'study') { const u = SK.filter(k => !c.sk[k[0]] && !requirements(k).length && (c.skp[k[0]] || 0) < k[4]-1); if (u.length) { const k = u.find(k => k[0] === notebook().focus) || u[0]; c.skp[k[0]] = Math.min(k[4]-1,(c.skp[k[0]] || 0)+2); return k[1] + ': study brought you to ' + c.skp[k[0]] + '/' + k[4] + ' marks. Finish it on the clay.'; } s.tec = Math.min(100, s.tec + 4); return 'Your study went into Technique (up to +4).'; } else s[k] = Math.min(100, s[k] + 4); return BOONS[k][1] + '.'; }
   function xp(n, q) { c.xp += n; while (c.xp >= need()) { c.xp -= need(); c.lvl++; if (mute) { boon('all'); continue; } const ks = Object.keys(BOONS).sort(() => Math.random() - 0.5).slice(0, 3); (q || (c.q = c.q || [])).push({ ch: 'lvl', e: 'Level up', h: 'Level ' + c.lvl, t: 'Something has changed in the way you move. The seniors have noticed. Choose what grew.', o: ks.map(k => BOONS[k][0] + ' · ' + BOONS[k][1]), d: ks }); } }
   const epithet = () => { const k = c.kw, tot = k.push + k.belt + k.throw + k.pull + k.trip; if (tot < 6) return null; const top = Object.keys(k).sort((a, b) => k[b] - k[a])[0]; return k[top] / tot >= 0.4 ? top : null; };
   const cast = k => k === 'rival' ? { n: c.rival.name, c: c.rival.color } : k === 'boss' ? { n: c.boss.name, c: '#b23a2e' } : k === 'master' ? { n: stb().boss, c: '#444' } : k === 'senior' ? { n: capS(stb().senior), c: '#6b6b6b' } : { n: c.name, c: stb().color };
@@ -326,6 +326,29 @@ function mkCareer(api) {
     if (c.school >= SCHOOL.length) return api.show(`<p class="eyebrow">Stable school</p><h2>You have graduated</h2><p class="lede">You can drive, pull, read a shove, read a throw and set up a finish. The rest of the techniques are taught in the stable's weekly lessons, and the harder ones need the strength or skill to match.</p><div class="btns"><button data-a="c:hub" class="primary">Begin your career</button></div>`);
     schoolCard(`Passed: ${L.n}.${un ? ' Unlocked: ' + un[1] + '.' : ''}`);
   }
+  /* second term: the advanced Fight School lessons. Open once the foundation school is over, passed, skipped or never offered. */
+  const TERMXP = 20;
+  const termOpen = () => !!c && !!api.term && (c.school == null || c.school >= SCHOOL.length);
+  const termButton = () => termOpen() && api.term ?`<button data-a="c:term">Second term: combinations<small>${api.term().filter(L => (c.term2 || {})[L.n]).length} of ${api.term().length} passed</small></button>` : '';
+  function termCard(msg) {
+    const done = c.term2 || {};
+    api.show(`<p class="eyebrow">Stable school · second term</p><h2>Combinations</h2>${msg ? `<p class="lede">${msg}</p>` : ''}<p class="small">Five lessons with a practice partner. Every technique is open here. Each is worth ${TERMXP} XP the first time you pass it.</p><div class="btns">${api.term().map((L, i) => `<button data-a="c:term:${i}">${done[L.n] ? '✓ ' : ''}${L.n}</button>`).join('')}<button data-a="c:moves">Back to techniques</button></div>`);
+  }
+  function termLesson(i, msg) {
+    const L = api.term()[i]; if (!L) return termCard();
+    api.show(`<p class="eyebrow">Second term · lesson ${i + 1} of ${api.term().length}</p><h2>${L.n}</h2>${msg ? `<p class="lede">${msg}</p>` : ''}<p><b>How:</b> ${L.h}</p><div class="btns"><button data-a="c:termgo:${i}" class="primary">${(c.term2 || {})[L.n] ? 'Practise it again' : 'Step onto the practice ring'}</button><button data-a="c:term">All lessons</button></div>`);
+  }
+  function termStart(i) {
+    const L = api.term()[i]; if (!L) return termCard();
+    c.pend = { type: 'term', i }; keep();
+    return api.bout(pcfg(), { name: 'Keiko-kun', arche: 'dummy', mass: 130, skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, school: 1, drill: '_', sk: null, term: L.n, label: L.n, how: '' }));
+  }
+  function termDone(used) {
+    const i = c.pend.i, L = api.term()[i]; c.pend = null;
+    if (!L || !used) { keep(); return termLesson(i, 'Not yet. Have another go: there is no penalty for trying again.'); }
+    c.term2 = c.term2 || {}; const first = !c.term2[L.n]; if (first) { c.term2[L.n] = 1; xp(TERMXP); api.sfx('pick'); } keep();
+    return termCard(`Passed: ${L.n}.${first ? ` XP +${TERMXP}.` : ''}`);
+  }
   function hub() {
     sync(); if (!c) return dj() ? prospects() : intro(); if (c.q && c.q.length) return nextStory(); if (c.school != null && c.school < SCHOOL.length) return schoolCard(); if (c.t) return tourCard();
     const ready = c.wk > 4, T = (k, n) => `<button data-a="c:tab:${k}" class="${tab === k ? 'on' : ''}">${n}</button>`, act = ACTS[actOf(c.rank)];
@@ -431,22 +454,83 @@ function mkCareer(api) {
     if (c.plan.m === 'lesson') { const k = SK.find(x => x[0] === c.plan.k); c.pend = { type: 'drill' }; keep(); return api.bout(pcfg(), { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, drill: k[0], label: 'Drill: ' + k[1], how: k[1] + ': ' + k[2] + '. Land it on your partner.' })); }
     doWeek(null);
   }
+  const paths = [
+    {name:'Pressure', advice:'Meet his charge squarely. Once your hands reach him, tap PUSH twice with a short beat between taps. Pull as his balance breaks.', stat:'pow', moves:['shove','nodowa','heavy'], trials:[['charge','Win the opening collision'],['rhythm','Land two clean thrusts in rhythm'],['setup','Land a follow-up against an off-balance opponent']]},
+    {name:'Belt wrestling', advice:'Approach low and reach with one hand, then work the other inside. Tug him forward before you turn for the throw.', stat:'tec', moves:['shoot','throw','bpull','lift','legthrow'], trials:[['inside','Take an inside grip'],['double','Get both arms inside his'],['setup','Land a follow-up against an off-balance opponent']]},
+    {name:'Footwork and counters', advice:'Release the stick as his pull lands. If his shove falls short, step in and thrust before he regains his feet. When rocked backward, step sideways to recover.', stat:'bal', moves:['pull','swat','henka','trip','arm'], trials:[['defend','Brace against a pull or step with a throw'],['punish','Hit him in recovery after he misses'],['recover','Recover your footing early after a set-up']]}
+  ];
+  const parents = {nodowa:['shove'],heavy:['nodowa','throw'],throw:['shoot'],bpull:['throw'],lift:['shoot'],legthrow:['throw','trip'],swat:['pull'],henka:['swat'],trip:['pull'],arm:['swat','throw']};
+  const grades = ['Novice','Apprentice','Journeyman','Specialist'];
+  const targets = [[1,0,0],[2,1,0],[3,2,2]];
+  const skill = id => SK.find(k => k[0] === id);
+  function requirements(k) {
+    const missing = (parents[k[0]] || []).filter(id => !c.sk[id]).map(id => skill(id)[1]);
+    if (k[5] && c.s[k[5]] < k[6]) missing.push(STN[k[5]] + ' ' + k[6]);
+    return missing;
+  }
+  function notebook() {
+    return c.notebook || (c.notebook = {counts:{}, grades:{}, focus:null, last:[]});
+  }
+  function learnFromBout(evidence, lines, queue) {
+    if (!evidence || !evidence.length) return;
+    const book = notebook(), seen = new Set(evidence), notes = [];
+    const trials = new Map(paths.flatMap(path => path.trials));
+    for (const [key,label] of trials) if (seen.has(key) && (book.counts[key] || 0) < 3) {
+      book.counts[key] = (book.counts[key] || 0) + 1;
+      notes.push(label + ' (' + book.counts[key] + (book.counts[key] === 1 ? ' bout)' : ' bouts)'));
+    }
+    for (const path of paths) {
+      let grade = book.grades[path.stat] || 0;
+      while (grade < targets.length && targets[grade].every((n,i) => (book.counts[path.trials[i][0]] || 0) >= n)) {
+        book.grades[path.stat] = ++grade;
+        const delta = Math.min(2,100-c.s[path.stat]); c.s[path.stat] += delta;
+        xp(10 * grade, queue);
+        notes.push(path.name + ' · ' + grades[grade] + ' · +' + (10 * grade) + ' XP' + (delta ? ' and +' + f1(delta) + ' ' + STN[path.stat] : ''));
+      }
+    }
+    const k = skill(book.focus), path = k && paths.find(p => p.moves.includes(k[0]));
+    if (k && !c.sk[k[0]] && !requirements(k).length && path.trials.some(([id]) => seen.has(id))) {
+      c.skp[k[0]] = Math.min(k[4], (c.skp[k[0]] || 0) + 1);
+      if (c.skp[k[0]] === k[4]) { c.sk[k[0]] = 1; book.focus = null; notes.push('Learned ' + k[1] + '. ' + k[2]); }
+      else notes.push(k[1] + ' · ' + c.skp[k[0]] + '/' + k[4] + ' toward learning it');
+    }
+    if (notes.length) { book.last = notes; lines.push('Stablemaster’s notebook · ' + notes.join('. ') + '.'); }
+  }
   function lessonPick() {
-    const rows = SK.filter(k => !c.sk[k[0]]).map(k => { const ok = !k[5] || c.s[k[5]] >= k[6]; return `<button ${ok ? `data-a="c:k:${k[0]}"` : 'disabled'}>${k[1]}<small>${k[3]}<br>${k[2]} · ${ok ? `Progress ${c.skp[k[0]] || 0} of ${k[4]}` : `Needs ${STN[k[5]]} ${k[6]}`}</small></button>`; }).join('');
-    show(`<p class="eyebrow">Week ${c.wk} · Technique lesson</p><h2>What do you learn?</h2><p class="small">You drill it on a partner with the move switched on. Land it for double progress.</p><div class="btns">${rows || '<p class="small">You know every technique.</p>'}<button data-a="c:plan">Back</button></div>`);
+    const rows = SK.filter(k => !c.sk[k[0]]).map(k => {
+      const missing = requirements(k);
+      return `<button ${missing.length ? 'disabled' : 'data-a="c:k:'+k[0]+'"'}>${k[1]}<small>${k[2]} · ${missing.length ? 'Needs '+missing.join(' and ') : (c.skp[k[0]] || 0)+'/'+k[4]+' learned'}</small></button>`;
+    }).join('');
+    show(`<p class="eyebrow">Week ${c.wk}</p><h2>Technique lesson</h2><p class="small">Land the move on your partner for two practice marks.</p><div class="btns">${rows || 'You know every technique.'}<button data-a="c:plan">Back</button></div>`);
   }
   function moves() {
-    show(`<h2>Techniques</h2><p class="small">Always available: thrust, steady push, grab the belt, tug, belly bump, force out.</p><div class="book one">${SK.map(k => `<div class="${c.sk[k[0]] ? 'got' : ''}"><b>${k[1]}${c.sk[k[0]] ? '' : ' · locked'}</b><span>${k[2]}${c.sk[k[0]] ? '' : ` · ${c.skp[k[0]] || 0} of ${k[4]}${k[5] ? ` · needs ${STN[k[5]]} ${k[6]}` : ''}`}</span></div>`).join('')}</div><div class="btns"><button data-a="c:hub" class="primary">Back</button></div>`);
+    const book = notebook();
+    if (c.sk[book.focus]) book.focus = null;
+    const panels = paths.map(path => {
+      const grade = book.grades[path.stat] || 0, goal = targets[grade], current = path.moves.includes(book.focus);
+      const trials = path.trials.map(([id,label],i) => {
+        const count = book.counts[id] || 0, n = goal ? goal[i] : targets[2][i];
+        return n ? `<li>${label} <b>${Math.min(count,n)}/${n}</b></li>` : '';
+      }).join('');
+      const techniques = path.moves.map(id => {
+        const k = skill(id), missing = requirements(k), known = c.sk[id];
+        const status = known ? 'Learned' : missing.length ? 'Needs '+missing.join(' and ') : (c.skp[id] || 0)+'/'+k[4]+' marks';
+        return `<div class="tree-node"><b>${k[1]}</b><small>${status}</small><p>${k[3]} ${k[2]}.</p>${known || missing.length ? '' : book.focus === id ? '<strong>Current focus</strong>' : '<button data-a="c:focus:'+id+'">Focus on '+k[1]+'</button>'}</div>`;
+      }).join('');
+      return `<details class="career-path" ${current ? 'open' : ''}><summary>${path.name}<small>${grades[grade]} · ${path.moves.filter(id=>c.sk[id]).length}/${path.moves.length} moves</small></summary><div class="path-body"><p>${path.advice}</p><b>${goal ? 'Next grade · '+grades[grade+1] : 'Specialist record'}</b><ul>${trials}</ul>${goal ? '<p>Earn '+10*(grade+1)+' XP and up to +2 '+STN[path.stat]+'.</p>' : ''}${techniques}</div></details>`;
+    }).join('');
+    show(`<p class="eyebrow">${c.name} · Level ${c.lvl} · ${c.xp}/${need()} XP</p><h2>Technique notebook</h2><p class="small">Choose a move to study. In sparring or a tournament, apply any of its discipline’s three skills for one mark per bout, even in defeat. Weekly drills teach the move directly.</p>${panels}${book.focus ? '<p class="small">For your focus · '+paths.find(p=>p.moves.includes(book.focus)).trials.map(x=>x[1]).join(' / ')+'.</p>' : ''}${book.last.length ? '<div class="help"><b>Last entry</b><p>'+book.last.join('. ')+'.</p></div>' : ''}<div class="btns">${termButton()}<button data-a="c:hub">Back to stable</button></div>`);
   }
-  function doWeek(spar, used) {
+  function doWeek(spar, used, evidence) {
     const L = [], m = MORN.find(x => x.k === c.plan.m), a = c.plan.a, hard = m.k !== 'light';
+    if (m.k === 'spar' || m.k === 'degeiko') learnFromBout(evidence,L);
     if (m.st) { const g = gain(m.st, 3.2); L.push(`${m.n}: ${({ pow: 'Power', tec: 'Technique', bal: 'Balance', sta: 'Stamina' })[m.st]} +${f1(g)}.`); }
     else if (m.k === 'spar') { const b = spar ? 1.5 : 0.8; for (const k of ['pow', 'tec', 'bal', 'sta']) gain(k, b); gain('tec', 0.8); L.push(spar ? 'You won the practice bout. Every stat rose, technique most.' : 'You lost the practice bout. You still learned from it.'); }
     else if (m.k === 'degeiko') { const b = spar ? 1.7 : 1.1; for (const k of ['pow', 'tec', 'bal', 'sta']) gain(k, b); gain('tec', 1); c.arc.resp = (c.arc.resp || 0) + 1; c.dg = (c.dg || 0) + 1;
       L.push(spar ? `You beat ${c.rival.name} in his own ring. Nobody in his stable says a word. Every stat rose.` : `${c.rival.name} put you down in front of his stablemates, then pulled you up by the arm. Every stat rose.`);
       L.push(c.rvStudy ? `While you were there you saw what he drills: defence against your ${STUDY[c.rvStudy]}.` : pick([`On the way out he says, "Same time next month." It is not a question.`, `His stablemaster watches you leave and writes something down.`])); }
-    else if (m.k === 'lesson') { const k = SK.find(x => x[0] === c.plan.k), pts = (used ? 2 : 1) + (stb().own ? 1 : 0); c.skp[k[0]] = (c.skp[k[0]] || 0) + pts; gain('tec', 1.2);
-      if (c.skp[k[0]] >= k[4]) { c.sk[k[0]] = 1; L.push(`<b>Unlocked: ${k[1]}.</b> ${k[2]}. ${k[3]}`); } else L.push(`${k[1]}: ${used ? 'you landed it in the drill.' : 'you did not land it this time.'} Progress ${c.skp[k[0]]} of ${k[4]}.`); }
+    else if (m.k === 'lesson') { const k = SK.find(x => x[0] === c.plan.k), pts = used ? 2 + (stb().own ? 1 : 0) : 0; c.skp[k[0]] = (c.skp[k[0]] || 0) + pts; gain('tec', 1.2);
+      if (used && c.skp[k[0]] >= k[4]) { c.sk[k[0]] = 1; L.push(`<b>Unlocked: ${k[1]}.</b> ${k[2]}. ${k[3]}`); } else L.push(`${k[1]}: ${used ? 'you landed it in the drill.' : 'you did not land it this time.'} Progress ${c.skp[k[0]]} of ${k[4]}.`); }
     else L.push('An easy morning. Your body thanks you.');
     fatg(m.f); if (hard) c.kg -= 0.3;
     if (hard) { const p = (c.inj ? 0.22 : 0.02 + Math.max(0, c.fat - 55) * 0.004) * (1 + Math.max(0, (c.age || 15) - 30) * 0.1); if (Math.random() < p) hurt(L, 'in practice'); }
@@ -537,8 +621,8 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     else if (!win && Math.random() < 0.015 + Math.max(0, c.fat - 60) * 0.003) hurt(lines, 'in the fall');
     t.opp = null;
   }
-  function afterBout(win, kim, auto) {
-    const t = c.t, f = t.opp, L = []; settle(win, L); c.pend = null; if (win && kim) { const k = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : null); if (k) { c.kw[k]++; t.gk = t.gk || {}; t.gk[k] = (t.gk[k] || 0) + 1; } } if (f && f.rival && win) t.gr = 1; if (f && f.rival && win && kim) { const k2 = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : 'thrust'), cls = k2 === 'push' || k2 === 'thrust' ? 'thrust' : k2 === 'belt' ? 'grab' : k2; c.rvHow = c.rvHow || {}; c.rvHow[cls] = (c.rvHow[cls] || 0) + 1; const top = Object.keys(c.rvHow).sort((a, b) => c.rvHow[b] - c.rvHow[a])[0]; if (c.rvHow[top] >= 2 && c.rvStudy !== top) { c.rvStudy = top; c.rvNew = 1; } } keep();
+  function afterBout(win, kim, auto, evidence) {
+    const t = c.t, f = t.opp, L = []; settle(win, L); if (!auto) learnFromBout(evidence,L,t.xq); c.pend = null; if (win && kim) { const k = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : null); if (k) { c.kw[k]++; t.gk = t.gk || {}; t.gk[k] = (t.gk[k] || 0) + 1; } } if (f && f.rival && win) t.gr = 1; if (f && f.rival && win && kim) { const k2 = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : 'thrust'), cls = k2 === 'push' || k2 === 'thrust' ? 'thrust' : k2 === 'belt' ? 'grab' : k2; c.rvHow = c.rvHow || {}; c.rvHow[cls] = (c.rvHow[cls] || 0) + 1; const top = Object.keys(c.rvHow).sort((a, b) => c.rvHow[b] - c.rvHow[a])[0]; if (c.rvHow[top] >= 2 && c.rvStudy !== top) { c.rvStudy = top; c.rvNew = 1; } } keep();
     if (f && f.boss) L.unshift(win ? `${f.name} looks at his own hands as if they belong to someone else. You against him: ${c.bv[0]}–${c.bv[1]}.` : `${f.name} is already walking away before you hit the clay. You against him: ${c.bv[0]}–${c.bv[1]}.`);
     if (f && f.rival && c.rvNew) { c.rvNew = 0; L.push(`Word comes back from his stable: ${f.name} has started drilling against your ${STUDY[c.rvStudy]}, every morning, before anyone else is up. Beat him another way next time.`); keep(); }
     if (f && f.rival) L.unshift(win ? pick([`${f.name} stares at the clay for a long time. Head to head: ${c.rv[0]}–${c.rv[1]}.`, `"Enjoy it," ${f.name} says on the way past. Head to head: ${c.rv[0]}–${c.rv[1]}.`]) : pick([`${f.name} taps his chest twice at you and walks off. Head to head: ${c.rv[0]}–${c.rv[1]}.`, `"Still mine," ${f.name} says. Head to head: ${c.rv[0]}–${c.rv[1]}.`]));
@@ -742,6 +826,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   /* routing */
   function act(a) {
     sync();
+    if (c && c.pend && c.pend.type === 'term') { c.pend = null; keep(); } // a term bout that was interrupted never counts
     if (a === 'open') return hub(); if (a === 'prol') return prologue(); if (a === 'prolskip') return afterPrologue(null); if (a === 'pick') { if (!draft) return intro(); return pickStable(); } if (a === 'names') return pickName();
     if (c && a === 'school' && c.school != null && c.school < SCHOOL.length) { const L = SCHOOL[c.school]; c.pend = { type: 'school' }; keep(); return api.bout(pcfg(), L.real ? { name: 'Junior stablemate', arche: 'pusher', mass: Math.round(c.kg + 4), skill: 0.14, str: 0.72, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' } : { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, school: 1, drill: L.drill || '_', goal: L.goal, dummy: L.dummy, label: L.n, how: L.h })); }
     if (c && a === 'schoolskip' && c.school != null) { c.school = SCHOOL.length; keep(); return hub(); }
@@ -752,6 +837,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'pros') { if (!dj()) return hub(); return prospects(); }
     if (a.slice(0, 2) === 'pr' && dj()) return recruit(+a.slice(2));
     if (!c) return hub();
+    if (a === 'term' || a.startsWith('term:') || a.startsWith('termgo:')) { if (!termOpen()) return hub(); const [k, i] = a.split(':'); return i == null ? termCard() : k === 'term' ? termLesson(+i) : termStart(+i); }
     if (a.startsWith('folio:')) { const [, from, slot] = a.split(':'); return wrestlerProfile(from, Number(slot)); }
     if (a.slice(0, 4) === 'tab:') { tab = a.slice(4); return hub(); } if (a === 'rivals') return rivals(); if (a === 'troph') return trophies(); if (a === 'sheet') return sheet();
     if (a === 'moves') return moves(); if (a === 'home') return home(); if (a === 'retire') return retireAsk();
@@ -763,7 +849,10 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'wipe') return show(`<h2>Retire ${c.name}?</h2><p class="lede">${dj() ? 'He leaves the stable for good.' : 'This ends the career for good and starts a new story.'}</p><div class="btns"><button data-a="c:wipe2">Yes, retire</button><button data-a="c:hub" class="primary">No, keep going</button></div>`);
     if (a === 'wipe2') { const D = dj(); if (D && D.bench.length) { const w = D.bench.shift(); w.coins = c.coins; c = w; keep(); return hub(); } if (D) { D.coins = c.coins; D.year = c.year; D.bi = c.bi; } c = null; S().career = null; api.store(); return hub(); }
     if (a === 'plan') { if (c.wk > 4) return hub(); return planM(); }
-    if (a === 'm:lesson') return lessonPick(); if (a.slice(0, 2) === 'k:') { const k = SK.find(x => x[0] === a.slice(2)); if (!k || c.sk[k[0]]) return lessonPick(); c.plan = { m: 'lesson', k: k[0] }; return planA(); }
+    if (a.startsWith('focus:')) {
+      const k = skill(a.slice(6)); if (k && !c.sk[k[0]] && !requirements(k).length) { notebook().focus = k[0]; keep(); } return moves();
+    }
+    if (a === 'm:lesson') return lessonPick(); if (a.slice(0, 2) === 'k:') { const k = SK.find(x => x[0] === a.slice(2)); if (!k || c.sk[k[0]] || requirements(k).length) return lessonPick(); c.plan = { m: 'lesson', k: k[0] }; return planA(); }
     if (a.slice(0, 2) === 'm:') { c.plan = { m: a.slice(2) }; return planA(); }
     if (a.slice(0, 2) === 'a:') { if (!c.plan) return planM(); c.plan.a = a.slice(2); return runWeek(); }
     if (a === 'ev0' || a === 'ev1') return evPick(+a.slice(2));
@@ -777,9 +866,9 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'pauto' && c.t.po) return playoffDone(autoBout(c.t.po).win);
     hub();
   }
-  function result(win, kim, used) {
+  function result(win, kim, used, evidence) {
     sync(); if (!c && draft && draft.pend) return afterPrologue(!!win); if (!c || !c.pend) return hub(); const ty = c.pend.type;
-    if (ty === 'school') return schoolDone(win, used); if (ty === 'drill') return doWeek(null, used); if (ty === 'spar') return doWeek(win); if (ty === 'playoff') return playoffDone(win); afterBout(win, kim, false);
+    if (ty === 'term') return termDone(used); if (ty === 'school') return schoolDone(win, used);if (ty === 'drill') return doWeek(null, used); if (ty === 'spar') return doWeek(win, false, evidence); if (ty === 'playoff') { const notes = [], q = c.t.xq = c.t.xq || []; learnFromBout(evidence, notes, q); if (notes.length) q.push(['Playoff', 'On the clay', notes.join('¶')]); return playoffDone(win); } if (ty === 'bout') return afterBout(win, kim, false, evidence); return hub();
   }
   sync();
   return { body: () => { sync(); return c ? { shp: bodyShape(), sc: clamp(0.8 + (c.kg - 80) / 400 + ((c.cm || 175) - 170) * 0.004, 0.78, 1.08), txt: `Age ${c.age} · ${Math.round(c.cm)} cm · ${Math.round(c.kg)} kg` } : null; }, st: () => { sync(); return { sek: !!c && sek(), oz: !!c && c.rank.d === 6 && c.rank.n <= -2 }; }, act, result, has: () => { sync(); return !!c || !!dj(); }, label: () => { sync(); return c ? `${c.name} · ${rankName(c.rank)}${dj() ? ' · ' + dj().name + ' stable' : ''}` : 'Your stable'; }, _c: () => c, _banzuke: (cc, r, w, l) => { c = cc; return banzuke(r, w, l); } };

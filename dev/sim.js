@@ -532,10 +532,15 @@ function exec(g, w, o, sp) {
   // fighting spirit: at full meter your next heavy move cannot be read down
   if (w.kiai && CLS(sp)) { rm = Math.max(rm, 1) * TUNE.kiaiPow; rk = 'kiai'; w.kiai = false; w.sp = 0; }
   w.rdm = rm;
+  const drillGrip = g.drillId && sp.t === 'hand' && hand(w, sp.k).g;
   switch (sp.t) {
     case 'shove': ok = shove(g, w, o); break; case 'slap': ok = slapDown(g, w, o); break; case 'swat': ok = sideDeflect(g, w, o, sp.s || 1); break;
     case 'nodowa': ok = nodowa(g, w, o); heavy = false; break; case 'lift': ok = lift(g, w, o); heavy = false; break;
     case 'trip': ok = trip(g, w, o, sp.dir); break; case 'hand': ok = handTech(g, w, o, sp.k, sp.dir); break;
+  }
+  if (g.drillId && w === g.a && ok && w.last && w.last.t === g.t && w.last.act !== 'liftfail' && !['denied','perfect','rode'].includes(rk)) {
+    const id = sp.t === 'hand' ? (drillGrip ? {side:'throw',down:'bpull',up:'lift',fwd:'legthrow'}[sp.dir] : 'arm') : sp.t === 'slap' ? 'pull' : sp.t;
+    if (id === g.drillId || (g.drillId === 'heavy' && c > 0.5 && (sp.t === 'trip' || sp.t === 'hand'))) g.ev.push({t:'drillLanded',w});
   }
   if (ok && rk) { const up = (x, v) => { if (x.kiai) return; x.sp = Math.min(1, (x.sp || 0) + v); if (x.sp >= 1) { x.kiai = true; g.ev.push({ t: 'kiai', w: x }); } };
     if (rk === 'combo' || rk === 'chain' || rk === 'caught' || rk === 'broke') up(w, TUNE.spHit); if (ans) up(w, TUNE.spHit); if (rk === 'denied' || rk === 'perfect' || rk === 'rode') up(o, rk === 'perfect' ? TUNE.spRead * 1.4 : TUNE.spRead); }
