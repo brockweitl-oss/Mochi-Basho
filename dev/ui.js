@@ -123,14 +123,18 @@ function boot() {
   let vsLayout = false, lefty = false, wide = false; // lefty: the stick on the right, the buttons on the left (Settings)
   // keyboard play: on a computer with a mouse, or as soon as a key is pressed, prompts name keys instead of thumbs and swipes; a touch on the screen switches back
   let kbd = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches); // a laptop with a touchscreen still starts with keys; touching the screen switches
-  const KT = [[/Hold both thumbs down/g, 'Hold Space'], [/hold both thumbs/g, 'hold Space'], [/Hold BOTH thumbs on the screen/g, 'Hold Space'], [/lift them both/g, 'let go of Space'],
-    [/Left thumb: drag toward him all-out, away for a forearm charge, up or down to sidestep/g, 'As you release: hold D to charge all-out · W slap · S grab · F thrust'],
-    [/Swipe up to throw salt/g, 'Press Space to throw salt'], [/Tap both thumbs together to clap/g, 'Press Space to clap'], [/Hold to lift your leg/g, 'Hold Space to lift your leg'],
-    [/hold to move · quick swipe = big step/g, 'WASD move · C light · Shift big step'], [/Tap each HAND once to grab\. Hold a button to see its moves\./g, 'Tap Q and E to grab. Hold J, K, Q or E to see its moves.'],
-    [/Swipe PUSH/g, 'Hold J and press'], [/swipe PUSH/g, 'hold J and press'], [/Swipe (?:a gripping HAND|a gripping hand|a HAND|a hand|that HAND|the SAME hand)/g, 'Hold Q or E and press'], [/swipe (?:a gripping HAND|a gripping hand|a HAND|a hand|that HAND|the SAME hand)/g, 'hold Q or E and press'],
-    [/swipe it down/g, 'press ↓'], [/Thrust to break it/g, 'Tap J to break it'], [/Let go of the stick/g, 'Let go of WASD'], [/the stick/g, 'WASD'], [/\bL HAND\b/g, 'Q'], [/\bR HAND\b/g, 'E'], [/\bthat HAND\b/g, 'that hand (Q or E)'], [/\bBUMP\b/g, 'J'], [/\bPUSH\b/g, 'J'], [/\bTRIP\b/g, 'K'], [/\bthumbs\b/g, 'keys']];
-  const kt = s => { if (!kbd || !s) return s; for (const [a, b] of KT) s = s.replace(a, b); return s; };
-  document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') kbd = false; }, true);
+  let padOn = false; // a controller was used last: prompts name its buttons
+  const mkKT = pad => { const L = pad ? { fist: 'A', launch: 'As you release: left stick right = all-out · up slap · down grab · X thrust', move: 'Left stick moves · LT light step · RT big step', grab: 'Tap X and B to grab. Hold A, Y, X or B to see its moves.', pushAim: 'Press A with the right stick aimed', handAim: 'Press X or B with the right stick aimed', down: 'aim the right stick down and press it', brk: 'Tap A to break it', letgo: 'Let go of the left stick', stick: 'the left stick', lh: 'X', rh: 'B', hh: 'that hand (X or B)', push: 'A', trip: 'Y', thumbs: 'sticks' } : { fist: 'Space', launch: 'As you release: hold D to charge all-out · W slap · S grab · F thrust', move: 'WASD move · C light · Shift big step', grab: 'Tap K and L to grab. Hold J, I, K or L to see its moves.', pushAim: 'Press J together with W/A/S/D', handAim: 'Press K or L together with W/A/S/D', down: 'press S with it', brk: 'Tap J to break it', letgo: 'Let go of WASD', stick: 'WASD', lh: 'K', rh: 'L', hh: 'that hand (K or L)', push: 'J', trip: 'I', thumbs: 'keys' };
+    const lc = t => t.charAt(0).toLowerCase() + t.slice(1);
+    return [[/Hold both thumbs down/g, 'Hold ' + L.fist], [/hold both thumbs/g, 'hold ' + L.fist], [/Hold BOTH thumbs on the screen/g, 'Hold ' + L.fist], [/lift them both/g, 'let go of ' + L.fist],
+      [/Left thumb: drag toward him all-out, away for a forearm charge, up or down to sidestep/g, L.launch],
+      [/Swipe up to throw salt/g, 'Press ' + L.fist + ' to throw salt'], [/Tap both thumbs together to clap/g, 'Press ' + L.fist + ' to clap'], [/Hold to lift your leg/g, 'Hold ' + L.fist + ' to lift your leg'],
+      [/hold to move · quick swipe = big step/g, L.move], [/Tap each HAND once to grab\. Hold a button to see its moves\./g, L.grab],
+      [/Swipe PUSH/g, L.pushAim], [/swipe PUSH/g, lc(L.pushAim)], [/Swipe (?:a gripping HAND|a gripping hand|a HAND|a hand|that HAND|the SAME hand)/g, L.handAim], [/swipe (?:a gripping HAND|a gripping hand|a HAND|a hand|that HAND|the SAME hand)/g, lc(L.handAim)],
+      [/swipe it down/g, L.down], [/Thrust to break it/g, L.brk], [/Let go of the stick/g, L.letgo], [/the stick/g, L.stick], [/\bL HAND\b/g, L.lh], [/\bR HAND\b/g, L.rh], [/\bthat HAND\b/g, L.hh], [/\bBUMP\b/g, L.push], [/\bPUSH\b/g, L.push], [/\bTRIP\b/g, L.trip], [/\bthumbs\b/g, L.thumbs]]; };
+  const KT = mkKT(false), KTP = mkKT(true);
+  const kt = s => { if (!kbd || !s) return s; for (const [a, b] of (padOn ? KTP : KT)) s = s.replace(a, b); return s; };
+  document.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') { kbd = false; padOn = false; document.body.classList.remove('pad'); } }, true);
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth || 360; H = cv.clientHeight || 640; cv.width = W * DPR; cv.height = H * DPR;
     try { const cs = getComputedStyle($('safe')); SAFE.t = parseFloat(cs.paddingTop) || 0; SAFE.b = parseFloat(cs.paddingBottom) || 0; SAFE.l = parseFloat(cs.paddingLeft) || 0; SAFE.r = parseFloat(cs.paddingRight) || 0; } catch (e) { }
@@ -458,7 +462,7 @@ function boot() {
   const r3 = v => Math.round((v || 0) * 1000) / 1000;
   function chargeHeld() {
     const bits = { push: 1, pad: 1, trip: 2, hl: 4, hr: 8 };
-    let mask = (keys.j ? 1 : 0) | (keys.k ? 2 : 0) | (keys.q ? 4 : 0) | (keys.e ? 8 : 0);
+    let mask = (keys.j ? 1 : 0) | (keys.i ? 2 : 0) | (keys.k ? 4 : 0) | (keys.l ? 8 : 0);
     for (const p of ptr.values()) if ((p.role === 'btn' || p.role === 'pad') && !p.fired) mask |= bits[p.btn] || 0;
     return mask;
   }
@@ -880,7 +884,7 @@ function boot() {
     <br><b>Back on the straw with a grip:</b> last-stand pivot.</p>
     <p><b>Slip a shove.</b> With both belts free, take a big step sideways just before a two-handed shove lands. His weight carries forward, giving you a brief chance to slap him down. A belt grip or a well-set-up shove beats the sidestep.</p>
     <p><b>He learns</b> Keep doing the same thing and a good opponent starts answering it: catching your thrusting arm, refusing to lean when you pull, sitting down on your throws. Mix it up.</p>
-    <p class="small">Keyboard: WASD move (C light, Shift step) · J push · K trip · Q / E hands · hold one of those and press an arrow to swipe it · X let go · Space for fists and ritual · at GO hold D to charge all-out, W slap, S grab, F thrust · Esc or P pauses · Enter picks the highlighted menu choice. A mouse click works as both fists.</p></div>
+    <p class="small">Keyboard: WASD move (C light, Shift step) · J push · K / L hands · I trip · press W A S D with a button for the heavy move in that direction · hold a button, then press an arrow, to charge it · Space or X let go · Space for fists and ritual · at GO hold D to charge all-out, W slap, S grab, F thrust · Esc or P pauses · Enter picks the highlighted menu choice. A mouse click works as both fists.</p><p class="small">Xbox controller: left stick moves (LT light step, RT big step) · A push · X / B hands · Y trip · aim the right stick and press a button for its heavy move · hold a button, then flick the right stick, to charge it · LB or RB let go · A for fists and ritual · Start pauses · D-pad and A choose in menus, B goes back.</p></div>
     <div class="btns"><button data-a="title" class="primary">Back</button></div>`);
   }
   function toBook() {
@@ -1124,33 +1128,90 @@ function boot() {
   cv.addEventListener('pointermove', e => { if (gx()) { asGuest(() => moveH(e)); return; } if (ptr2.has(e.pointerId)) withP2(() => moveH(tf(e))); else moveH(e); });
   const upR = e => { if (gx()) { asGuest(() => up(e)); return; } if (ptr2.has(e.pointerId)) withP2(() => up(tf(e))); else up(e); };
   cv.addEventListener('pointerup', upR); cv.addEventListener('pointercancel', upR);
+  /* Keyboard and controller input. Buttons: J push, K left hand, L right hand, I trip (Q and E still work for the hands). A direction key (W A S D) pressed with a button
+     within a fifth of a second makes the heavy move in that direction, at once. Walking while you tap a button stays a plain tap. Push fires on press, not on release. */
+  const BK = { j: 'push', k: 'hl', l: 'hr', i: 'trip' }, KALIAS = { q: 'k', e: 'l' }, AIM = { w: [0, -40], s: [0, 40], a: [-40, 0], d: [40, 0] };
+  let pend = null; // a push pressed a moment ago, held back a few frames in case a direction follows
+  const gp = { on: false, sx: 0, sy: 0, ax: 0, ay: 0, lt: false, rt: false, dashed: 0, prev: {}, vk: {}, navT: 0, navD: null };
+  function aimNow(e) {
+    if (e && e.gp) { const m = hyp(gp.ax, gp.ay); return m > 0.55 ? [gp.ax / m * 40, gp.ay / m * 40] : null; }
+    let best = null, bt = -9; for (const k in AIM) if (keys[k] && time - (keys['t_' + k] || -9) <= 0.2 && keys['t_' + k] > bt) { bt = keys['t_' + k]; best = AIM[k]; } return best;
+  }
   function keyDown(e) {
-    const k = e.key.toLowerCase(); if (keys[k]) return; kbd = true;
+    let k = e.key.toLowerCase(); k = KALIAS[k] || k; if (keys[k]) return; kbd = true; if (!e.gp) { padOn = false; document.body.classList.remove('pad'); }
     { const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return; } // typing a ring name or a fight code is not a move
     if (k === 'escape' || (k === 'p' && panel.hidden)) { if (!panel.hidden && paused) { const r = panel.querySelector('[data-a="resume"]'); if (r) { r.click(); e.preventDefault(); return; } } else if (!pauseBtn.hidden) { pauseBtn.click(); e.preventDefault(); return; } }
     if (k === 'enter' && !panel.hidden && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#panel button'))) { const pr = panel.querySelector('button.primary'); if (pr) { pr.click(); e.preventDefault(); return; } }
     keys[k] = true; keys['t_' + k] = time; audioOn();
     if (phase === 'ritual' && k === ' ') { const st = rit && rit.steps[rit.i]; if (st === 'shiko') ritDown({ id: -1 }); else if (st === 'salt' && rit.wait <= 0) { salt(P, 0.7); salt(E, 0.6); ritDone(0.7); } else if (st === 'clap' && rit.wait <= 0) clapDone(0.8); }
     if (live()) {
-      const arrow = { arrowleft: [-40, 0], arrowright: [40, 0], arrowup: [0, -40], arrowdown: [0, 40] }[k];
-      if (k === 'x') { if (gx()) netAct({ a: 'r' }); else hq(() => { release(P, 'l'); release(P, 'r'); }); }
-      else if (k === 'q' || k === 'e') { const hd = hand(P, k === 'q' ? 'l' : 'r'); guide = k === 'q' ? 'hl' : 'hr'; if (!hd.g && !hd.want && hd.mk <= 0) { if (gx()) netAct({ a: 'w', k: k === 'q' ? 'l' : 'r' }); else hq(() => { hd.want = true; }); keys[k + 'n'] = 1; } }
-      else if (k === 'j') guide = 'push'; else if (k === 'k') guide = 'trip';
+      const arrow = { arrowleft: [-40, 0], arrowright: [40, 0], arrowup: [0, -40], arrowdown: [0, 40] }[k], bt = BK[k];
+      if (k === 'x' || k === ' ') { if (gx()) netAct({ a: 'r' }); else hq(() => { release(P, 'l'); release(P, 'r'); }); }
+      else if (bt) {
+        guide = bt;
+        if (bt === 'hl' || bt === 'hr') { const kk = bt === 'hl' ? 'l' : 'r', hd = hand(P, kk); if (!hd.g && !hd.want && hd.mk <= 0) { if (gx()) netAct({ a: 'w', k: kk }); else hq(() => { hd.want = true; }); keys[k + 'n'] = 1; } }
+        const aim = aimNow(e);
+        if (aim) { keys[k + 'f'] = 1; swipe(bt, aim[0], aim[1], 0); }
+        else if (bt === 'push') pend = { b: bt, k, t: time };
+      }
+      else if (AIM[k]) { if (pend && time - pend.t < 0.07) { const b = pend.b, pk = pend.k; pend = null; keys[pk + 'f'] = 1; swipe(b, AIM[k][0], AIM[k][1], 0); } }
       else if (arrow) {
-        const held = keys['q'] ? 'q' : keys['e'] ? 'e' : keys['k'] ? 'k' : keys['j'] ? 'j' : null, b = held === 'q' ? 'hl' : held === 'e' ? 'hr' : held === 'k' ? 'trip' : 'push';
-        if (held) keys[held + 'f'] = 1; swipe(b, arrow[0], arrow[1], held ? clamp((time - keys['t_' + held] - 0.25) / 0.55, 0, 1) : 0);
+        const held = keys['k'] ? 'k' : keys['l'] ? 'l' : keys['i'] ? 'i' : keys['j'] ? 'j' : null, b = held === 'k' ? 'hl' : held === 'l' ? 'hr' : held === 'i' ? 'trip' : 'push';
+        if (held) keys[held + 'f'] = 1; if (held === 'j') pend = null; swipe(b, arrow[0], arrow[1], held ? clamp((time - keys['t_' + held] - 0.25) / 0.55, 0, 1) : 0);
       }
     }
     if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
   }
   function keyUp(e) {
-    const k = e.key.toLowerCase(); keys[k] = false; if (phase === 'ritual' && k === ' ') ritUp(null);
-    if (!live()) return; const dur = time - (keys['t_' + k] || 0), b = { q: 'hl', e: 'hr', k: 'trip', j: 'push' }[k]; if (!b) return;
+    let k = e.key.toLowerCase(); k = KALIAS[k] || k; keys[k] = false; if (phase === 'ritual' && k === ' ') ritUp(null);
+    if (!live()) { if (pend && pend.k === k) pend = null; return; } const dur = time - (keys['t_' + k] || 0), b = BK[k]; if (!b) return;
+    if (pend && pend.k === k) { pend = null; tapBtn('push', 0); return; }
+    if (keys[k + 't']) { keys[k + 't'] = 0; return; }
     if (keys[k + 'f']) { keys[k + 'f'] = 0; return; } if (keys[k + 'n']) { keys[k + 'n'] = 0; return; }
     if (b === 'trip') tapBtn('trip', clamp((dur - 0.25) / 0.55, 0, 1)); else if (dur < 0.25) tapBtn(b, 0);
   }
   window.addEventListener('keydown', e => gx() && phase === 'bout' ? asGuest(() => keyDown(e)) : keyDown(e));
   window.addEventListener('keyup', e => gx() && phase === 'bout' ? asGuest(() => keyUp(e)) : keyUp(e));
+
+  /* Xbox / standard gamepad. Left stick and D-pad move; right stick aims the heavy move of the button you press (or flick it while a button is held to charge).
+     A push, X left hand, B right hand, Y trip, LB or RB let go, LT light step, RT big step, Start pause. Buttons become the same key events the keyboard sends. */
+  function padKey(type, key) { const ev = new KeyboardEvent(type, { key, bubbles: true, cancelable: true }); ev.gp = 1; window.dispatchEvent(ev); }
+  function padSync(want) { for (const k in gp.vk) if (!want[k]) { delete gp.vk[k]; padKey('keyup', k); } for (const k in want) if (!gp.vk[k]) { gp.vk[k] = 1; padKey('keydown', k); } }
+  function padReset() { padSync({}); gp.on = false; gp.sx = gp.sy = gp.ax = gp.ay = 0; gp.lt = gp.rt = false; gp.prev = {}; gp.lock = {}; if (padOn) { padOn = false; document.body.classList.remove('pad'); } }
+  function padMenu(lx, ly, dpx, dpy, ry, ed) {
+    const list = [...panel.querySelectorAll('button, a[href], summary, input, select')].filter(el => !el.disabled && el.offsetParent !== null && el.type !== 'hidden');
+    const dir = (dpy < 0 || ly < -0.6 || dpx < 0 || lx < -0.6) ? -1 : (dpy > 0 || ly > 0.6 || dpx > 0 || lx > 0.6) ? 1 : 0; let step = 0;
+    if (dir && dir !== gp.navD) { step = dir; gp.navT = time + 0.4; } else if (dir && time > gp.navT) { step = dir; gp.navT = time + 0.12; } gp.navD = dir;
+    const cur = list.indexOf(document.activeElement);
+    if (step && list.length) { const n = list.length; let i; if (cur < 0) { const pr = list.indexOf(panel.querySelector('button.primary')); i = pr >= 0 ? pr : 0; } else i = (cur + step + n) % n; list[i].focus({ preventScroll: true }); try { list[i].scrollIntoView({ block: 'nearest' }); } catch (err) { } }
+    if (ed[0]) { if (cur >= 0) document.activeElement.click(); else { const pr = panel.querySelector('button.primary') || list[0]; if (pr) pr.click(); } }
+    else if (ed[1]) { const bk = panel.querySelector('[data-a="back"],[data-a="close"],[data-a="cancel"],[data-a="resume"]'); if (bk) bk.click(); }
+    if (Math.abs(ry) > 0.2) panel.scrollTop += ry * 14;
+  }
+  function pollPad() {
+    let pad = null; try { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (let i = 0; i < l.length; i++) if (l[i] && l[i].connected) { pad = l[i]; break; } } catch (err) { }
+    if (!pad) { if (gp.on) padReset(); return; }
+    const B = i => !!(pad.buttons[i] && pad.buttons[i].pressed), V = i => (pad.buttons[i] ? pad.buttons[i].value : 0);
+    const dz = (x, y, t) => { const m = hyp(x, y); if (m < t) return [0, 0]; const q = Math.min(1, (m - t) / (1 - t)) / m; return [x * q, y * q]; };
+    const [lx, ly] = dz(pad.axes[0] || 0, pad.axes[1] || 0, 0.2), [rx, ry] = dz(pad.axes[2] || 0, pad.axes[3] || 0, 0.25);
+    const dpx = (B(15) ? 1 : 0) - (B(14) ? 1 : 0), dpy = (B(13) ? 1 : 0) - (B(12) ? 1 : 0);
+    const act = hyp(lx, ly) > 0.3 || hyp(rx, ry) > 0.3 || !!dpx || !!dpy || pad.buttons.some(b => b && b.pressed);
+    if (!act && !gp.on) return; // a pad that has not been touched leaves keyboard and touch alone
+    if (act && !padOn) { gp.on = true; padOn = true; kbd = true; document.body.classList.add('pad'); }
+    gp.lock = gp.lock || {}; gp.sx = clamp(lx + dpx, -1, 1); gp.sy = clamp(ly + dpy, -1, 1); gp.ax = rx; gp.ay = ry; gp.lt = V(6) > 0.4 || B(6); gp.rt = V(7) > 0.4 || B(7);
+    const ed = {}; for (const i of [0, 1, 2, 3, 4, 5, 9]) { const n = B(i); ed[i] = n && !gp.prev[i]; gp.prev[i] = n; }
+    if (ed[9]) { padKey('keydown', 'escape'); padKey('keyup', 'escape'); }
+    if (!panel.hidden) { padSync({}); padMenu(lx, ly, dpx, dpy, ry, ed); return; }
+    if (ed[0] && (phase === 'replay' || phase === 'kensho' || phase === 'intro')) { for (const t of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(t, { pointerId: 77, pointerType: 'mouse', clientX: W / 2, clientY: H * 0.3, bubbles: true })); }
+    const lv = live(), want = {}, held = !!(gp.vk.j || gp.vk.k || gp.vk.l || gp.vk.i);
+    for (const i of [0, 1, 2, 3, 4, 5]) { if (!lv) { if (B(i)) gp.lock[i] = true; } else if (gp.lock[i] && !B(i)) gp.lock[i] = false; }
+    if (lv) { if (B(0) && !gp.lock[0]) want.j = 1; if (B(2) && !gp.lock[2]) want.k = 1; if (B(1) && !gp.lock[1]) want.l = 1; if (B(3) && !gp.lock[3]) want.i = 1; if ((B(4) && !gp.lock[4]) || (B(5) && !gp.lock[5])) want.x = 1; }
+    else { if (B(0)) want[' '] = 1; if (B(2)) want.f = 1; if (lx > 0.5) want.d = 1; if (ly < -0.5) want.w = 1; if (ly > 0.5) want.s = 1; }
+    padSync(want);
+    const dirNow = hyp(rx, ry) > 0.55 ? (Math.abs(rx) >= Math.abs(ry) ? (rx > 0 ? 'arrowright' : 'arrowleft') : (ry > 0 ? 'arrowdown' : 'arrowup')) : null;
+    if (lv && dirNow && dirNow !== gp.dir && held && (keys.j || keys.k || keys.l || keys.i)) { padKey('keydown', dirNow); padKey('keyup', dirNow); }
+    gp.dir = dirNow;
+  }
   function playerInput() {
     let sx = 0, sy = 0, pushing = false; const ott = { l: false, r: false }, draw = { l: false, r: false }; let any = null;
     for (const p of ptr.values()) {
@@ -1161,12 +1222,13 @@ function boot() {
         else if (p.btn === 'hl' || p.btn === 'hr') { const k = p.btn === 'hl' ? 'l' : 'r'; if (held) { if (hand(P, k).g) draw[k] = true; else ott[k] = true; } }
       }
     }
-    if (!flip) for (const [key, k] of [['q', 'l'], ['e', 'r']]) if (keys[key] && time - keys['t_' + key] > 0.22 && !keys[key + 'f']) { if (hand(P, k).g) draw[k] = true; else ott[k] = true; }
+    if (!flip) for (const [key, k] of [['k', 'l'], ['l', 'r']]) if (keys[key] && time - keys['t_' + key] > 0.22 && !keys[key + 'f']) { if (hand(P, k).g) draw[k] = true; else ott[k] = true; }
     if (!flip) { let kx = 0, ky = 0; if (keys['a']) kx -= 1; if (keys['d']) kx += 1; if (keys['w']) ky -= 1; if (keys['s']) ky += 1; const km = keys['c'] ? 0.5 : 1; sx += kx * km; sy += ky * km; if (keys['shift'] && (kx || ky) && !keys.dashed) { keys.dashed = 1; doDash(kx, ky); } if (!keys['shift']) keys.dashed = 0; }
     if (!flip && keys['j'] && time - keys['t_j'] > 0.22 && !keys.jf) pushing = true;
+    if (!flip && gp.on) { const lm = gp.lt ? 0.5 : 1; sx += gp.sx * lm; sy += gp.sy * lm; if (gp.rt && !gp.dashed && (Math.abs(gp.sx) > 0.38 || Math.abs(gp.sy) > 0.38)) { gp.dashed = 1; doDash(Math.abs(gp.sx) > 0.38 ? Math.sign(gp.sx) : 0, Math.abs(gp.sy) > 0.38 ? Math.sign(gp.sy) : 0); } if (!gp.rt) gp.dashed = 0; }
     const m = hyp(sx, sy); if (m > 1) { sx /= m; sy /= m; }
     P.sx = sx; P.sy = sy; P.pushing = pushing; P.ott = ott; P.draw = draw;
-    if (!any && !keys['q'] && !keys['e'] && !keys['j'] && !keys['k'] && !flip) guide = null;
+    if (!any && !keys['k'] && !keys['l'] && !keys['j'] && !keys['i'] && !flip) guide = null; if (pend) { if (!live()) pend = null; else if (time - pend.t >= 0.045) { const pk = pend.k; pend = null; keys[pk + 't'] = 1; tapBtn('push', 0); } }
     if (queued) { if (time > queued.until || queued.fn()) queued = null; }
   }
 
@@ -1895,18 +1957,20 @@ function boot() {
   }
   function pill(t, x, y, col, align) { ctx.font = '700 11px "Zen Maru Gothic", system-ui, sans-serif'; const w2 = ctx.measureText(t).width + 12, x0 = align === 'right' ? x - w2 : align === 'center' ? x - w2 / 2 : x; ctx.fillStyle = 'rgba(16,20,42,0.82)'; ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.rect(x0, y - 9, w2, 18); ctx.fill(); ctx.stroke(); ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.fillText(t, x0 + 6, y + 4); return w2; }
   // a small key cap, for keyboard players: which key drives the control it sits on
-  function keycap(t, x, y) { ctx.font = '700 10px system-ui, sans-serif'; const w2 = Math.max(16, ctx.measureText(t).width + 10); ctx.fillStyle = '#1c1e2b'; rrect(x - w2 / 2, y - 8 + 2, w2, 16, 4); ctx.fill(); ctx.fillStyle = '#f3efe4'; rrect(x - w2 / 2, y - 8, w2, 16, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(t, x, y + 4); }
+  const PADCAP = { WASD: 'L-STICK', J: 'A', K: 'X', L: 'B', I: 'Y', X: 'LB', SPACE: 'A' };
+  function keycap(t, x, y) { if (padOn) t = PADCAP[t] || t; ctx.font = '700 10px system-ui, sans-serif'; const w2 = Math.max(16, ctx.measureText(t).width + 10); ctx.fillStyle = '#1c1e2b'; rrect(x - w2 / 2, y - 8 + 2, w2, 16, 4); ctx.fill(); ctx.fillStyle = '#f3efe4'; rrect(x - w2 / 2, y - 8, w2, 16, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(t, x, y + 4); }
   // on a wide screen the keys are listed beside the handheld, outside the match screen
-  const LEGEND = [['Move', 'W A S D'], ['Light step', 'hold C'], ['Big step', 'Shift + dir'], ['Push · thrust', 'J'], ['Trip', 'K'], ['Left hand', 'Q'], ['Right hand', 'E'], ['Use a move', 'hold J/K/Q/E + arrow'], ['Let go', 'X'], ['Fists · ritual', 'Space'], ['Charge all-out', 'hold D at GO'], ['Charge style', 'W / S / F at GO'], ['Pause', 'Esc or P'], ['Menu choice', 'Enter · Tab']];
+  const LEGEND = [['Move', 'W A S D'], ['Light step', 'hold C'], ['Big step', 'Shift + dir'], ['Push · thrust', 'J'], ['Left hand', 'K'], ['Right hand', 'L'], ['Trip', 'I'], ['Heavy move', 'W A S D + button'], ['Charge it', 'hold, then arrow'], ['Let go', 'Space or X'], ['Fists · ritual', 'Space'], ['Charge all-out', 'hold D at GO'], ['Launch style', 'W / S / F at GO'], ['Pause', 'Esc or P'], ['Menu choice', 'Enter · Tab']];
+  const LEGENDP = [['Move', 'L stick'], ['Light step', 'hold LT'], ['Big step', 'RT + stick'], ['Push · thrust', 'A'], ['Left hand', 'X'], ['Right hand', 'B'], ['Trip', 'Y'], ['Heavy move', 'R stick + button'], ['Charge it', 'hold, flick R'], ['Let go', 'LB or RB'], ['Fists · ritual', 'hold A'], ['Charge all-out', 'stick → at GO'], ['Launch style', 'stick ↑ ↓ · X'], ['Pause', 'Start'], ['Menu', 'D-pad · A · B']];
   function legend() {
     if (!kbd || vsLayout) return; let x0, w2, top, bot;
     if (wide) { x0 = SAFE.l + 12; w2 = SCR.x - 22 - SAFE.l; top = SCR.y; bot = Math.min(STK.y - STK.r - 34, FIST.y - FIST.r - 34); }
     else { const room = DEV.x - 24; if (room < 200) return; w2 = Math.min(300, room); x0 = Math.max(16, DEV.x - 24 - w2); top = 16; bot = H - 16; }
-    if (w2 < 190) return; const lh = clamp((bot - top - 52) / LEGEND.length, 0, 25); if (lh < 17) return; const h2 = 52 + LEGEND.length * lh;
+    if (w2 < 190) return; const LG = padOn ? LEGENDP : LEGEND, lh = clamp((bot - top - 52) / LG.length, 0, 25); if (lh < 17) return; const h2 = 52 + LG.length * lh;
     let y0 = wide ? top : Math.max(16, (H - h2) / 2); ctx.fillStyle = 'rgba(255,255,255,0.05)'; rrect(x0, y0, w2, h2, 14); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.stroke();
     if (wide) { ctx.fillStyle = 'rgba(16,20,42,0.78)'; rrect(x0, y0, w2, h2, 14); ctx.fill(); }
-    text('Keyboard', x0 + 16, y0 + 30, 16, '#ffd97a', 'left'); y0 += 52;
-    for (const [what, key] of LEGEND) { ctx.font = '500 12px "Zen Maru Gothic", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(what, x0 + 16, y0 + 4); ctx.font = '700 11px system-ui, sans-serif'; const kw = ctx.measureText(key).width + 12; ctx.fillStyle = '#f3efe4'; rrect(x0 + w2 - 16 - kw, y0 - 9, kw, 18, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(key, x0 + w2 - 16 - kw / 2, y0 + 4); y0 += lh; }
+    text(padOn ? 'Controller' : 'Keyboard', x0 + 16, y0 + 30, 16, '#ffd97a', 'left'); y0 += 52;
+    for (const [what, key] of LG) { ctx.font = '500 12px "Zen Maru Gothic", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(what, x0 + 16, y0 + 4); ctx.font = '700 11px system-ui, sans-serif'; const kw = ctx.measureText(key).width + 12; ctx.fillStyle = '#f3efe4'; rrect(x0 + w2 - 16 - kw, y0 - 9, kw, 18, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(key, x0 + w2 - 16 - kw / 2, y0 + 4); y0 += lh; }
   }
   function controls() {
     let st = null; for (const p of ptr.values()) if (p.role === 'stick') st = p;
@@ -1927,7 +1991,7 @@ function boot() {
     }
     if (hp && chg > 0) { const b = BT[hp.btn]; ctx.strokeStyle = '#ffd97a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 5, -Math.PI / 2, -Math.PI / 2 + TAU * chg); ctx.stroke(); }
     if (holding()) button(BT.rel, 'LET GO', '', '#c8463c', 0);
-    if (kbd) { keycap('WASD', bx, by - STK.r - 14); keycap('Q', BT.hl.x, BT.hl.y - BT.hl.r - 9); keycap('E', BT.hr.x, BT.hr.y - BT.hr.r - 9); keycap('K', BT.trip.x, BT.trip.y + BT.trip.r + 12); keycap('J', BT.push.x, BT.push.y + BT.push.r + 12); if (holding()) keycap('X', BT.rel.x + BT.rel.r + 14, BT.rel.y); }
+    if (kbd) { keycap('WASD', bx, by - STK.r - 14); keycap('K', BT.hl.x, BT.hl.y - BT.hl.r - 9); keycap('L', BT.hr.x, BT.hr.y - BT.hr.r - 9); keycap('I', BT.trip.x, BT.trip.y + BT.trip.r + 12); keycap('J', BT.push.x, BT.push.y + BT.push.r + 12); if (holding()) keycap('X', BT.rel.x + BT.rel.r + 14, BT.rel.y); }
     // guide: what tap, hold and each swipe will do right now for the button under your thumb
     const gy = STRIP.y + 33, gx = DEV.cx, fw = fwNow();
     if (vsLayout) { text((flip ? 'Player 2 · ' : 'Player 1 · ') + P.name, DEV.cx, STRIP.y + 20, 12, flip ? '#9fd0ff' : '#ffd97a', 'center', false); return; }
@@ -2027,6 +2091,7 @@ function boot() {
   function frame(ts) {
     const rdt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016); lastTs = ts; time += rdt; excite = Math.max(0, excite - rdt * 0.5); shake = Math.max(0, shake - rdt * 40); flash = Math.max(0, flash - rdt * 3);
     slowT = Math.max(0, slowT - rdt); const dt = rdt * (slowT > 0 ? 0.3 : 1);
+    try { pollPad(); } catch (err) { }
     pauseBtn.hidden = !(g && !net.role && !paused && panel.hidden && (phase === 'intro' || phase === 'kensho' || phase === 'ritual' || phase === 'walk' || phase === 'shikiri' || phase === 'bout' || phase === 'reset'));
     if (net.role === 'host') hostTick(); else if (net.role === 'guest') guestTick();
     if (g && !paused && !gx()) {

@@ -63,6 +63,11 @@ Brock runs Claude and Codex together on this repo; both edit `dev/` at the same 
 - Claude has worked on: the renderer (`limb`, `bone`, `orb`, `motes`, hall light), keyboard/desktop play (`kbd`, `kt`, `keycap`, `legend`), left-handed layout (`lefty`), Save clip (`clip*`), all in `ui.js`; page meta tags in `head.html`.
 - Codex has worked on: career bout card and wrestler folio, rematch, best-of-three, ranked server (`server/`), `packW` in `sim.js`.
 
+### Controls rebuilt for competitive play (Claude, 2026-11-29)
+- Keyboard: J push (fires on press), K left hand, L right hand, I trip (Q/E still work as hands), Space or X let go. Press W/A/S/D with a button (direction first, or within 0.07 s after a push) for that heavy move at once; walking while tapping stays a plain tap. Hold a button then press an arrow still charges it. Arrow alone still fires a push heavy. Code: `BK`, `AIM`, `aimNow`, `keyDown`, `keyUp`, `pend` in `ui.js`.
+- Xbox controller (standard mapping, Gamepad API, `pollPad` called at the top of `frame`): left stick / D-pad move, right stick aims the heavy move of the button pressed (or flick it while holding a button to charge), A push, X left hand, B right hand, Y trip, LB/RB let go, LT light step, RT big step, Start pause. Menus: D-pad or left stick moves focus, A clicks, B goes back, right stick scrolls. Before the bout A is the fists, X = thrust launch, left stick picks the launch style. Pad buttons are turned into synthetic key events (`padKey`) so keyboard and pad share one code path. Prompts and the legend switch to controller names (`padOn`, `mkKT`, `LEGENDP`).
+- Tested with Playwright: real key presses and a mocked `navigator.getGamepads` (every heavy direction, flick-to-charge, dash, pause, menu focus). Never tested with a real controller.
+
 ### Keyboard and desktop play (Claude, 2026-11-28)
 - On a computer (fine pointer, no touch) or after any key press, `kbd` is on: prompts go through `kt()` and name keys (Space, D at GO, J/K/Q/E + arrows, X). A touch switches back.
 - Keycaps sit on the deck buttons; on wide screens a keyboard legend is drawn left of the handheld, outside the match screen.
