@@ -132,7 +132,9 @@ function boot() {
   // real recordings: any of these files in a snd/ folder next to the page replace the synthesized sound
   const SMP = {}, SMPN = ['crowd_loop', 'cheer', 'gasp', 'clash', 'slap', 'fall', 'stomp', 'salt', 'clappers', 'taiko'];
   let smpTried = false;
-  function loadSmp() { if (smpTried || !AC || typeof fetch !== 'function' || !/github\.io$|^localhost$/.test(location.hostname)) return; smpTried = true; for (const n of SMPN) { fetch('snd/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? AC.decodeAudioData(b) : null).then(buf => { if (buf) SMP[n] = buf; }).catch(() => { }); } }
+  function loadSmp() { if (smpTried || !AC || typeof fetch !== 'function') return;
+    const base = window.claude ? 'https://brockweitl-oss.github.io/Mochi-Basho/snd/' : 'snd/';
+    smpTried = true; for (const n of SMPN) { fetch(base + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? AC.decodeAudioData(b) : null).then(buf => { if (buf) SMP[n] = buf; }).catch(() => { }); } }
   function playS(n, v) { try { const s2 = AC.createBufferSource(), g2 = AC.createGain(); s2.buffer = SMP[n]; g2.gain.value = v; s2.connect(g2); g2.connect(MG); s2.start(); } catch (e) { } }
   function noise(d, v, fq) { if (!AC) return; try { const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; const at = Math.min(n * 0.08, AC.sampleRate * 0.006); for (let i = 0; i < n; i++) { const w0 = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w0 * 0.099046; b1 = 0.963 * b1 + w0 * 0.2965164; b2 = 0.57 * b2 + w0 * 1.0526913; const e0 = 1 - i / n; a[i] = (b0 + b1 + b2 + w0 * 0.1848) * 0.32 * e0 * e0 * Math.min(1, i / at); } const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = fq || 800; g.gain.value = v || 0.2; s.buffer = b; s.connect(f); f.connect(g); g.connect(MG); s.start(); } catch (e) { } }
   // a sung call: a reedy voice with a slow wobble, for the caller and the referee
@@ -140,9 +142,9 @@ function boot() {
   const later = (fn, ms) => setTimeout(() => { try { fn(); } catch (e) { } }, ms);
   const sfx = { thud: v => { if (SMP.clash) return playS('clash', Math.min(1, 0.6 * (v || 1))); tone(78, 0.3, 'sine', 0.55 * (v || 1), 34); tone(150, 0.1, 'triangle', 0.22 * (v || 1), 70); noise(0.1, 0.3 * (v || 1), 240); }, clack: () => tone(1400, 0.07, 'square', 0.12, 900), slap: () => SMP.slap ? playS('slap', 0.6) : (noise(0.06, 0.5, 1700), tone(700, 0.035, 'triangle', 0.12, 260)), swish: () => noise(0.25, 0.12, 3500), cheer: v => SMP.cheer ? playS('cheer', Math.min(1, 0.5 * (v || 1))) : (noise(1.1, 0.12 * (v || 1), 620), noise(0.9, 0.08 * (v || 1), 1150), sfx.applause && sfx.applause(0.9)), drum: () => tone(140, 0.3, 'triangle', 0.4, 70), grip: () => tone(520, 0.08, 'triangle', 0.15), brk: () => tone(260, 0.08, 'triangle', 0.12), whoosh: () => noise(0.18, 0.18, 1400),
     ki: () => { if (SMP.clappers) return playS('clappers', 0.7); tone(1850, 0.09, 'triangle', 0.22, 1700); tone(2750, 0.06, 'sine', 0.14, 2600); tone(1100, 0.04, 'sine', 0.1, 900); noise(0.02, 0.2, 3000); },
-    kiRoll: () => { let t = 0; for (let i = 0; i < 9; i++) { later(sfx.ki, t); t += Math.max(75, 420 * Math.pow(0.78, i)); } },
+    kiRoll: () => { if (SMP.clappers) return playS('clappers', 0.7); let t = 0; for (let i = 0; i < 9; i++) { later(sfx.ki, t); t += Math.max(75, 420 * Math.pow(0.78, i)); } },
     taiko: v => { if (SMP.taiko) return playS('taiko', Math.min(1, 0.7 * (v || 1))); tone(126, 0.55, 'sine', 0.6 * (v || 1), 48); tone(190, 0.18, 'triangle', 0.18 * (v || 1), 90); noise(0.04, 0.35 * (v || 1), 260); },
-    taikoRoll: () => { [0, 380, 760, 1000, 1120].forEach((t, i) => later(() => sfx.taiko(i > 2 ? 0.7 : 1), t)); },
+    taikoRoll: () => { if (SMP.taiko) return playS('taiko', 0.7); [0, 380, 760, 1000, 1120].forEach((t, i) => later(() => sfx.taiko(i > 2 ? 0.7 : 1), t)); },
     call: () => voice([300, 345, 330, 372, 300], 1.5, 0.2), call2: () => voice([280, 320, 300, 352, 330, 280], 1.6, 0.2),
     shout: () => voice([520, 470, 400], 0.3, 0.26), shout2: () => voice([430, 520, 500, 380], 0.55, 0.24),
     gasp: () => { if (SMP.gasp) return playS('gasp', 0.7); noise(0.7, 0.07, 600); },
