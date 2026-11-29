@@ -369,7 +369,7 @@ function boot() {
   function chargeHeld() {
     const bits = { push: 1, pad: 1, trip: 2, hl: 4, hr: 8 };
     let mask = (keys.j ? 1 : 0) | (keys.k ? 2 : 0) | (keys.q ? 4 : 0) | (keys.e ? 8 : 0);
-    for (const p of ptr.values()) if (p.role === 'btn' && !p.fired) mask |= bits[p.btn] || 0;
+    for (const p of ptr.values()) if ((p.role === 'btn' || p.role === 'pad') && !p.fired) mask |= bits[p.btn] || 0;
     return mask;
   }
   function netAct(a) { net.seq++; net.acts.push(Object.assign({ q: net.seq }, a)); if (net.acts.length > (net.ranked ? 32 : 10)) net.acts.shift(); netPub(); }
@@ -382,7 +382,7 @@ function boot() {
     w.kickT = n(19); w.kickK = a[20] === 'l' ? 'l' : 'r'; w.legOut = n(21); w.oneLeg = n(22); w.lifted = n(23); w.open = n(24); w.stagger = n(25); w.st = n(26); w.wt = n(27); w.launched = !!a[28]; w.edgeBrace = !!a[29]; w.nx = n(30); w.ny = n(31); w.d = n(32);
     const od = a[33] || []; w.ott = { l: !!od[0], r: !!od[1] }; w.draw = { l: !!od[2], r: !!od[3] }; w.pushing = !!a[34]; w.loseT = n(35) >= 0 ? n(35) : null; w.last = { act: typeof a[36] === 'string' ? a[36] : null, t: gt - n(37) }; w.big = Array.isArray(a[38]) ? { act: String(a[38][0]), t: gt - (+a[38][1] || 0) } : null; w.hip = n(39); w.hipBump = n(40); w.vx = n(41); w.vy = n(42); if (a.length >= 49) { w.side = a[43]; w.sp = n(44); w.kiai = !!a[45]; w.fallKind = a[46]; w.bowK = n(47); w.walk = n(48); } }
   function snapshot() { return { b: net.bid, ready: !!net.hostReady, score: net.score, ph: phase, t: r3(g.t), ven: VEN, sk: sk && sk.t != null ? [sk.go != null ? 1 : 0, r3(sk.t), r3(sk.a1), r3(sk.a2)] : 0, d: dec ? [dec.d.W === P ? 'a' : dec.d.W === E ? 'b' : 0, dec.d.kim || 0, dec.shown ? 1 : 0, dec.d.rematch ? 1 : 0, dec.d.mono ? 1 : 0] : 0, a: Sim.packW(P, g.t), z: Sim.packW(E, g.t), ev: net.evBuf, gy: [r3(GY.x), r3(GY.y)] }; }
-  function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, ranked: false, requeue: null, rating: null, peerT: 0, score: [0, 0], announcedBout: -1, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
+  function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, ranked: false, requeue: null, rating: null, standing: null, peerT: 0, score: [0, 0], announcedBout: -1, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
   function netLost() { const was = net.role; netLeave(); g = null; phase = 'title'; skipBtn.hidden = true; show(`<h2>Match over</h2><p class="lede">${was === 'guest' ? 'The host' : 'Your opponent'} left, or the connection dropped.</p><div class="btns"><button data-a="online" class="primary">Back to head to head</button><button data-a="title">Title</button></div>`); }
   function prepW(w) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); w.shp = w.shp || { belly: 1, chest: 1, leg: 1, tall: 1 }; w.sek = true; w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
   function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), me = Object.assign(cfgOf({ nm: lookCfg().name, lk: [lookCfg().color, lookCfg().skin, lookCfg().trait, lookCfg().wideK] }), {}); mode = 'online'; g = newGame(hostCfg, net.ranked ? net.selfCfg : me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 0 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
@@ -412,13 +412,16 @@ function boot() {
     const side = (who, n) => `<div><span>${who}</span><b>${n}</b><span class="ob-pips" aria-hidden="true">${[0, 1].map(i => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span></div>`;
     return `<div class="ob-score" role="group" aria-label="Series score: you ${mine}, ${name} ${theirs}. First to two.">${side('You', mine)}<em aria-hidden="true">–</em>${side(name, theirs)}</div>`;
   }
+  function standingLine(standing) {
+    return standing ? `<p class="small">#${standing.place} · ${standing.rank} · ${standing.wins}–${standing.losses} series</p>` : '';
+  }
   function onlineResult(d) {
     const mine = gx() ? 1 : 0, win = d.W === (gx() ? E : P), done = matchFinished();
     const bout = net.score[0] + net.score[1];
     show(`<p class="eyebrow">${net.ranked ? 'Ranked' : 'Best of three'} · Bout ${bout}</p><h1 class="${win ? 'win' : 'loss'}">${done ? 'Match' : 'Bout'} ${win ? 'won' : 'lost'}</h1>
       ${onlineScore(net.score[mine], net.score[1 - mine], (gx() ? P : E).name)}
       <p class="kim"><i>${KIM[d.kim][0]}</i><b>${d.kim}</b><span>${KIM[d.kim][1]}</span></p>
-      ${net.ranked && done ? `<p class="ob-rating">Rating · ${net.rating}</p>` : ''}<div class="btns"><button data-a="${net.ranked && done ? 'ranked' : 'onagain'}" class="primary">${net.ranked && done ? 'Find next opponent' : done ? 'Rematch' : 'Next bout'}</button><button data-a="onleave">Leave</button></div>`);
+      ${net.ranked && done ? `<p class="ob-rating">Rating · ${net.rating}</p>${standingLine(net.standing)}` : ''}<div class="btns"><button data-a="${net.ranked && done ? 'ranked' : 'onagain'}" class="primary">${net.ranked && done ? 'Find next opponent' : done ? 'Rematch' : 'Next bout'}</button>${net.ranked && done ? '<button data-a="standings">Ranked banzuke</button>' : ''}<button data-a="onleave">Leave</button></div>`);
   }
   function updateRematchButton(peerReady, mineReady) {
     const button = panel.querySelector('[data-a="onagain"]');
@@ -473,9 +476,9 @@ function boot() {
     const ws = new WebSocket(endpoint);
     let peer = null, latest = 0, lastInput = '', lastSent = 0, lastEdges = '';
     function finishRanked(message) {
-      const rating = net.rating;
+      const rating = net.rating, standing = net.standing;
       netLeave(); g = null; phase = 'title'; skipBtn.hidden = true;
-      show(`<p class="eyebrow">Ranked · Best of three</p><h2>Ranked match</h2><p class="lede">${message}</p>${rating != null ? `<p class="ob-rating">Rating · ${rating}</p>` : ''}<div class="btns"><button data-a="ranked" class="primary">Queue again</button><button data-a="online">Back</button></div>`);
+      show(`<p class="eyebrow">Ranked · Best of three</p><h2>Ranked match</h2><p class="lede">${message}</p>${rating != null ? `<p class="ob-rating">Rating · ${rating}</p>${standingLine(standing)}` : ''}<div class="btns"><button data-a="ranked" class="primary">Queue again</button><button data-a="standings">Ranked banzuke</button><button data-a="online">Back</button></div>`);
     }
     net.role = 'guest'; net.ranked = true;
     net.nr = {
@@ -504,7 +507,8 @@ function boot() {
     ws.onmessage = event => {
       const m = JSON.parse(event.data);
       if (m.rating != null) net.rating = m.rating;
-      if (m.type === 'queued') show(`<p class="eyebrow">Ranked · Best of three</p><h2>Ranked queue</h2><p class="ob-rating">Rating · ${net.rating}</p><p class="ob-wait" role="status">Waiting for an opponent</p><p class="small">First to two bout wins. Once paired, leaving forfeits the match.</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
+      if ('standing' in m) net.standing = m.standing;
+      if (m.type === 'queued') show(`<p class="eyebrow">Ranked · Best of three</p><h2>Ranked queue</h2><p class="ob-rating">Rating · ${net.rating}</p>${standingLine(net.standing)}<p class="ob-wait" role="status">Waiting for an opponent</p><p class="small">First to two bout wins. Once paired, leaving forfeits the match.</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
       if (m.type === 'paired') {
         peer = { presence: { role: 'host', nm: m.opponent.name, lk: [m.opponent.color, m.opponent.skin, 'none', 1] } };
         net.selfCfg = m.self;
@@ -517,11 +521,41 @@ function boot() {
     };
     show('<p class="eyebrow">Ranked · Best of three</p><h2>Connecting to ranked…</h2><div class="btns"><button data-a="onleave">Cancel</button></div>');
   }
+  async function rankedBoard() {
+    if (!rankedPath) return toOnline();
+    if (net.ranked && matchFinished()) { netLeave(); g = null; phase = 'title'; }
+    show('<h2>Ranked banzuke</h2><p data-board-status role="status">Loading standings…</p><div class="btns"><button data-a="online">Back to head to head</button></div>');
+    const loading = panel.querySelector('[data-board-status]');
+    try {
+      const url = new URL(rankedPath,location.href); url.pathname = url.pathname.replace(/\/$/,'') + '/standings';
+      const response = await fetch(url,{cache:'no-store'});
+      if (!response.ok) throw new Error('standings unavailable');
+      const data = await response.json();
+      if (!loading.isConnected) return;
+      const {me, rules} = data;
+      const safe = value => String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+      const record = p => p.wins+'–'+p.losses;
+      function qualification(p) {
+        if (p.rank === 'Yokozuna') return 'Active Yokozuna';
+        if (p.eligibleAt !== null) {
+          const hours = Math.max(1,Math.ceil((p.eligibleAt-data.asOf)/3600000));
+          return 'Yokozuna watch · hold your place for '+(hours>=48 ? Math.ceil(hours/24)+' more days' : hours+' more hours');
+        }
+        return 'Yokozuna qualification · '+Math.min(rules.series,p.wins+p.losses)+'/'+rules.series+' series · '+
+          Math.min(rules.opponents,p.opponents)+'/'+rules.opponents+' opponents · '+(p.place<=rules.places?'top ten':'reach the top ten');
+      }
+      const rows = data.leaders.map(p=>`<tr class="${p.you?'board-self':''}"><th scope="row">${p.place}</th><td><b>${safe(p.name)}${p.you?' · You':''}</b><small>${safe(p.rank)} · #${p.number}</small></td><td>${p.rating}</td><td>${record(p)}</td></tr>`).join('');
+      const profile = me ? `<section class="board-profile"><p class="eyebrow">Your standing · #${me.place}</p><h3>${safe(me.rank)}</h3><p>${me.rating} Elo · ${record(me)} series</p><p>${qualification(me)}</p>${me.titles.length?'<p>Career titles · '+me.titles.map(safe).join(' · ')+'</p>':''}</section>` : '<p class="help">Finish your first ranked series to appear on the board.</p>';
+      show(`<p class="eyebrow">Online ranked</p><h2>Ranked banzuke</h2>${profile}${rows ? '<table class="rank-board"><caption>Top 50 rikishi</caption><thead><tr><th>Place</th><th>Rikishi</th><th>Elo</th><th>W–L</th></tr></thead><tbody>'+rows+'</tbody></table>' : '<p>No rated series yet.</p>'}
+        <details class="board-rules"><summary>Ranks, titles and promotion</summary><p>After ${rules.series} rated series against ${rules.opponents} opponents, hold a top-ten place for ${rules.days} continuous days. Leaving the top ten resets the clock. The Yokozuna title stays on your record. The active rank requires a current qualifying streak.</p><p>${data.ranks.map(([elo,name])=>safe(name)+' · '+elo+'+').join('<br>')}</p><p>Win 1, 10 and 50 series to earn First Victory, Ten-Win Veteran and Ring General. Ties in Elo are ordered by wins, then fewer losses, then earliest registration.</p></details>
+        <div class="btns"><button data-a="ranked" class="primary">Find ranked match</button><button data-a="standings">Refresh standings</button><button data-a="online">Back to head to head</button></div>`);
+    } catch (err) { if (loading && loading.isConnected) show('<h2>Ranked banzuke</h2><p>Could not load the standings.</p><div class="btns"><button data-a="standings">Try again</button><button data-a="online">Back</button></div>'); }
+  }
   function toOnline() {
     const text = v => String(v).replace(/[<>&]/g, '');
     const records = (table, title) => { const rows = Object.entries(table || {}).slice(-6); return rows.length ? `<div class="ob-records"><p class="lbl">${title}</p><ul>${rows.map(([n, r]) => `<li>${text(n)} <b>${+r[0] || 0}–${+r[1] || 0}</b></li>`).join('')}</ul></div>` : ''; };
     const hh = records(save.h2hSeries, 'Your match records'), old = records(save.h2h, 'Earlier single bouts');
-    show(`<p class="eyebrow">Best of three</p><h2>Head to head</h2><p class="lede">First to two bout wins takes the match.</p>${hh}${old}${hh || old ? '<p class="small">Records show wins–losses, yours first.</p>' : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns">${rankedPath ? '<button data-a="ranked" class="primary">Find ranked match<small>Best of three · leaving a paired match forfeits</small></button>' : ''}<button data-a="onhost" class="primary">Create a match</button></div><label class="lbl ob-label" for="oncode">Or join with a code</label><div class="nmrow ob-join"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="oncode-hint" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><p id="oncode-hint" class="small" aria-live="polite">4 letters. You can also paste an invite link.</p><div class="btns"><button data-a="title">Back</button></div>`);
+    show(`<p class="eyebrow">Best of three</p><h2>Head to head</h2><p class="lede">First to two bout wins takes the match.</p>${hh}${old}${hh || old ? '<p class="small">Records show wins–losses, yours first.</p>' : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns">${rankedPath ? '<button data-a="ranked" class="primary">Find ranked match<small>Best of three · leaving a paired match forfeits</small></button><button data-a="standings">Ranked banzuke<small>Leaderboard, ranks and career titles</small></button>' : ''}<button data-a="onhost" class="primary">Create a match</button></div><label class="lbl ob-label" for="oncode">Or join with a code</label><div class="nmrow ob-join"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-describedby="oncode-hint" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><p id="oncode-hint" class="small" aria-live="polite">4 letters. You can also paste an invite link.</p><div class="btns"><button data-a="title">Back</button></div>`);
     onlineCodeEntry();
   }
   function onlineCodeEntry() {
@@ -586,6 +620,7 @@ function boot() {
     else if (a === 'mus') { save.mus = save.mus === false; store(); toSettings(); }
     else if (a === 'set') toSettings();
     else if (a === 'ranked') startRanked();
+    else if (a === 'standings') rankedBoard();
     else if (a === 'online') { netLeave(); toOnline(); }
     else if (a === 'onhost') { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let c2 = ''; for (let i = 0; i < 4; i++) c2 += L[Math.floor(Math.random() * L.length)]; netStart('host', c2); }
     else if (a === 'onjoin') { const v = String((document.getElementById('oncode') || {}).value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if (v.length === 4) netStart('guest', v); else b.textContent = 'Enter 4 letters'; }

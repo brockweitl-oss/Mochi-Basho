@@ -27,3 +27,11 @@ Completed matches and both rating adjustments commit in one SQLite transaction. 
 Start a local server, then run `python tests/browser.py` with Python Playwright and Chrome installed. `MOCHI_RANKED_URL` can point to another test instance. The test creates two fresh device profiles, adds 40–52 ms of delay each way on one connection, compares matching server ticks, verifies a keyboard grip command reaches the server, and checks the Elo award after a disconnect.
 
 Set `MOCHI_TEST_SERIES=1` to also play a full 2–1 series through the browser controls and verify that both players can queue for another match.
+
+## Ranked banzuke
+
+On the server-hosted game, **Head to head → Ranked banzuke** shows the top 50 and your own standing. Only devices with a settled ranked series appear. Friendly matches and cancelled series do not count. Players with the same ring name have distinct wrestler numbers. The ladder sorts by Elo, then wins, fewer losses and registration order.
+
+Online grades start at Makushita, then Juryo (1250), Maegashira (1350), Komusubi (1450), Sekiwake (1550) and Ozeki (1700). Yokozuna requires seven uninterrupted days in the top ten after completing ten series against at least three distinct device profiles. Leaving the top ten resets the clock, including for former champions. A past Yokozuna keeps the career title. Win milestones at 1, 10 and 50 rated series award First Victory, Ten-Win Veteran and Ring General.
+
+The server derives eligibility from settled series and server time. It retains qualifying streaks across restarts. Migration reconstructs records and opponent counts from saved results and begins observing tenure at installation. Device identities and match history stay in SQLite. GET /ranked/standings returns the public board and, with the device cookie, the requesting wrestler’s standing.

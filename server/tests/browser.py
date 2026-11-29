@@ -37,6 +37,8 @@ with sync_playwright() as pw:
         """.replace("DELAY", str(delay)))
         page.goto(url)
         page.locator('[data-a=online]').click()
+        page.locator('[data-a=standings]').click()
+        page.get_by_text('Finish your first ranked series to appear on the board.').wait_for()
         page.locator('[data-a=ranked]').click()
         pages.append(page)
     for p in pages:
@@ -48,6 +50,16 @@ with sync_playwright() as pw:
         p.keyboard.up("Space")
     for p in pages:
         p.wait_for_function("__game.phase==='bout' && __game.g.a.launched && __game.g.b.launched")
+    p = pages[1]
+    p.evaluate("""() => {
+      const canvas=document.getElementById('c'), deck=__game.DECK, dev=__game.DEV;
+      const y=Math.min(innerHeight-4,deck.y+deck.h-4), x=dev.x+dev.w-4;
+      window.testPad=(t,dx=0)=>canvas.dispatchEvent(new PointerEvent(t,{pointerId:73,
+        clientX:x+dx,clientY:y,pointerType:'touch',bubbles:true,cancelable:true}));
+      testPad('pointerdown');
+    }""")
+    p.wait_for_function("__game.ptr.get(73)?.role==='pad' && (__game.net.inp?.buttons & 1)")
+    p.evaluate("testPad('pointermove',-45); testPad('pointerup',-45)")
     pages[1].keyboard.press("q")
     pages[1].wait_for_function("[...framesSeen.values()].some(s=>s.ack>0)")
     pages[0].wait_for_timeout(500)
@@ -83,6 +95,11 @@ with sync_playwright() as pw:
     pages[0].get_by_text('Your opponent left. You win by forfeit.').wait_for()
     expected = 1231 if os.environ.get('MOCHI_TEST_SERIES') else 1216
     assert pages[0].get_by_text(f'Rating · {expected}').is_visible()
+    pages[0].locator('[data-a=standings]').click()
+    profile = pages[0].locator('.board-profile')
+    profile.wait_for()
+    assert 'First Victory' in profile.inner_text() and str(expected) in profile.inner_text()
+    assert pages[0].locator('.board-self').count() == 1
     assert not errors, errors
     print(f"{len(ticks)} matching snapshots, {combat} during combat; delayed input acknowledged; forfeit settled.")
     browser.close()

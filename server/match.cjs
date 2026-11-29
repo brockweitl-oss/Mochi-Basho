@@ -312,20 +312,25 @@ class RankedMatch {
     for (const n of order) {
       const s = this.seats[n], w = this.wrestlers[n], o = this.wrestlers[1 - n];
       const act = s.acts.shift(); // one action per seat per tick
-      if (s.buffered && (this.tickNo > s.buffered.until || Sim.cmd(this.g, w, o, s.buffered.sp))) s.buffered = null;
-      if (!act || !w.launched) continue;
-      if (act.a === 'w') { const hd = Sim.hand(w, act.k); if (!hd.g && !hd.want && hd.mk <= 0) hd.want = true; }
-      else if (act.a === 't') Sim.tapHand(this.g, w, act.k);
-      else if (act.a === 'd') Sim.dash(this.g, w, act.dx, act.dy, o);
-      else if (act.a === 'r') { Sim.release(w, 'l'); Sim.release(w, 'r'); }
-      else {
-        const sp = act.sp;
-        const keys = sp.t === 'trip' ? [1] : sp.k ? [sp.k === 'l' ? 2 : 3] : sp.t === 'swat' ? [0, 2, 3] : [0];
-        const key = keys.reduce((best, k) => s.charges[k] > s.charges[best] ? k : best);
-        sp.charge = Math.min(sp.charge, Sim.clamp((s.charges[key] / HZ - 0.25) / 0.55, 0, 1));
-        s.charges[key] = 0;
-        if (!Sim.cmd(this.g, w, o, sp)) s.buffered = { sp, until: this.tickNo + LIMITS.commandBuffer };
+      let pressed = false;
+      if (act && w.launched) {
+        if (act.a === 'w') { const hd = Sim.hand(w, act.k); if (!hd.g && !hd.want && hd.mk <= 0) hd.want = true; }
+        else if (act.a === 't') Sim.tapHand(this.g, w, act.k);
+        else if (act.a === 'd') Sim.dash(this.g, w, act.dx, act.dy, o);
+        else if (act.a === 'r') { Sim.release(w, 'l'); Sim.release(w, 'r'); }
+        else {
+          const sp = act.sp;
+          const keys = sp.t === 'trip' ? [1] : sp.k ? [sp.k === 'l' ? 2 : 3] : sp.t === 'swat' ? [0, 2, 3] : [0];
+          const key = keys.reduce((best, k) => s.charges[k] > s.charges[best] ? k : best);
+          sp.charge = Math.min(sp.charge, Sim.clamp((s.charges[key] / HZ - 0.25) / 0.55, 0, 1));
+          s.charges[key] = 0;
+          // the newest command is the player's intention: it replaces an earlier one still waiting, whether or not it lands now
+          s.buffered = Sim.cmd(this.g, w, o, sp) ? null : { sp, until: this.tickNo + LIMITS.commandBuffer };
+          pressed = true;
+        }
       }
+      // retried after this tick's action, as on the client, so a stale command cannot get in ahead of a new one
+      if (!pressed && s.buffered && (this.tickNo > s.buffered.until || Sim.cmd(this.g, w, o, s.buffered.sp))) s.buffered = null;
     }
   }
 

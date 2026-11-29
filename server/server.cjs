@@ -7,13 +7,15 @@ const { performance } = require('node:perf_hooks');
 const { DatabaseSync } = require('node:sqlite');
 const { WebSocketServer, WebSocket } = require('ws');
 const { RankedMatch } = require('./match.cjs');
+const { createLadder } = require('./ladder.cjs');
 const { fighter } = require('./wire.cjs');
 
-function createRankedServer({ database = ':memory:', origin } = {}) {
+function createRankedServer({ database = ':memory:', origin, clock = Date.now } = {}) {
   const db = new DatabaseSync(database);
   db.exec(`PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS players(id TEXT PRIMARY KEY, rating INTEGER NOT NULL DEFAULT 1200);
     CREATE TABLE IF NOT EXISTS results(id TEXT PRIMARY KEY, winner TEXT NOT NULL, loser TEXT NOT NULL, delta INTEGER NOT NULL);`);
+  const ladder = createLadder(db,clock);
   const rating = db.prepare('SELECT rating FROM players WHERE id=?');
   const root = path.resolve(__dirname, '..');
   const html = readFileSync(path.join(root, 'index.html'), 'utf8').replace('</head>', '<meta name="mochi-ranked" content="/ranked"></head>');
@@ -36,6 +38,8 @@ function createRankedServer({ database = ':memory:', origin } = {}) {
         res.setHeader('Set-Cookie', 'mochi_rank=' + token + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000' + secure);
       }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }).end(html);
+    } else if (url === '/ranked/standings') {
+      res.writeHead(200, {'Content-Type':'application/json; charset=utf-8','Cache-Control':'private, no-store'}).end(JSON.stringify(ladder.board(account(req))));
     } else if (sound.test(url)) {
       res.writeHead(200, { 'Content-Type': 'audio/mpeg' });
       createReadStream(path.join(root, url)).on('error', () => res.destroy()).pipe(res);
@@ -63,10 +67,11 @@ function createRankedServer({ database = ':memory:', origin } = {}) {
       db.prepare('INSERT INTO results VALUES(?,?,?,?)').run(room.id, winner.id, loser.id, delta);
       const update = db.prepare('UPDATE players SET rating=rating+? WHERE id=?');
       update.run(delta, winner.id); update.run(-delta, loser.id);
+      ladder.record(winner,loser,clock());
       db.exec('COMMIT');
     } catch (e) { db.exec('ROLLBACK'); throw e; }
     room.finished = true;
-    room.players.forEach(p => send(p, { type: 'rating', rating: rating.get(p.id).rating }));
+    room.players.forEach(p => send(p, { type: 'rating', rating: rating.get(p.id).rating, standing: ladder.profile(p.id) }));
   }
   function enqueue(player, profile) {
     if (player.room?.finished) {
@@ -79,7 +84,7 @@ function createRankedServer({ database = ':memory:', origin } = {}) {
     player.queuedAt = performance.now();
     player.rating = rating.get(player.id).rating;
     queue.push(player);
-    send(player, { type: 'queued', rating: rating.get(player.id).rating });
+    send(player, { type: 'queued', rating: player.rating, standing: ladder.profile(player.id) });
     pairWaiting();
   }
   function pairWaiting() {
