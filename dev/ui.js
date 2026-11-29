@@ -26,10 +26,10 @@ function boot() {
   const cv = $('c'), ctx = cv.getContext('2d'), panel = $('panel'), skipBtn = $('skip'), pauseBtn = $('pause'); let paused = false;
   const KY = 0.64, KZ = 0.85, OUT = '#3b2a22';
   let W = 0, H = 0, S0 = 60, S = 60, Z = 1, DPR = 1, cx = 0, cy = 0, camx = 0, camy = 0, shake = 0, flash = 0;
-  const BT = {}, STK = { x: 0, y: 0, r: 50 }, SAFE = { t: 0, b: 0, l: 0, r: 0 };
+  const BT = {}, STK = { x: 0, y: 0, r: 50 }, FIST = { lx: 0, rx: 0, y: 0, r: 48 }, SAFE = { t: 0, b: 0, l: 0, r: 0 };
   const DEV = { x: 0, w: 360, cx: 180 }, SCR = { x: 0, y: 0, w: 360, h: 360 }, STRIP = { x: 0, y: 0, w: 360, h: 84 }, DECK = { y: 0, h: 260 }; // handheld layout: screen on top, controls below
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let vsLayout = false, lefty = false; // lefty: the stick on the right, the buttons on the left (Settings)
+  let vsLayout = false, lefty = false, wide = false; // lefty: the stick on the right, the buttons on the left (Settings)
   // keyboard play: on a computer with a mouse, or as soon as a key is pressed, prompts name keys instead of thumbs and swipes; a touch on the screen switches back
   let kbd = !!(window.matchMedia && window.matchMedia('(pointer: fine)').matches); // a laptop with a touchscreen still starts with keys; touching the screen switches
   const KT = [[/Hold both thumbs down/g, 'Hold Space'], [/hold both thumbs/g, 'hold Space'], [/Hold BOTH thumbs on the screen/g, 'Hold Space'], [/lift them both/g, 'let go of Space'],
@@ -43,19 +43,42 @@ function boot() {
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth || 360; H = cv.clientHeight || 640; cv.width = W * DPR; cv.height = H * DPR;
     try { const cs = getComputedStyle($('safe')); SAFE.t = parseFloat(cs.paddingTop) || 0; SAFE.b = parseFloat(cs.paddingBottom) || 0; SAFE.l = parseFloat(cs.paddingLeft) || 0; SAFE.r = parseFloat(cs.paddingRight) || 0; } catch (e) { }
-    // a tall handheld: screen, a guide strip under it, then the control deck. Nothing sits on top of the action.
-    DEV.w = Math.min(W - SAFE.l - SAFE.r, Math.max(H * 0.58, 300)); DEV.x = (W - DEV.w) / 2; DEV.cx = W / 2;
-    const avail = H - SAFE.t - SAFE.b - 16;
-    SCR.w = DEV.w - 28; SCR.x = DEV.x + 14; SCR.y = SAFE.t + 18; SCR.h = Math.round(Math.min(avail * 0.5, SCR.w * 1.02));
-    STRIP.x = SCR.x; STRIP.w = SCR.w; STRIP.y = SCR.y + SCR.h + 18; STRIP.h = 84;
-    if (vsLayout) { const side = clamp((H - 260) / 2, 170, 250); SCR.y = side; SCR.h = H - 2 * side; STRIP.y = SCR.y + SCR.h + 4; STRIP.h = 30; }
-    DECK.y = STRIP.y + STRIP.h + 6; DECK.h = Math.max(150, H - SAFE.b - 8 - DECK.y);
-    S0 = Math.min(SCR.w / 5.0, SCR.h / 4.9); cx = SCR.w / 2; cy = SCR.h * 0.63;
-    const r = Math.min(40, DEV.w * 0.1, DECK.h * 0.2), bcx = DEV.x + DEV.w * (lefty && !vsLayout ? 0.27 : 0.73), bcy = DECK.y + DECK.h * 0.55;
+    // Two layouts. Portrait: a tall handheld, screen on top, guide strip, then the control deck with the buttons low under the thumbs.
+    // Wide (landscape phones, tablets, computers): the screen fills the middle, the guide strip under it, the stick in a left column and the buttons in a right column.
+    wide = !vsLayout && W > H * 1.15 && W >= 560;
+    const L = lefty && !vsLayout; let r, bcx, bcy;
+    if (wide) {
+      DEV.x = 0; DEV.w = W; DEV.cx = W / 2;
+      r = clamp(Math.min(H * 0.085, W * 0.042), 24, 46);
+      const side = clamp(Math.max(r * 4.6 + 28, W * 0.17), 150, 330), stripH = H < 460 ? 72 : 84;
+      SCR.y = SAFE.t + (H < 460 ? 8 : 14); SCR.h = Math.round(H - SAFE.b - SCR.y - 18 - stripH - 6);
+      SCR.w = Math.round(Math.min(W - SAFE.l - SAFE.r - 2 * side, SCR.h * 1.7)); SCR.x = Math.round((W - SCR.w) / 2);
+      STRIP.x = SCR.x; STRIP.w = SCR.w; STRIP.y = SCR.y + SCR.h + 18; STRIP.h = stripH;
+      DECK.y = SCR.y; DECK.h = H - SAFE.b - 8 - DECK.y;
+      const lc = (SAFE.l + SCR.x - 10) / 2, rc = (SCR.x + SCR.w + 10 + W - SAFE.r) / 2;
+      bcx = L ? lc : rc; bcy = H - SAFE.b - r * 2.45 - 16;
+      STK.r = clamp(Math.min(side * 0.3, H * 0.11), 34, 58); STK.x = L ? rc : lc; STK.y = bcy;
+      FIST.lx = lc; FIST.rx = rc; FIST.y = bcy; FIST.r = clamp(H * 0.09, 32, 52);
+    } else {
+      DEV.w = Math.min(W - SAFE.l - SAFE.r, Math.max(H * 0.58, 300)); DEV.x = (W - DEV.w) / 2; DEV.cx = W / 2;
+      const phone = DEV.w >= W - SAFE.l - SAFE.r - 1, mx = phone ? 8 : 14; // on a phone the device is the whole width: thin bezels, more screen
+      r = Math.min(42, DEV.w * 0.105);
+      const deckNeed = Math.max(160, r * 5 + 28);
+      SCR.w = DEV.w - 2 * mx; SCR.x = DEV.x + mx; SCR.y = SAFE.t + (phone ? 12 : 18);
+      SCR.h = Math.round(clamp(H - SAFE.b - SCR.y - 18 - 84 - 6 - deckNeed, Math.min(SCR.w * 0.85, (H - SAFE.t - SAFE.b) * 0.42), SCR.w * 1.32));
+      STRIP.x = SCR.x; STRIP.w = SCR.w; STRIP.y = SCR.y + SCR.h + 18; STRIP.h = 84;
+      if (vsLayout) { const sd = clamp((H - 260) / 2, 170, 250); SCR.x = DEV.x + 14; SCR.w = DEV.w - 28; SCR.y = sd; SCR.h = H - 2 * sd; STRIP.x = SCR.x; STRIP.w = SCR.w; STRIP.y = SCR.y + SCR.h + 4; STRIP.h = 30; }
+      DECK.y = STRIP.y + STRIP.h + 6; DECK.h = Math.max(150, H - SAFE.b - 8 - DECK.y);
+      if (vsLayout) r = Math.min(40, DEV.w * 0.1, DECK.h * 0.2);
+      bcx = DEV.x + DEV.w * (L ? 0.27 : 0.73);
+      bcy = vsLayout ? DECK.y + DECK.h * 0.55 : Math.max(DECK.y + r * 2.5 + 8, DECK.y + DECK.h - r * 2.45 - 14); // low, where the thumbs rest
+      STK.r = Math.min(54, DEV.w * 0.14, DECK.h * 0.26); STK.x = DEV.x + DEV.w * (L ? 0.75 : 0.25); STK.y = bcy;
+      FIST.lx = DEV.x + DEV.w * 0.27; FIST.rx = DEV.x + DEV.w * 0.73; FIST.r = Math.min(48, DECK.h * 0.24); FIST.y = vsLayout ? DECK.y + DECK.h * 0.52 : bcy;
+    }
+    S0 = Math.min(SCR.w / 5.0, SCR.h / 4.9); cx = SCR.w / 2; cy = SCR.h * (SCR.h > SCR.w * 1.1 ? 0.6 : 0.63);
     BT.hl = { x: bcx - r * 1.18, y: bcy - r * 1.2 + r * 0.2, r }; BT.hr = { x: bcx + r * 1.18, y: bcy - r * 1.2 - r * 0.2, r };
     BT.trip = { x: bcx - r * 1.18, y: bcy + r * 1.2 + r * 0.2, r }; BT.push = { x: bcx + r * 1.18, y: bcy + r * 1.2 - r * 0.2, r: r * 1.06 };
-    BT.rel = { x: DEV.cx, y: DECK.y + Math.max(15, r * 0.5), r: r * 0.6 };
-    STK.r = Math.min(54, DEV.w * 0.14, DECK.h * 0.26); STK.x = DEV.x + DEV.w * (lefty && !vsLayout ? 0.75 : 0.25); STK.y = bcy;
+    BT.rel = wide ? { x: bcx, y: bcy - r * 3.1, r: r * 0.6 } : { x: DEV.cx, y: Math.min(DECK.y + Math.max(15, r * 0.5), bcy - r * 2.6), r: r * 0.6 };
     try { pauseBtn.style.top = (SCR.y + SCR.h - 34) + 'px'; pauseBtn.style.left = (SCR.x + 8) + 'px'; } catch (e) { }
     try { skipBtn.style.top = (SCR.y + 44) + 'px'; skipBtn.style.right = (W - SCR.x - SCR.w + 8) + 'px'; } catch (e) { }
   }
@@ -894,7 +917,7 @@ function boot() {
       const b = hitBtn(p.x, p.y);
       if (b === 'rel') { p.role = 'dead'; if (gx()) netAct({ a: 'r' }); else hq(() => { release(P, 'l'); release(P, 'r'); }); floatTxt(P, 'Let go'); }
       else if (b) { p.role = 'btn'; p.btn = b; guide = b; if (b === 'hl' || b === 'hr') { const hd = hand(P, b === 'hl' ? 'l' : 'r'); if (!hd.g && !hd.want && hd.mk <= 0) { if (gx()) netAct({ a: 'w', k: b === 'hl' ? 'l' : 'r' }); else hq(() => { if (!hd.g && hd.mk <= 0) hd.want = true; }); p.acted = true; } } }
-      else if (p.y < STRIP.y) p.role = 'dead';
+      else if (wide ? (p.x > SCR.x - 8 && p.x < SCR.x + SCR.w + 8) : p.y < STRIP.y) p.role = 'dead'; // the screen and the strip are not controls
       else if (onL) { p.role = 'stick'; p.dbl = time - lastStick < 0.32; lastStick = time; for (const q of ptr.values()) if (q !== p && q.role === 'stick') q.role = 'dead'; }
       else { p.role = 'pad'; p.btn = 'pad'; }
     }
@@ -1092,6 +1115,7 @@ function boot() {
   function scene2(V, top, rw, ry) {
     // platform, clay and sand
     const a = proj(-3.35, -3.35, 0), b = proj(3.35, 3.35, 0);
+    { const fg = ctx.createLinearGradient(0, a.y, 0, H); fg.addColorStop(0, '#8a6242'); fg.addColorStop(1, '#5a3b26'); ctx.fillStyle = fg; ctx.fillRect(0, a.y - 6, W, H - a.y + 6); ctx.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 1; i < 12; i++) ctx.fillRect(0, a.y + (H - a.y) * i / 12, W, 1.5); } // the hall floor around the platform, seen on a wide screen
     ctx.fillStyle = '#6b442a'; ctx.fillRect(a.x, b.y, b.x - a.x, S * 0.55); ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let i = 0; i < 9; i++) ctx.fillRect(a.x + (b.x - a.x) * i / 9, b.y, 2, S * 0.55); ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(a.x, b.y + S * 0.55, b.x - a.x, Math.max(3, S * 0.08));
     const pg = ctx.createLinearGradient(0, a.y, 0, b.y); pg.addColorStop(0, '#b38455'); pg.addColorStop(1, '#d1a577'); ctx.fillStyle = pg; ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
     const c0 = proj(0, 0, 0);
@@ -1562,13 +1586,16 @@ function boot() {
   // a small key cap, for keyboard players: which key drives the control it sits on
   function keycap(t, x, y) { ctx.font = '700 10px system-ui, sans-serif'; const w2 = Math.max(16, ctx.measureText(t).width + 10); ctx.fillStyle = '#1c1e2b'; rrect(x - w2 / 2, y - 8 + 2, w2, 16, 4); ctx.fill(); ctx.fillStyle = '#f3efe4'; rrect(x - w2 / 2, y - 8, w2, 16, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(t, x, y + 4); }
   // on a wide screen the keys are listed beside the handheld, outside the match screen
-  const LEGEND = [['Move', 'W A S D'], ['Light step', 'hold C'], ['Big step', 'Shift + dir'], ['Push · thrust', 'J'], ['Trip', 'K'], ['Left hand', 'Q'], ['Right hand', 'E'], ['Use a move', 'hold J/K/Q/E + arrow'], ['Let go', 'X'], ['Fists · ritual', 'Space'], ['Charge all-out', 'hold D at GO'], ['Charge slap / grab / thrust', 'W / S / F at GO'], ['Pause', 'Esc or P'], ['Menu choice', 'Enter · Tab']];
+  const LEGEND = [['Move', 'W A S D'], ['Light step', 'hold C'], ['Big step', 'Shift + dir'], ['Push · thrust', 'J'], ['Trip', 'K'], ['Left hand', 'Q'], ['Right hand', 'E'], ['Use a move', 'hold J/K/Q/E + arrow'], ['Let go', 'X'], ['Fists · ritual', 'Space'], ['Charge all-out', 'hold D at GO'], ['Charge style', 'W / S / F at GO'], ['Pause', 'Esc or P'], ['Menu choice', 'Enter · Tab']];
   function legend() {
-    const room = DEV.x - 24; if (!kbd || room < 200 || vsLayout) return;
-    const x0 = Math.max(16, DEV.x - 24 - Math.min(300, room)), w2 = Math.min(300, room), lh = 25, h2 = 52 + LEGEND.length * lh;
-    let y0 = Math.max(16, (H - h2) / 2); ctx.fillStyle = 'rgba(255,255,255,0.05)'; rrect(x0, y0, w2, h2, 14); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.stroke();
+    if (!kbd || vsLayout) return; let x0, w2, top, bot;
+    if (wide) { x0 = SAFE.l + 12; w2 = SCR.x - 22 - SAFE.l; top = SCR.y; bot = Math.min(STK.y - STK.r - 34, FIST.y - FIST.r - 34); }
+    else { const room = DEV.x - 24; if (room < 200) return; w2 = Math.min(300, room); x0 = Math.max(16, DEV.x - 24 - w2); top = 16; bot = H - 16; }
+    if (w2 < 190) return; const lh = clamp((bot - top - 52) / LEGEND.length, 0, 25); if (lh < 17) return; const h2 = 52 + LEGEND.length * lh;
+    let y0 = wide ? top : Math.max(16, (H - h2) / 2); ctx.fillStyle = 'rgba(255,255,255,0.05)'; rrect(x0, y0, w2, h2, 14); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.stroke();
+    if (wide) { ctx.fillStyle = 'rgba(16,20,42,0.78)'; rrect(x0, y0, w2, h2, 14); ctx.fill(); }
     text('Keyboard', x0 + 16, y0 + 30, 16, '#ffd97a', 'left'); y0 += 52;
-    for (const [what, key] of LEGEND) { ctx.font = '500 12px "Zen Maru Gothic", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillText(what, x0 + 16, y0 + 4); ctx.font = '700 11px system-ui, sans-serif'; const kw = ctx.measureText(key).width + 12; ctx.fillStyle = '#f3efe4'; rrect(x0 + w2 - 16 - kw, y0 - 9, kw, 18, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(key, x0 + w2 - 16 - kw / 2, y0 + 4); y0 += lh; }
+    for (const [what, key] of LEGEND) { ctx.font = '500 12px "Zen Maru Gothic", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(what, x0 + 16, y0 + 4); ctx.font = '700 11px system-ui, sans-serif'; const kw = ctx.measureText(key).width + 12; ctx.fillStyle = '#f3efe4'; rrect(x0 + w2 - 16 - kw, y0 - 9, kw, 18, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(key, x0 + w2 - 16 - kw / 2, y0 + 4); y0 += lh; }
   }
   function controls() {
     let st = null; for (const p of ptr.values()) if (p.role === 'stick') st = p;
@@ -1650,9 +1677,9 @@ function boot() {
     }
     if (gx()) asGuest(fistUI); else fistUI();
     function fistUI() { if (sk && sk.t != null && (phase === 'shikiri' || phase === 'bout') && !P.launched) {
-      const f = fists(), a1 = sk.t >= sk.a1, a2 = sk.t >= sk.a2, r = Math.min(48, DECK.h * 0.24), fy2 = DECK.y + DECK.h * 0.52;
-      for (const [on, x] of [[f.L, DEV.x + DEV.w * 0.27], [f.R, DEV.x + DEV.w * 0.73]]) { ell(x, fy2 + 4, r + 4, r + 4, '#2a2c3a'); ell(x, fy2, r, r, on ? '#f08a24' : '#8a8fa8', '#fff', 2.5); text('FIST', x, fy2 + 5, 14, '#fff'); }
-      if (kbd && mode !== 'versus') keycap('SPACE', DEV.cx, fy2);
+      const f = fists(), a1 = sk.t >= sk.a1, a2 = sk.t >= sk.a2, r = FIST.r, fy2 = FIST.y;
+      for (const [on, x] of [[f.L, FIST.lx], [f.R, FIST.rx]]) { ell(x, fy2 + 4, r + 4, r + 4, '#2a2c3a'); ell(x, fy2, r, r, on ? '#f08a24' : '#8a8fa8', '#fff', 2.5); text('FIST', x, fy2 + 5, 14, '#fff'); }
+      if (kbd && mode !== 'versus') { if (wide) { keycap('SPACE', FIST.lx, fy2 - r - 14); keycap('SPACE', FIST.rx, fy2 - r - 14); } else keycap('SPACE', DEV.cx, fy2); }
       const ep = proj(E.x, E.y, 0); for (const [on, s] of [[a1, -1], [a2, 1]]) ell(SCR.x + ep.x + s * 26, SCR.y + ep.y + 16, 7, 5, on ? '#fff' : 'rgba(255,255,255,0.2)', OUT, 1.5);
       if (lesson) text('Lesson 1 · The charge', DEV.cx, STRIP.y + 14, 11, '#ffd97a');
       text(sk.go != null ? 'GO! Release!' : (f.L && f.R) ? (mode === 'versus' ? 'Wait for Player 2…' : 'Wait for his fists…') : (mode === 'versus' ? 'Player 1 · hold both thumbs' : kt('Hold both thumbs down')), DEV.cx, STRIP.y + (mode === 'versus' ? 20 : 36), sk.go != null ? 22 : 15, sk.go != null ? '#ffd97a' : '#fff');
@@ -1678,7 +1705,7 @@ function boot() {
     ctx.fillStyle = '#34384f'; rrect(SCR.x - 10, SCR.y - 10, SCR.w + 20, SCR.h + 30, 14); ctx.fill(); ctx.fillStyle = '#23263a'; rrect(SCR.x - 10, SCR.y + SCR.h + 12, SCR.w + 20, 8, 4); ctx.fill();
     ctx.font = '700 9px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = '#9aa0bd'; ctx.fillText('MOCHI BASHO', SCR.x + 2, SCR.y + SCR.h + 12); ell(SCR.x + SCR.w - 6, SCR.y + SCR.h + 9, 3, 3, '#e2553f');
     ctx.fillStyle = '#1b2036'; rrect(STRIP.x - 4, STRIP.y, STRIP.w + 8, STRIP.h, 10); ctx.fill(); ctx.strokeStyle = '#34384f'; ctx.lineWidth = 2; ctx.stroke();
-    if (DECK.h > 230) { ctx.strokeStyle = 'rgba(60,55,45,0.35)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; for (let i = 0; i < 5; i++) { const x = DEV.x + DEV.w - 78 + i * 13, y = DECK.y + DECK.h - 14; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12, y - 26); ctx.stroke(); } }
+    if (DECK.h > 230 && !wide) { ctx.strokeStyle = 'rgba(60,55,45,0.35)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; for (let i = 0; i < 5; i++) { const x = DEV.x + DEV.w - 78 + i * 13, y = DECK.y + DECK.h - 14; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 12, y - 26); ctx.stroke(); } }
     ctx.fillStyle = '#0e1228'; rrect(SCR.x, SCR.y, SCR.w, SCR.h, 8); ctx.fill();
   }
 
@@ -1769,7 +1796,7 @@ function boot() {
     ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2; rrect(SCR.x + 1, SCR.y + 1, SCR.w - 2, SCR.h - 2, 8); ctx.stroke();
     if (phase !== 'title') { ctx.save(); ctx.beginPath(); ctx.rect(SCR.x, SCR.y, SCR.w, SCR.h); ctx.clip(); const cx0 = SCR.x + SCR.w / 2, cy0 = SCR.y + SCR.h * 0.58, vg = ctx.createRadialGradient(cx0, cy0, SCR.w * 0.28, cx0, cy0, SCR.w * 0.95); vg.addColorStop(0, 'rgba(255,240,200,0.07)'); vg.addColorStop(0.45, 'rgba(30,14,30,0)'); vg.addColorStop(1, 'rgba(24,10,30,0.42)'); ctx.fillStyle = vg; ctx.fillRect(SCR.x, SCR.y, SCR.w, SCR.h); ctx.restore(); }
     hud();
-    if (mode === 'versus' && g) { ctx.save(); ctx.translate(W, H); ctx.rotate(Math.PI); withP2(() => { if (phase === 'bout' && P.launched) controls(); else if (sk && sk.t != null && !P.launched) { const f = fists(), r = Math.min(48, DECK.h * 0.24), fy2 = DECK.y + DECK.h * 0.52; for (const [on, x] of [[f.L, DEV.x + DEV.w * 0.27], [f.R, DEV.x + DEV.w * 0.73]]) { ell(x, fy2 + 4, r + 4, r + 4, '#2a2c3a'); ell(x, fy2, r, r, on ? '#2f6fb0' : '#8a8fa8', '#fff', 2.5); text('FIST', x, fy2 + 5, 14, '#fff'); } text(sk.go != null ? 'GO! Release!' : 'Player 2 · hold both thumbs', DEV.cx, STRIP.y + 20, sk.go != null ? 18 : 13, sk.go != null ? '#9fd0ff' : '#fff'); } }); ctx.restore(); }
+    if (mode === 'versus' && g) { ctx.save(); ctx.translate(W, H); ctx.rotate(Math.PI); withP2(() => { if (phase === 'bout' && P.launched) controls(); else if (sk && sk.t != null && !P.launched) { const f = fists(), r = FIST.r, fy2 = FIST.y; for (const [on, x] of [[f.L, FIST.lx], [f.R, FIST.rx]]) { ell(x, fy2 + 4, r + 4, r + 4, '#2a2c3a'); ell(x, fy2, r, r, on ? '#2f6fb0' : '#8a8fa8', '#fff', 2.5); text('FIST', x, fy2 + 5, 14, '#fff'); } text(sk.go != null ? 'GO! Release!' : 'Player 2 · hold both thumbs', DEV.cx, STRIP.y + 20, sk.go != null ? 18 : 13, sk.go != null ? '#9fd0ff' : '#fff'); } }); ctx.restore(); }
     clipTick(); time = realT;
     requestAnimationFrame(frame);
   }

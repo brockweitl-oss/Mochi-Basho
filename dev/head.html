@@ -108,6 +108,9 @@ button.wrestler-link{min-height:40px;padding:6px 2px;background:none;border:0;bo
 .folio{margin:12px 0;text-align:left}
 .folio div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #d6c6ad}
 .folio dd{margin:0;font-weight:700}
+/* landscape phones: a wider, shorter menu panel so the choices fit without scrolling past the picture */
+@media (orientation: landscape) and (max-height: 560px){#panel{width:min(94vw,760px);max-height:94%;padding:14px 16px 12px}#panel canvas.hero,#panel canvas.cast{max-height:24vh;width:auto;max-width:100%;margin:4px auto 8px}#panel .grid{grid-template-columns:repeat(3,1fr)}}
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 561px){#panel{width:min(60vw,560px)}#panel .grid{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>

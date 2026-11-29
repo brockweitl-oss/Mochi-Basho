@@ -43,6 +43,7 @@ All source is in `dev/` in the repo:
 - Fight school on the title screen: 14 lessons including combos and "make him miss".
 - Computer play: full keyboard controls, key prompts, keycaps on the deck, keyboard legend beside the handheld on wide screens, Esc/P pause, Enter for menus.
 - Settings: left-handed controls (stick right, buttons left).
+- Layouts (`resize` in `ui.js`): portrait keeps the tall handheld with a bigger screen (thin bezels on phones) and the buttons anchored low; wide screens and landscape (`wide`: W > 1.15 H and W >= 560) put the screen in the middle, the stick in a left column, the buttons in a right column, and the keyboard legend above the stick. Fists, keycaps and the touch dead zone follow `FIST`, `STK`, `BT`, `SCR`.
 - Save clip: after a bout, records the slow-motion replay as MP4/WebM to share (phone) or download (computer).
 
 ## Open work, in Brock's order
