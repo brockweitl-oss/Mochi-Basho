@@ -1,4 +1,5 @@
 import asyncio
+import os
 from playwright.async_api import async_playwright
 MOCK = """(() => { const bc = new BroadcastChannel('mockpeer'); const reg = new Set();
  class Conn { constructor(peer, other, id){ this.peer=peer; this.other=other; this.id=id; this.open=false; this.h={}; } on(e,f){ this.h[e]=f; } send(d){ window.__max=Math.max(window.__max||0, JSON.stringify(d).length); bc.postMessage({to:this.other, from:this.peer.id, cid:this.id, d}); } close(){ this.open=false; } fire(e,a){ this.h[e]&&this.h[e](a); } }
@@ -17,11 +18,12 @@ async def main():
         T = await ctx.new_page(); errs=[]; T.on('pageerror', lambda e: errs.append(str(e))); T.on('console', lambda m: errs.append(m.text) if m.type=='error' else None)
         await T.set_viewport_size({'width':800,'height':800})
         await T.route('**/twin.html', lambda route: route.fulfill(content_type='text/html', body='<style>*{margin:0;border:0}iframe{width:390px;height:780px}</style><iframe id="fa" src="/index.html"></iframe><iframe id="fb" src="/index.html"></iframe>'))
-        await T.goto('http://localhost:8765/twin.html'); await T.wait_for_timeout(1500)
+        await T.goto(os.environ.get('MOCHI_TEST_URL', 'http://localhost:8765') + '/twin.html'); await T.wait_for_timeout(1500)
         A = T.frame_locator('#fa'); B = T.frame_locator('#fb')
         A = await (await T.query_selector('#fa')).content_frame(); B = await (await T.query_selector('#fb')).content_frame()
         for pg in (A,B): await pg.evaluate(JS)
-        await A.click('[data-a=online]'); await A.click('[data-a=onhost]'); await T.wait_for_timeout(600)
+        await A.evaluate("__game.save.h2h = { Earlier: [3, 2] }")
+        await A.click('[data-a=online]'); assert 'Earlier 3–2' in await A.inner_text('#panel'); await A.click('[data-a=onhost]'); await T.wait_for_timeout(600)
         code = (await A.inner_text('.code4.big')).strip(); print('code', code)
         await B.click('[data-a=online]'); await B.fill('#oncode', code); await B.click('[data-a=onjoin]')
         await T.wait_for_timeout(2500)
@@ -56,15 +58,61 @@ async def main():
             await A.evaluate("__game.g.b.x = 500")
         again = '[data-a=onagain]'
         for pg in (A, B): await pg.wait_for_selector(again, timeout=30000)
-        old_id = await A.evaluate('__game.net.bid')
-        await B.click(again)
-        await A.wait_for_function("document.querySelector('[data-a=onagain]')?.textContent === 'Accept rematch'")
-        assert await B.locator(again).is_disabled()
-        assert await A.evaluate('__game.net.bid') == old_id
-        await A.click(again)
-        await A.wait_for_function('__game.net.bid > ' + str(old_id))
-        await B.wait_for_function('__game.net.gbid > ' + str(old_id))
-        print('Both players accepted rematch', old_id, '->', await B.evaluate('__game.net.gbid'))
+        async def advance(first, second, label):
+            old_id = await A.evaluate('__game.net.bid')
+            await first.click(again)
+            await second.wait_for_function("(label) => document.querySelector('[data-a=onagain]')?.textContent === label", arg=label)
+            assert await first.locator(again).is_disabled()
+            assert await A.evaluate('__game.net.bid') == old_id
+            await second.click(again)
+            await B.wait_for_function('__game.net.gbid > ' + str(old_id))
+
+        async def finish(host_win):
+            for pg in (A, B):
+                await pg.wait_for_function("__game.phase === 'shikiri'")
+                await pe(pg,'pointerdown',1,90,650)
+                await pe(pg,'pointerdown',2,300,650)
+            await A.wait_for_function('__game.sk()?.go != null')
+            await T.wait_for_timeout(300)
+            for pg in (A, B):
+                await pe(pg,'pointerup',1,90,650)
+                await pe(pg,'pointerup',2,300,650)
+            await A.wait_for_function("__game.phase === 'bout' && __game.g.a.launched && __game.g.b.launched")
+            if host_win is None:
+                old_id = await A.evaluate('__game.net.bid')
+                await A.evaluate('__game.g.a.x=-500; __game.g.b.x=500')
+                await B.wait_for_function('__game.net.gbid > ' + str(old_id))
+                return
+            await T.wait_for_timeout(1000)
+            await A.evaluate('__game.g.' + ('b' if host_win else 'a') + '.x = 500')
+            for pg in (A, B): await pg.wait_for_selector(again, timeout=30000)
+
+        async def check_score(host, guest, matches):
+            for pg in (A, B):
+                assert await pg.evaluate('__game.net.score') == [host, guest]
+                text = await pg.locator('#panel h1').inner_text()
+                assert text.startswith('Match' if max(host, guest) == 2 else 'Bout'), text
+                total = await pg.evaluate("Object.values(__game.save.h2hSeries || {}).reduce((n,r)=>n+r[0]+r[1],0)")
+                assert total == matches, (total, matches)
+        first_win = await A.evaluate('__game.net.score[0] === 1')
+        await check_score(int(first_win), int(not first_win), 0)
+        await advance(B, A, 'Start next bout')
+        await finish(None)
+        for pg in (A, B): assert await pg.evaluate('__game.net.score') == [int(first_win), int(not first_win)]
+        await finish(first_win)
+        await check_score(2 * int(first_win), 2 * int(not first_win), 1)
+        await advance(A, B, 'Accept rematch')
+        assert await B.evaluate('__game.net.score') == [0, 0]
+        for i, (host_win, score) in enumerate([(True, (1,0)), (False, (1,1)), (False, (1,2))]):
+            if i: await advance(A, B, 'Start next bout')
+            await finish(host_win)
+            await check_score(*score, 1 + int(i == 2))
+        await A.click('#replay')
+        await A.wait_for_function("__game.phase === 'result'")
+        await T.wait_for_timeout(400)
+        await check_score(1, 2, 2)
+        assert await A.evaluate('__game.save.h2h.Earlier') == [3, 2]
+        print('Verified sweep, fresh series, deciding third bout and two match records.')
         print('big presence', await A.evaluate("[window.__big||0, window.__max]"), await B.evaluate("window.__big||0"))
         print('errors', errs); await b.close()
 asyncio.run(main())

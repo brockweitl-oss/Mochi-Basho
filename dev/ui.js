@@ -340,8 +340,8 @@ function boot() {
     w.armT = n(12); w.armSide = a[13] === -1 ? -1 : 1; w.armBoth = !!a[14]; w.armHigh = n(15); w.mode = typeof a[16] === 'string' ? a[16] : null; w.modeT = gt - n(17); w.wind = Array.isArray(a[18]) ? { t: +a[18][0] || 0, dur: +a[18][1] || 1, sp: { t: String(a[18][2]), dir: a[18][3] || null } } : null;
     w.kickT = n(19); w.kickK = a[20] === 'l' ? 'l' : 'r'; w.legOut = n(21); w.oneLeg = n(22); w.lifted = n(23); w.open = n(24); w.stagger = n(25); w.st = n(26); w.wt = n(27); w.launched = !!a[28]; w.edgeBrace = !!a[29]; w.nx = n(30); w.ny = n(31); w.d = n(32);
     const od = a[33] || []; w.ott = { l: !!od[0], r: !!od[1] }; w.draw = { l: !!od[2], r: !!od[3] }; w.pushing = !!a[34]; w.loseT = n(35) >= 0 ? n(35) : null; w.last = { act: typeof a[36] === 'string' ? a[36] : null, t: gt - n(37) }; w.big = Array.isArray(a[38]) ? { act: String(a[38][0]), t: gt - (+a[38][1] || 0) } : null; w.hip = n(39); w.hipBump = n(40); w.vx = n(41); w.vy = n(42); }
-  function snapshot() { return { b: net.bid, ready: !!net.hostReady, ph: phase, t: r3(g.t), ven: VEN, sk: sk && sk.t != null ? [sk.go != null ? 1 : 0, r3(sk.t), r3(sk.a1), r3(sk.a2)] : 0, d: dec ? [dec.d.W === P ? 'a' : dec.d.W === E ? 'b' : 0, dec.d.kim || 0, dec.shown ? 1 : 0, dec.d.rematch ? 1 : 0, dec.d.mono ? 1 : 0] : 0, a: packW(P), z: packW(E), ev: net.evBuf, gy: [r3(GY.x), r3(GY.y)] }; }
-  function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
+  function snapshot() { return { b: net.bid, ready: !!net.hostReady, score: net.score, ph: phase, t: r3(g.t), ven: VEN, sk: sk && sk.t != null ? [sk.go != null ? 1 : 0, r3(sk.t), r3(sk.a1), r3(sk.a2)] : 0, d: dec ? [dec.d.W === P ? 'a' : dec.d.W === E ? 'b' : 0, dec.d.kim || 0, dec.shown ? 1 : 0, dec.d.rematch ? 1 : 0, dec.d.mono ? 1 : 0] : 0, a: packW(P), z: packW(E), ev: net.evBuf, gy: [r3(GY.x), r3(GY.y)] }; }
+  function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, score: [0, 0], announcedBout: -1, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
   function netLost() { const was = net.role; netLeave(); g = null; phase = 'title'; skipBtn.hidden = true; show(`<h2>Match over</h2><p class="lede">${was === 'guest' ? 'The host' : 'Your opponent'} left, or the connection dropped.</p><div class="btns"><button data-a="online" class="primary">Back to head to head</button><button data-a="title">Title</button></div>`); }
   function prepW(w) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); w.shp = w.shp || { belly: 1, chest: 1, leg: 1, tall: 1 }; w.sek = true; w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
   function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), me = Object.assign(cfgOf({ nm: lookCfg().name, lk: [lookCfg().color, lookCfg().skin, lookCfg().trait, lookCfg().wideK] }), {}); mode = 'online'; g = newGame(hostCfg, me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 0 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
@@ -349,6 +349,7 @@ function boot() {
     const o = other(); if (!o) { if (net.peerT && time - net.peerT > 5) netLost(); return; } net.peerT = time;
     if (o.presence.pt && o.presence.pt !== net.hpt) { net.hpt = o.presence.pt; net.hptAt = Date.now(); } net.grt = +o.presence.rt || 0;
     const s = o.presence.s; if (!s || typeof s !== 'object') return;
+    net.score = s.score;
     if (s.b !== net.gbid) { net.gbid = s.b; net.guestReady = false; guestInit(o, s); }
     if (!g) return; const gt = +s.t || 0;
     if (gt !== net.lastGt || s.ph !== net.lastPh) { unpackW(P, s.a, gt); unpackW(E, s.z, gt); g.t = gt; net.lastGt = gt; net.lastPh = s.ph; net.snapAt = time; }
@@ -358,20 +359,29 @@ function boot() {
     if (Array.isArray(s.ev)) { const L = []; for (const e of s.ev) { if (!e || !(e.i > net.seenEv)) continue; net.seenEv = e.i; if (typeof e.t !== 'string') continue; L.push({ t: e.t, w: e.s === 'a' ? P : E, v: +e.v || 0, name: typeof e.n === 'string' ? e.n : undefined, k: e.k === 'l' ? 'l' : e.k === 'r' ? 'r' : undefined, sp: { charge: +e.c || 0, t: typeof e.p === 'string' ? e.p : '' } }); } if (L.length) { g.ev = L; try { events(); } catch (e) { } g.ev = []; } }
     if (Array.isArray(s.d)) { const W2 = s.d[0] === 'a' ? P : s.d[0] === 'b' ? E : null; if (!dec) { dec = { d: { W: W2, L: W2 === P ? E : W2 ? P : null, kim: KIM[s.d[1]] ? s.d[1] : 'yorikiri', rematch: !!s.d[3], mono: !!s.d[4] }, t: 0, shown: false }; if (s.d[4]) say('Mono-ii!', 'The judges are conferring…', 1.7); } if (s.d[2] && !dec.shown) { dec.shown = true; if (!dec.d.rematch && dec.d.W) announce(); else say('Torinaoshi', 'Rematch!', 1.6); } } else dec = null;
     const ph = String(s.ph);
-    if (ph === 'result') { if (!net.resShown && dec && dec.d.W) { net.resShown = true; phase = 'result'; const win = dec.d.W === E; show(`<p class="eyebrow">Head to head</p><h1 class="${win ? 'win' : 'loss'}">${win ? 'Win' : 'Loss'}</h1><p class="kim"><i>${KIM[dec.d.kim][0]}</i><b>${dec.d.kim}</b><span>${KIM[dec.d.kim][1]}</span></p><p class="lede">${dec.d.W.name} defeats ${dec.d.L.name}</p><div class="btns"><button data-a="onagain" class="primary">Rematch</button><button data-a="onleave">Leave</button></div>`); } }
+    if (ph === 'result') { if (!net.resShown && dec && dec.d.W) { net.resShown = true; phase = 'result'; onlineResult(dec.d); } }
     if (ph === 'result') { updateRematchButton(!!s.ready, net.guestReady); if (net.guestReady && time - (net.readyPub || 0) > 0.6) { net.readyPub = time; netPub(); } }
     else if (['walk', 'reset', 'shikiri', 'bout', 'decision'].includes(ph)) phase = ph;
     if (phase === 'bout' || phase === 'shikiri') { asGuest(() => { if (phase === 'bout' && P.launched) playerInput(); }); const f = fists(); net.inp = { sx: r3(E.sx), sy: r3(E.sy), pu: E.pushing ? 1 : 0, ot: [E.ott.l ? 1 : 0, E.ott.r ? 1 : 0], dr: [E.draw.l ? 1 : 0, E.draw.r ? 1 : 0], fl: f.L ? 1 : 0, fr: f.R ? 1 : 0 }; netPub(); }
   }
+  const matchFinished = () => net.score.includes(2);
+  function onlineResult(d) {
+    const mine = gx() ? 1 : 0, win = d.W === (gx() ? E : P), done = matchFinished();
+    const bout = net.score[0] + net.score[1];
+    show(`<p class="eyebrow">Best of three · Bout ${bout}</p><h1 class="${win ? 'win' : 'loss'}">${done ? 'Match' : 'Bout'} ${win ? 'won' : 'lost'}</h1>
+      <p class="lede">You ${net.score[mine]}–${net.score[1 - mine]} ${(gx() ? P : E).name}</p>
+      <p class="kim"><i>${KIM[d.kim][0]}</i><b>${d.kim}</b><span>${KIM[d.kim][1]}</span></p>
+      <div class="btns"><button data-a="onagain" class="primary">${done ? 'Rematch' : 'Next bout'}</button><button data-a="onleave">Leave</button></div>`);
+  }
   function updateRematchButton(peerReady, mineReady) {
     const button = panel.querySelector('[data-a="onagain"]');
     if (!button) return;
-    const label = mineReady ? 'Waiting for opponent…' : peerReady ? 'Accept rematch' : 'Rematch';
+    const label = mineReady ? 'Waiting for opponent…' : matchFinished() ? (peerReady ? 'Accept rematch' : 'Rematch') : (peerReady ? 'Start next bout' : 'Next bout');
     if (button.textContent !== label) button.textContent = label;
     button.disabled = !!mineReady;
   }
   function tryRematch() {
-    if (net.hostReady && net.guestReady) { hide(); startBout(true); }
+    if (net.hostReady && net.guestReady) { if (matchFinished()) net.score = [0, 0]; hide(); startBout(true); }
     else updateRematchButton(net.guestReady, net.hostReady);
   }
   function hostTick() {
@@ -400,12 +410,12 @@ function boot() {
   async function netStart(role, code) {
     netLeave(); if (!roomNs) return show(`<h2>Head to head</h2><p class="lede">Online play is not available in this view. Check your connection and try again in a moment.</p><div class="btns"><button data-a="title" class="primary">Back</button></div>`);
     net.role = role; net.code = code; show(`<h2>${role === 'host' ? 'Creating match…' : 'Joining match…'}</h2><p class="lede">Code <b class="code4">${code}</b></p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
-    try { net.nr = await roomNs.join('mb-' + code.toLowerCase()); } catch (e) { netLeave(); return show(`<h2>Could not connect</h2><p class="lede">${e && e.code === 'not_permitted' ? 'Online matches are not available for this account here.' : e && e.code === 'no_match' ? 'No match found with that code. Check it with the host and try again.' : e && e.code === 'taken' ? 'That code is busy. Create a new match.' : 'The connection did not go through. Try again in a moment.'}</p><div class="btns"><button data-a="online" class="primary">Back</button></div>`); }
+    try { net.nr = await roomNs.join('mb-bo3-' + code.toLowerCase()); } catch (e) { netLeave(); return show(`<h2>Could not connect</h2><p class="lede">${e && e.code === 'not_permitted' ? 'Online matches are not available for this account here.' : e && e.code === 'no_match' ? 'No match found with that code. Check it with the host and try again.' : e && e.code === 'taken' ? 'That code is busy. Create a new match.' : 'The connection did not go through. Try again in a moment.'}</p><div class="btns"><button data-a="online" class="primary">Back</button></div>`); }
     netPub(); net.peerT = time;
     if (role === 'host') { net.lobby = true; show(`<p class="eyebrow">Head to head</p><h2>Your match code</h2><p class="code4 big">${code}</p><p class="lede">Ask your friend to open Mochi Basho on their phone, tap <b>Head to head</b>, and enter this code. The bout starts as soon as they join.</p><p class="small">You run the match on this phone, so keep the game open.</p><div class="btns">${window.claude ? '' : '<button data-a="oninvite" class="primary">Send a fight-me link</button>'}<button data-a="onleave">Cancel</button></div>`); }
     else show(`<p class="eyebrow">Head to head</p><h2>Waiting for the host</h2><p class="code4 big">${code}</p><p class="lede">You are in. The bout starts when the host's phone is ready.</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
   }
-  function toOnline() { const hh = Object.entries(save.h2h || {}).map(([n, r]) => `${String(n).replace(/[<>&]/g, '')} ${r[0]}–${r[1]}`).slice(-6).join(' · '); show(`<h2>Head to head</h2><p class="lede">Wrestle a friend, each on your own phone.</p>${hh ? `<p class="small"><b>Your records:</b> ${hh}</p>` : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns"><button data-a="onhost" class="primary">Create a match</button></div><p class="lbl">Or join with a code</p><div class="nmrow"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><div class="btns"><button data-a="title">Back</button></div>`); }
+  function toOnline() { const records = table => Object.entries(table || {}).map(([n, r]) => `${String(n).replace(/[<>&]/g, '')} ${r[0]}–${r[1]}`).slice(-6).join(' · '); const hh = records(save.h2hSeries), old = records(save.h2h); show(`<h2>Head to head</h2><p class="lede">First to two bout wins takes the match.</p>${hh ? `<p class="small"><b>Your match records:</b> ${hh}</p>` : ''}${old ? `<p class="small"><b>Earlier single bouts:</b> ${old}</p>` : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns"><button data-a="onhost" class="primary">Create a match</button></div><p class="lbl">Or join with a code</p><div class="nmrow"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><div class="btns"><button data-a="title">Back</button></div>`); }
   /* panels */
   // The coach: a log of who read whom during the bout, turned into plain advice on the result card.
   let coach = { g: null, log: [], pun: 0 }, coachNote = null;
@@ -444,7 +454,7 @@ function boot() {
     else if (a === 'online') { netLeave(); toOnline(); }
     else if (a === 'onhost') { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let c2 = ''; for (let i = 0; i < 4; i++) c2 += L[Math.floor(Math.random() * L.length)]; netStart('host', c2); }
     else if (a === 'onjoin') { const v = String((document.getElementById('oncode') || {}).value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if (v.length === 4) netStart('guest', v); else b.textContent = 'Enter 4 letters'; }
-    else if (a === 'oninvite') { const url = location.origin + location.pathname + '?fight=' + net.code, txt = lookCfg().name + ' challenges you to a sumo bout in Mochi Basho. Tap to step into the ring:'; const done = m => { b.textContent = m; }; try { if (navigator.share) navigator.share({ title: 'Mochi Basho', text: txt, url }).then(() => done('Invite sent'), () => { }); else navigator.clipboard.writeText(txt + ' ' + url).then(() => done('Link copied'), () => done(url)); } catch (e) { done(url); } }
+    else if (a === 'oninvite') { const url = location.origin + location.pathname + '?fight=' + net.code, txt = lookCfg().name + ' challenges you to a best-of-three match in Mochi Basho. Tap to step into the ring:'; const done = m => { b.textContent = m; }; try { if (navigator.share) navigator.share({ title: 'Mochi Basho', text: txt, url }).then(() => done('Invite sent'), () => { }); else navigator.clipboard.writeText(txt + ' ' + url).then(() => done('Link copied'), () => done(url)); } catch (e) { done(url); } }
     else if (a === 'onfight') { const cde = net.inv; net.inv = null; if (cde) netStart('guest', cde); else toOnline(); }
     else if (a === 'autorestore') { try { const o = JSON.parse(localStorage.getItem('mochi-basho-auto') || 'null'); if (o && o.career) { if (save.career) localStorage.setItem('mochi-basho-undo', JSON.stringify(save)); save.career = o.career; store(); b.textContent = 'Career restored from ' + new Date(o.t).toLocaleString(); later(toTitle, 900); } else b.textContent = 'No automatic backup found'; } catch (e) { b.textContent = 'No automatic backup found'; } }
     else if (a === 'backup') { const s = JSON.stringify(save); try { navigator.clipboard.writeText(s).then(() => { b.textContent = 'Save copied. Paste it somewhere safe.'; }, () => { b.textContent = 'Could not copy'; }); } catch (e) { b.textContent = 'Could not copy'; } }
@@ -603,7 +613,7 @@ function boot() {
     if (mode === 'online' && net.gcfg) f = Object.assign({}, net.gcfg);
     if (mode === 'versus') f = Object.assign({}, f, { name: 'Player 2', arche: 'human', skill: 1, str: 1, mass: 135, color: f.color === lookCfg().color ? '#2f6fb0' : f.color });
     if (mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar) && save.diff != null && save.diff !== 1) f = Object.assign({}, f, save.diff === 0 ? { skill: (f.skill || 0.5) * 0.72, str: (f.str || 1) * 0.92 } : { skill: Math.min(0.99, (f.skill || 0.5) + 0.14), str: (f.str || 1) * 1.06 });
-    rec = []; rp = null; const comp = rematch && P ? P.comp : 0.5;
+    rec = []; rp = null; const comp = rematch && mode !== 'online' && P ? P.comp : 0.5;
     g = newGame(cb ? cb.p : Object.assign({}, PLAYER, lookCfg(), { pref: save.pref }), f); P = g.a; E = g.b; P.comp = comp; E.comp = 0.5; if (P.stMax) P.st = P.stMax; fx = []; dec = null; ptr.clear(); slowT = 0;
     P.x = -1.5; E.x = 1.5; skipBtn.hidden = true; hitStop = 0;
     for (const w of [P, E]) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); if (!w.shp) w.shp = w === E ? shapeOf(w.arche, ((w.name || 'x').length * 0.173 + (w.mass % 17) / 17) % 1) : { belly: 1, chest: 1, leg: 1, tall: 1 }; if (w.sek == null) w.sek = mode !== 'career'; if (w === P) { const L = look(); w.eyes = L.eyes; w.blush = L.blush; if (L.brows) w.shp = Object.assign({}, w.shp, { brow: L.brows === 3 ? 2 : 1 }); } w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
@@ -615,7 +625,7 @@ function boot() {
     if (save.ritual && !rematch && mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar)) { phase = 'ritual'; rit = { i: 0, steps: ['shiko', 'shiko', 'salt', 'clap'], q: [], v: 0, hold: false, wait: 0, downs: [] }; skipBtn.textContent = 'Skip ritual'; skipBtn.hidden = false; say(f.name, 'approaches the ring', 1.6); sfx.clack(); }
     else { phase = 'walk'; walkT = 0; }
     if (!rematch && !tipsOn()) { sfx.kiRoll(); later(sfx.call, 500); } };
-    if (mode === 'online') { net.bid++; net.hostReady = false; net.guestReady = false; net.evBuf = []; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; goRit(); } else if (!rematch && mode !== 'practice' && !(cb && cb.o.drill)) { phase = 'intro'; intro = { t: 0, go: BOUT.kensho > 0 ? () => { phase = 'kensho'; ken = { t: 0, n: BOUT.kensho, go: goRit, col: Array.from({ length: BOUT.kensho }, () => [['#c0392b', '#fbf6ea'], ['#2f6fb0', '#fbf6ea'], ['#1f5a3a', '#e8b93a'], ['#f08a24', '#fbf6ea'], ['#6b3fa0', '#fbf6ea'], ['#fbf6ea', '#c0392b'], ['#26262b', '#e8b93a']][Math.floor(Math.random() * 7)]) }; sfx.clack(); } : goRit, big: !!(f.rival || f.boss), cer: (mode === 'basho' || (cb && cb.p.sek && !cb.o.spar)) ? 2.0 : 0 }; if (intro.cer) { sfx.kiRoll(); later(sfx.call, 300); { const en = f.name, pn = P.name; later(() => { if (phase === 'intro') say('Hiigaashii…', pn + ' · from the East', 1.25); }, 350); later(() => { if (phase === 'intro') { say('Niishii…', en + ' · from the West', 1.25); sfx.call2(); } }, 1800); } } if (intro.big) jingle.sting(); else sfx.taiko(0.8); } else goRit();
+    if (mode === 'online') { rpBtn.hidden = true; net.bid++; net.hostReady = false; net.guestReady = false; net.evBuf = []; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; goRit(); } else if (!rematch && mode !== 'practice' && !(cb && cb.o.drill)) { phase = 'intro'; intro = { t: 0, go: BOUT.kensho > 0 ? () => { phase = 'kensho'; ken = { t: 0, n: BOUT.kensho, go: goRit, col: Array.from({ length: BOUT.kensho }, () => [['#c0392b', '#fbf6ea'], ['#2f6fb0', '#fbf6ea'], ['#1f5a3a', '#e8b93a'], ['#f08a24', '#fbf6ea'], ['#6b3fa0', '#fbf6ea'], ['#fbf6ea', '#c0392b'], ['#26262b', '#e8b93a']][Math.floor(Math.random() * 7)]) }; sfx.clack(); } : goRit, big: !!(f.rival || f.boss), cer: (mode === 'basho' || (cb && cb.p.sek && !cb.o.spar)) ? 2.0 : 0 }; if (intro.cer) { sfx.kiRoll(); later(sfx.call, 300); { const en = f.name, pn = P.name; later(() => { if (phase === 'intro') say('Hiigaashii…', pn + ' · from the East', 1.25); }, 350); later(() => { if (phase === 'intro') { say('Niishii…', en + ' · from the West', 1.25); sfx.call2(); } }, 1800); } } if (intro.big) jingle.sting(); else sfx.taiko(0.8); } else goRit();
   }
   function endRitual(q) { P.comp = q; skipBtn.hidden = true; rit = null; phase = 'walk'; walkT = 0; say('Composure ' + Math.round(q * 100) + '%', '', 1.1); }
   function ritDone(q) { rit.q.push(q); rit.wait = 0.7; rit.i++; rit.v = 0; rit.hold = false; }
@@ -678,9 +688,25 @@ function boot() {
   function announce() {
     const d = dec.d; dec.shown = true;
     if (d.rematch) { say('Torinaoshi', 'Too close to call. Rematch!', 1.8); return; }
+    if (mode === 'online') {
+      const boutId = gx() ? net.gbid : net.bid;
+      if (net.announcedBout === boutId) return;
+      net.announcedBout = boutId;
+    }
     if (!gx()) for (const w of [P, E]) { release(w, 'l'); release(w, 'r'); }
     try { coachNote = gx() ? null : coachBuild(d.W === P, d.kim); } catch (er) { coachNote = null; }
-    const win = d.W === (gx() ? E : P); if (mode === 'online') { const nm = (gx() ? P : E).name, h = save.h2h = save.h2h || {}, r = h[nm] = h[nm] || [0, 0]; r[win ? 0 : 1]++; store(); say('You ' + r[0] + '–' + r[1] + ' ' + nm, 'Head to head record', 2.2); } d.W.happy = 1; d.W.happyT = time; say(cap(d.kim) + '!', KIM[d.kim][1] + ' · ' + d.W.name + ' wins', 2.4, KIM[d.kim][0]);
+    const win = d.W === (gx() ? E : P);
+    if (mode === 'online') {
+      if (net.role === 'host') net.score[d.W === P ? 0 : 1]++;
+      if (matchFinished()) {
+        const name = (gx() ? P : E).name, records = save.h2hSeries = save.h2hSeries || {};
+        const record = Object.hasOwn(records, name) ? records[name] : [0, 0];
+        record[win ? 0 : 1]++;
+        Object.defineProperty(records, name, { value: record, enumerable: true, configurable: true, writable: true });
+        store();
+      }
+    }
+    d.W.happy = 1; d.W.happyT = time; say(cap(d.kim) + '!', KIM[d.kim][1] + ' · ' + d.W.name + ' wins', 2.4, KIM[d.kim][0]);
     gyoji_('Shobu-ari!'); gySay.until = time + 1.6; voice([420, 500, 520, 470, 380], 0.9, 0.22);
     if (win) jingle.win(); else jingle.lose();
     sfx.cheer(win ? 1.4 : 0.8); sfx.taikoRoll(); sfx.applause(win ? 3 : 1.8); sfx.shout2(); excite = 1; buzz(win ? [30, 40, 30] : 60);
@@ -689,7 +715,7 @@ function boot() {
   }
   function result() {
     const d = dec.d, win = d.W === P;
-    if (mode === 'online' && net.role === 'host') { phase = 'result'; show(`<p class="eyebrow">Head to head</p><h1 class="${win ? 'win' : 'loss'}">${win ? 'Win' : 'Loss'}</h1><p class="kim"><i>${KIM[d.kim][0]}</i><b>${d.kim}</b><span>${KIM[d.kim][1]}</span></p><p class="lede">${d.W.name} defeats ${d.L.name}</p><div class="btns"><button data-a="onagain" class="primary">Rematch</button><button data-a="onleave">Leave</button></div>`); later(replayBtn, 30); return; }
+    if (mode === 'online' && net.role === 'host') { phase = 'result'; onlineResult(d); later(replayBtn, 30); return; }
     if (mode === 'versus') { phase = 'result'; save.vs = save.vs || [0, 0]; save.vs[win ? 0 : 1]++; store(); show(`<p class="eyebrow">Two players · ${save.vs[0]}–${save.vs[1]}</p><h1 class="${win ? 'win' : 'loss'}">${win ? 'Player 1' : 'Player 2'} wins</h1><p class="kim"><i>${KIM[d.kim][0]}</i><b>${d.kim}</b><span>${KIM[d.kim][1]}</span></p><div class="btns"><button data-a="vsagain" class="primary">Rematch</button><button data-a="title">Done</button></div>`); later(replayBtn, 30); return; }
     if (mode === 'practice') { if (lesson && LESSON[lesson.i] && LESSON[lesson.i].out) { if (win && d.L.loseHow === 'out') { lessonNext(); return; } say('Try again', 'Drive him OUT of the ring', 1.2); } if (lesson && !LESSON[lesson.i]) return; sk = null; startBout(true); return; }
     if (win) save.book[d.kim] = 1;
@@ -1488,7 +1514,7 @@ function boot() {
       const sp_ = stat(P), se = stat(E); if (sp_[0]) pill(sp_[0], 12, 76, sp_[1]); if (se[0]) pill(se[0], W - 12, 76, se[1], 'right');
       }
     }
-    if (mode === 'basho') text('Day ' + Math.min(15, save.day), W / 2, 24, 12, '#ffd97a'); else if (mode === 'online') text('Ping ' + (net.role === 'host' ? Math.round(net.rtt || 0) : net.grt || 0) + ' ms · equal delay', W / 2, 24, 10, '#ffd97a'); else if (mode === 'practice') text('Practice', W / 2, 24, 12, '#ffd97a'); else if (cb && cb.o.spar) text(cb.o.drill ? 'Drill' : 'Practice', W / 2, 24, 12, '#ffd97a');
+    if (mode === 'basho') text('Day ' + Math.min(15, save.day), W / 2, 24, 12, '#ffd97a'); else if (mode === 'online') text('You ' + net.score[gx() ? 1 : 0] + '–' + net.score[gx() ? 0 : 1] + ' · ' + (net.role === 'host' ? Math.round(net.rtt || 0) : net.grt || 0) + ' ms · equal delay', W / 2, 24, 10, '#ffd97a'); else if (mode === 'practice') text('Practice', W / 2, 24, 12, '#ffd97a'); else if (cb && cb.o.spar) text(cb.o.drill ? 'Drill' : 'Practice', W / 2, 24, 12, '#ffd97a');
     W = Wk; ctx.restore();
     const hy = STRIP.y + STRIP.h - 12;
     if (phase === 'ritual' && rit && rit.wait <= 0) {
