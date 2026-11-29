@@ -3,7 +3,7 @@
 Paste this whole note into a new chat with Claude and say "continue Mochi Basho".
 
 ## What it is
-A cute, realistic, skill-based physics sumo game for phones. One HTML file. Owner: Brock (replies short, lead with the answer; verify facts before stating them; say when something is untested).
+A cute, realistic, skill-based physics sumo game for phones and computers (touch or keyboard). One HTML file. Owner: Brock (replies short, lead with the answer; verify facts before stating them; say when something is untested).
 
 ## Where it lives
 - Public site (share this one): https://brockweitl-oss.github.io/Mochi-Basho/
@@ -24,7 +24,7 @@ All source is in `dev/` in the repo:
 - `node ctest.js 0.6` — scripted career to the top. `node stest.js` — school, storylines, who's who.
 - `node ttest.js` — the four-beat combo and two-part throw.
 - Browser (Playwright, serve with `python3 -m http.server 8765`): `shot25.py` quick bout, `shot27.py` career, `shot22.py` two-phone online with a mock connection, `shot29.py` lesson, `shot33b.py` fall frames, `shot36.py` school, `shot37.py` fight link, `shot38.py` grips released after a bout, `shot39.py` coach note.
-- Nothing has ever been watched in motion or played by hand by Claude. Only stills and scripts.
+- Nothing has ever been watched in motion or played by hand by Claude. Only stills and scripts (and one recorded replay clip, checked frame by frame).
 
 ## Rules Brock set
 - No randomness in combat. Fix balance by changing numbers in `TUNE`, not special cases.
@@ -35,28 +35,31 @@ All source is in `dev/` in the repo:
 
 ## What exists
 - Combat: readable wind-ups (red = drive, blue = throw or pull), reads, set-ups, chains, one-two, "thrust, thrust, pull, throw", two-part throws, whiff punish, physical grips, spirit meter, last stand at the straw, signatures and blind spots.
-- Wrestlers: body, belt and head are 3D solids in every state; thrown wrestlers rotate in true 3D. Standing arms and legs are still drawn tubes.
+- Wrestlers: body, belt and head are 3D solids in every state; thrown wrestlers rotate in true 3D. Standing arms and legs are shaded tapered capsules (2D), not yet true 3D solids.
 - Career: stable school (8 lessons that unlock moves) at the start; pace rises with rank (72% speed in the lowest division); 110 world wrestlers with career arcs, debut ages, histories, tournament records and stakes; a storyline on every bout card; title race, playoffs, ceremonies; Rivals page with Who's who and Hall of fame.
 - After every bout: a Coach note (how you lost, what to notice, the counter, what he read, what to try).
 - Online head to head on the public site: host creates a 4-letter code or sends a fight-me link (`?fight=CODE`); the host's phone runs the fight; the host's inputs are delayed by one measured round trip so both players are equal; ping shows on screen; records kept per friend.
 - Saves: on the device, auto-backup every minute, copy and paste to move, restore buttons in How to play.
 - Fight school on the title screen: 14 lessons including combos and "make him miss".
+- Computer play: full keyboard controls, key prompts, keycaps on the deck, keyboard legend beside the handheld on wide screens, Esc/P pause, Enter for menus.
+- Settings: left-handed controls (stick right, buttons left).
+- Save clip: after a bout, records the slow-motion replay as MP4/WebM to share (phone) or download (computer).
 
 ## Open work, in Brock's order
 1. Real audio: installed in `snd/` (ElevenLabs). Still missing: a bout music track and the referee's voice.
-2. Art pass: arms and legs as 3D solids, the hall, menus, title screen, icon, bout cards that fit a phone.
+2. Art pass: arms and legs as true 3D solids (now shaded capsules), menus, title screen, icon. Hall light and dust are done; bout card is Codex's.
 3. Motion polish: needs Brock to say which moments look wrong.
 4. Career payoff: a page per wrestler, retirement ceremonies, shareable career summary. Put the five combo lessons into the career as a second school term.
-5. Replays: save and share a bout clip.
+5. Replays: done (Save clip). Possible next: include crowd audio in the clip.
 6. Online: confirm equal delay on real phones (ask for the ping each player sees), then rollback netcode. Quick match, ratings and cloud save need a small server; Brock has not decided.
-7. Settings: left-handed controls, text size, a real settings screen.
-8. Known lean: belt v pusher about 40%, giant v pusher about 60%.
+7. Settings: left-handed controls done. Still open: text size.
+8. Known lean: belt v pusher about 34–40% (bal.js 150 on 2026-11-28 gave 34%), giant v pusher about 61%. Fix in `TUNE` only.
 
 ## Working with Codex (two agents in one repo)
 Brock runs Claude and Codex together on this repo; both edit `dev/` at the same time.
 - Commit only your own hunks. Never `git add` a file the other agent is mid-way through (check `git diff` first). Build `index.html` from what you commit, not from the working tree.
 - Pull with rebase before every push: `git pull --rebase origin main`.
-- Claude has worked on: the renderer (`limb`, `bone`, `orb`, `motes`, hall light), keyboard/desktop play (`kbd`, `kt`, `keycap`, `legend` in `ui.js`).
+- Claude has worked on: the renderer (`limb`, `bone`, `orb`, `motes`, hall light), keyboard/desktop play (`kbd`, `kt`, `keycap`, `legend`), left-handed layout (`lefty`), Save clip (`clip*`), all in `ui.js`; page meta tags in `head.html`.
 - Codex has worked on: career bout card and wrestler folio, rematch, best-of-three, ranked server (`server/`), `packW` in `sim.js`.
 
 ### Keyboard and desktop play (Claude, 2026-11-28)
