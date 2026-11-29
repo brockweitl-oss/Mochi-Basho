@@ -122,7 +122,7 @@ button.wrestler-link{min-height:40px;padding:6px 2px;background:none;border:0;bo
 const R = 2.275, TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, lerp = (a, b, t) => a + (b - a) * t;
 let rnd = Math.random;
-const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiHardAt: 0.3, aiGap: 1.6, aiGapTo: 0.45, twoWin: 0.6, twoPow: 1.2, seqPow: 1.2, jabWin: 0.9, whiffWin: 0.5, whiffPun: 1.3, tipAt: 0.24, tipK: 1.12, aiWhiff: 0.24, utchK: 1.22, circV: 2.6, circOpen: 0.3, strawSp: 0.22, aiCirc: 0.4, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, tallH: 0.2, shoveStag: 0.24, pushThr: 1.1, aiBeat: 0, bufT: 0.28, sigFast: 0.85, sigPow: 1.12, kiaiPow: 1.2, spHit: 0.2, spRead: 0.24, sitBack: 4.5, sitDown: 2.6, pullDenySt: 0.32, massCd: 1, rideDot: 0.55, rideK: 0.4, fightK: 1.3, aiRide: 0.08, edgeThrust: 0.7, edgeShove: 1.18, tripWin: 0.42, tripSet: 1.35, chargeV: 4.3, tKnock: 2.0, tThrust: 1.22, tSlap: 0.82, tGrab: 0.86, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8 };
+const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.14, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiHardAt: 0.3, aiGap: 1.6, aiGapTo: 0.45, twoWin: 0.6, twoPow: 1.2, seqPow: 1.2, jabWin: 0.9, whiffWin: 0.5, whiffPun: 1.3, tipAt: 0.24, tipK: 1.12, aiWhiff: 0.24, utchK: 1.22, circV: 2.6, circOpen: 0.3, strawSp: 0.22, aiCirc: 0.4, aiPull: 0.95, techMag: 0.5, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.12, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, tallH: 0.2, shoveStag: 0.24, pushThr: 1.1, aiBeat: 0, bufT: 0.28, sigFast: 0.85, sigPow: 1.12, kiaiPow: 1.2, spHit: 0.2, spRead: 0.24, sitBack: 4.5, sitDown: 2.6, pullDenySt: 0.32, massCd: 1, rideDot: 0.55, rideK: 0.4, fightK: 1.3, aiRide: 0.08, edgeThrust: 0.7, edgeShove: 1.18, tripWin: 0.42, tripSet: 1.35, chargeV: 4.3, tKnock: 2.0, tThrust: 1.22, tSlap: 0.82, tGrab: 0.86, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8, slipWin: 0.2, slipLat: 0.8, slipOpen: 0.45 };
 // Sweep-tuned (node sweep.js):
 //  kzFast 0.35 -> 0.7 and kzPow 1.25 -> 1.12: rows "tug_throw vs *" were all MOVE at every timing (UNBEATABLE). A set-up finish must still be answerable by a counter throw at f6.
 //  rdDeny 0.45 -> 0.3 and denyOpen 0.6 -> 0.8: rows "belt_twist vs *" never lost (UNBEATABLE) and brace beat only pull_down. A read throw now costs the thrower enough that "belt_twist vs brace" at f6 goes to the counter.
@@ -153,7 +153,7 @@ function mkW(c, side) {
     x: -side * START_X, y: 0, vx: 0, vy: 0, face: side > 0 ? 0 : Math.PI,
     lx: 0, ly: 0, lvx: 0, lvy: 0, hip: 0.1, hipBump: 0, h: 0.1, st: 1, pref: 'r',
     sx: 0, sy: 0, stagger: 0, stepCD: 0, lock: 0, thrustCD: 0, slapCD: 0, throwCD: 0, liftCD: 0, tripCD: 0, shoveCD: 0,
-    oneLeg: 0, legOut: 0, hop: 0, slip: 0, kickT: 0, kickK: 'r', tripT: -9, pullT: -9, open: 0, armHigh: 0, tugCD: 0, steps: 0, chg: 1, wind: null, chk: null, ott: { l: false, r: false }, draw: { l: false, r: false }, drawnT: -9, wt: 0, fd: 1, stepT: 0, dashCD: 0, lostT: -9, wasC: false, stumbled: true,
+    oneLeg: 0, legOut: 0, hop: 0, slip: 0, kickT: 0, kickK: 'r', tripT: -9, pullT: -9, open: 0, armHigh: 0, tugCD: 0, steps: 0, chg: 1, wind: null, chk: null, ott: { l: false, r: false }, draw: { l: false, r: false }, drawnT: -9, sideT: -9, wt: 0, fd: 1, stepT: 0, dashCD: 0, lostT: -9, wasC: false, stumbled: true,
     hl: mkHand(), hr: mkHand(), hadGripT: -9, pushing: false, mode: null, modeT: -9, kimedT: -9,
     lifted: 0, liftedT: -9, state: 'stand', fallT: 0, fdx: 0, fdy: 0, loseT: null, loseHow: null,
     last: { act: null, t: -9 }, armT: 0, armSide: 1, armBoth: false, launched: false, comp: 0.5, side, contactT: -9,
@@ -458,6 +458,7 @@ function dash(g, w, dx, dy, o) {
   if (!can(w) || w.dashCD > 0 || w.st < 0.08) return false; const m = hyp(dx, dy); if (m < 0.01) return false;
   const ux = dx / m, uy = dy / m, f = ux * w.nx + uy * w.ny, lx = ux - f * w.nx, ly = uy - f * w.ny, linked = o && o.state === 'stand' && grips(w) + grips(o) > 0;
   w.dashCD = 0.6; w.stepT = 0.2; w.st = Math.max(0, w.st - 0.035);
+  w.sideT = hyp(lx, ly) >= TUNE.slipLat ? g.t : -9; // only a step across his line can slip a shove, not a hop back or a lunge
   w.vx += ux * 4.0; w.vy += uy * 4.0; w.wt = clamp(w.wt + 0.3 * f, -0.6, 1);
   if (o && o.state === 'stand' && grips(o) > 0 && grips(w) === 0 && f < 0.3) { for (const k of ['l', 'r']) { const h = hand(o, k); if (h.g) h.spike += GRIP.wrenchK * clamp(Math.sqrt(140 / w.mass), 0.85, 1.2); } g.ev.push({ t: 'wrench', w }); } // step off the line to tear his hand from your belt
   if (linked) { // locked up: a side step wheels him around, a back step drags him forward
@@ -616,7 +617,20 @@ function cmd0(g, w, o, sp) {
   w.wind = { sp, t: 0, dur, su: setUp(g, o, sp), b0: (w.sx * w.nx + w.sy * w.ny) < -0.3, ans: answers(g, w, sp) };
   if (w.arche !== 'human' && w.arche !== 'dummy' && dur > 0.2 && !w.wind.su && !w.wind.ans && rnd() < TUNE.aiFeint * (w.skill || 0.5) * TMP[w.tmp].fe) w.wind.fe = true; g.ev.push({ t: 'wind', w, sp }); return true;
 }
+// slip: step sideways just as a two-handed shove arrives and it goes past you. It does not work with a hand on either belt, against a true set-up, or against fighting spirit.
+function slips(g, w, o) {
+  const trueSet = !!o.kz && !o.kz.ch && setUp(g, o, { t: 'shove' });
+  return g.t - o.sideT < TUNE.slipWin && !w.kiai && !trueSet && grips(w) + grips(o) === 0 && can(w) && o.state === 'stand' && o.stagger <= 0 && o.lifted <= 0 && inReach(w, o, 0.6);
+}
+function slipShove(g, w, o, sp) { // both arms hit air and he pitches after them
+  w.shoveCD = 0.75; w.thrustCD = 0.35; w.armT = 0.18; w.armBoth = true; w.st = Math.max(0, w.st - 0.04); w.wt = Math.min(1, w.wt + 0.25);
+  w.lx += w.nx * 0.13; w.ly += w.ny * 0.13; w.lock = Math.max(w.lock, 0.3); w.open = Math.max(w.open, TUNE.slipOpen); w.whiffT = g.t; w.rep = null; w.chain = 0;
+  w.kz = { d: 'fwd', t: g.t, ch: 1, src: 'slip' }; mark(g, w, 'shove'); g.ev.push({ t: 'whiff', w }); g.ev.push({ t: 'read', w, k: 'denied', sp });
+  if (!o.kiai) { o.sp = Math.min(1, (o.sp || 0) + TUNE.spRead); if (o.sp >= 1) { o.kiai = true; g.ev.push({ t: 'kiai', w: o }); } }
+  return true;
+}
 function exec(g, w, o, sp) {
+  if (sp.t === 'shove' && slips(g, w, o)) return slipShove(g, w, o, sp);
   const c = clamp(sp.charge || 0, 0, 1), steps = o.steps; w.chg = 1 + 0.35 * c; let ok = false, heavy = true;
   // the read: what was he doing when it landed?
   let rm = 1, rk = null, rn = null; { const cls = CLS(sp), su = setUp(g, o, sp), free = o.lifted > 0 || o.stagger > 0 || o.open > 0;
@@ -928,7 +942,10 @@ const ROSTER = [
   ['Yuzutenryu', 'tech', 124, 0.88, 1.14, '#b8860b', 'l'], ['Momonofuji', 'belt', 154, 0.92, 1.08, '#a8326a', 'l'],
   ['Daifukuzan', 'giant', 170, 0.97, 1.1, '#141a2a', 'r']
 ];
-const Sim = { WIND, MK, sigOf, ROUTES, throwDir, START_X, GRIP, CLS, temperOf, TUNE, R, ROSTER, KIM, OTH, NAGE, PULLS, TRIPS, mkW, newGame, step, thrust, shove, slapDown, sideDeflect, handTech, lift, trip, tapHand, release, dash, cmd, tug, surge, shoot, nodowa, launch, ai, aiLaunch, decide, supOf, grips, ins, hand, clamp, hyp, lerp, setRnd: f => { rnd = f; } };
+function packW(w, now) {
+    const r3 = v => Math.round((v || 0) * 1000) / 1000; const h = k => { const d = hand(w, k); return [d.g ? 1 : 0, d.pos === 'in' ? 1 : d.pos === 'out' ? 2 : 0, r3(d.reach), r3(d.mk), d.want ? 1 : 0]; };
+    return [r3(w.x), r3(w.y), r3(w.face), r3(w.lx), r3(w.ly), r3(w.h), w.state === 'stand' ? 0 : 1, r3(w.fallT), r3(w.fdx), r3(w.fdy), h('l'), h('r'), r3(w.armT), w.armSide, w.armBoth ? 1 : 0, r3(w.armHigh), w.mode || 0, r3(now - w.modeT), w.wind ? [r3(w.wind.t), r3(w.wind.dur), w.wind.sp.t, w.wind.sp.dir || 0] : 0, r3(w.kickT), w.kickK, r3(w.legOut), r3(w.oneLeg), r3(w.lifted), r3(w.open), r3(w.stagger), r3(w.st), r3(w.wt), w.launched ? 1 : 0, w.edgeBrace ? 1 : 0, r3(w.nx), r3(w.ny), r3(w.d), [w.ott.l ? 1 : 0, w.ott.r ? 1 : 0, w.draw.l ? 1 : 0, w.draw.r ? 1 : 0], w.pushing ? 1 : 0, w.loseT != null ? r3(w.loseT) : -1, w.last.act || 0, r3(now - w.last.t), w.big ? [w.big.act, r3(now - w.big.t)] : 0, r3(w.hip), r3(w.hipBump), r3(w.vx), r3(w.vy), w.side, r3(w.sp), +!!w.kiai, w.fallKind || null, r3(w.bowK), r3(w.walk)]; }
+const Sim = { packW, WIND, MK, sigOf, ROUTES, throwDir, START_X, GRIP, CLS, temperOf, TUNE, R, ROSTER, KIM, OTH, NAGE, PULLS, TRIPS, mkW, newGame, step, thrust, shove, slapDown, sideDeflect, handTech, lift, trip, tapHand, release, dash, cmd, tug, surge, shoot, nodowa, launch, ai, aiLaunch, decide, supOf, grips, ins, hand, clamp, hyp, lerp, setRnd: f => { rnd = f; } };
 if (typeof module !== 'undefined') module.exports = Sim;
 /* ================= CAREER / STORY MODE ================= */
 const BASHO = [['Hatsu', 'January', 'Tokyo'], ['Haru', 'March', 'Osaka'], ['Natsu', 'May', 'Tokyo'], ['Nagoya', 'July', 'Nagoya'], ['Aki', 'September', 'Tokyo'], ['Kyushu', 'November', 'Fukuoka']];
@@ -2058,31 +2075,35 @@ function boot() {
   function hostDelay() { if (!hostOn()) return; const H = net.hh = net.hh || []; H.push({ t: time, sx: P.sx, sy: P.sy, pu: P.pushing, ot: P.ott, dr: P.draw }); const at = time - hd_(); let s = H[0]; while (H.length > 1 && H[1].t <= at) H.shift(); s = H[0]; if (s.t > at && hd_() >= 0.004) { P.sx = P.sy = 0; P.pushing = false; return; } P.sx = s.sx; P.sy = s.sy; P.pushing = s.pu; P.ott = s.ot; P.draw = s.dr; }
   function asGuest(fn) { const a = P, b = E; P = b; E = a; try { return fn(); } finally { P = a; E = b; } }
   const r3 = v => Math.round((v || 0) * 1000) / 1000;
-  function netAct(a) { net.seq++; net.acts.push(Object.assign({ q: net.seq }, a)); if (net.acts.length > 10) net.acts.shift(); netPub(); }
+  function chargeHeld() {
+    const bits = { push: 1, pad: 1, trip: 2, hl: 4, hr: 8 };
+    let mask = (keys.j ? 1 : 0) | (keys.k ? 2 : 0) | (keys.q ? 4 : 0) | (keys.e ? 8 : 0);
+    for (const p of ptr.values()) if (p.role === 'btn' && !p.fired) mask |= bits[p.btn] || 0;
+    return mask;
+  }
+  function netAct(a) { net.seq++; net.acts.push(Object.assign({ q: net.seq }, a)); if (net.acts.length > (net.ranked ? 32 : 10)) net.acts.shift(); netPub(); }
   function other() { if (!net.nr) return null; try { for (const p of net.nr.peers()) if (!p.isMe && p.presence && p.presence.role === (net.role === 'host' ? 'guest' : 'host')) return p; } catch (e) { } return null; }
   function netPub(snap) { if (!net.nr) return; try { const L = lookCfg(), o = { role: net.role, nm: String(L.name).slice(0, 14), lk: [L.color, L.skin, L.trait, L.wideK || 1] }; if (net.role === 'guest') { o.readyBout = net.guestReady ? net.gbid : null; o.acts = net.acts; o.inp = net.inp; o.pe = net.hpt || 0; o.ph = net.hpt ? Date.now() - net.hptAt : 0; } else { o.s = snap || null; o.pt = Date.now(); o.rt = Math.round(net.rtt || 0); } net.nr.presence(o).catch(() => { }); } catch (e) { } }
   const cfgOf = pr => { const lk = Array.isArray(pr.lk) ? pr.lk : []; const ok = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); return { name: cleanName(pr.nm) || 'Opponent', arche: 'human', skill: 1, str: 1, mass: 135, color: ok(lk[0]) ? lk[0] : '#2f6fb0', skin: ok(lk[1]) ? lk[1] : '#f3c9a0', trait: TRAITS.concat(LOOKS.trait).includes(lk[2]) ? lk[2] : 'none', wideK: clamp(+lk[3] || 1, 0.9, 1.1), pref: 'r' }; };
-  function packW(w) { const h = k => { const d = hand(w, k); return [d.g ? 1 : 0, d.pos === 'in' ? 1 : d.pos === 'out' ? 2 : 0, r3(d.reach), r3(d.mk), d.want ? 1 : 0]; };
-    return [r3(w.x), r3(w.y), r3(w.face), r3(w.lx), r3(w.ly), r3(w.h), w.state === 'stand' ? 0 : 1, r3(w.fallT), r3(w.fdx), r3(w.fdy), h('l'), h('r'), r3(w.armT), w.armSide, w.armBoth ? 1 : 0, r3(w.armHigh), w.mode || 0, r3(g.t - w.modeT), w.wind ? [r3(w.wind.t), r3(w.wind.dur), w.wind.sp.t, w.wind.sp.dir || 0] : 0, r3(w.kickT), w.kickK, r3(w.legOut), r3(w.oneLeg), r3(w.lifted), r3(w.open), r3(w.stagger), r3(w.st), r3(w.wt), w.launched ? 1 : 0, w.edgeBrace ? 1 : 0, r3(w.nx), r3(w.ny), r3(w.d), [w.ott.l ? 1 : 0, w.ott.r ? 1 : 0, w.draw.l ? 1 : 0, w.draw.r ? 1 : 0], w.pushing ? 1 : 0, w.loseT != null ? r3(w.loseT) : -1, w.last.act || 0, r3(g.t - w.last.t), w.big ? [w.big.act, r3(g.t - w.big.t)] : 0, r3(w.hip), r3(w.hipBump), r3(w.vx), r3(w.vy)]; }
   function unpackW(w, a, gt) { if (!Array.isArray(a) || a.length < 43) return; const n = i => +a[i] || 0; w.x = n(0); w.y = n(1); w.face = n(2); w.lx = n(3); w.ly = n(4); w.h = n(5); w.state = a[6] ? 'fall' : 'stand'; w.fallT = n(7); w.fdx = n(8); w.fdy = n(9);
     for (const [k, i] of [['l', 10], ['r', 11]]) { const d = hand(w, k), q = a[i] || []; d.g = !!q[0]; d.pos = q[1] === 1 ? 'in' : q[1] === 2 ? 'out' : null; d.reach = +q[2] || 0; d.mk = +q[3] || 0; d.want = !!q[4]; }
     w.armT = n(12); w.armSide = a[13] === -1 ? -1 : 1; w.armBoth = !!a[14]; w.armHigh = n(15); w.mode = typeof a[16] === 'string' ? a[16] : null; w.modeT = gt - n(17); w.wind = Array.isArray(a[18]) ? { t: +a[18][0] || 0, dur: +a[18][1] || 1, sp: { t: String(a[18][2]), dir: a[18][3] || null } } : null;
     w.kickT = n(19); w.kickK = a[20] === 'l' ? 'l' : 'r'; w.legOut = n(21); w.oneLeg = n(22); w.lifted = n(23); w.open = n(24); w.stagger = n(25); w.st = n(26); w.wt = n(27); w.launched = !!a[28]; w.edgeBrace = !!a[29]; w.nx = n(30); w.ny = n(31); w.d = n(32);
-    const od = a[33] || []; w.ott = { l: !!od[0], r: !!od[1] }; w.draw = { l: !!od[2], r: !!od[3] }; w.pushing = !!a[34]; w.loseT = n(35) >= 0 ? n(35) : null; w.last = { act: typeof a[36] === 'string' ? a[36] : null, t: gt - n(37) }; w.big = Array.isArray(a[38]) ? { act: String(a[38][0]), t: gt - (+a[38][1] || 0) } : null; w.hip = n(39); w.hipBump = n(40); w.vx = n(41); w.vy = n(42); }
-  function snapshot() { return { b: net.bid, ready: !!net.hostReady, score: net.score, ph: phase, t: r3(g.t), ven: VEN, sk: sk && sk.t != null ? [sk.go != null ? 1 : 0, r3(sk.t), r3(sk.a1), r3(sk.a2)] : 0, d: dec ? [dec.d.W === P ? 'a' : dec.d.W === E ? 'b' : 0, dec.d.kim || 0, dec.shown ? 1 : 0, dec.d.rematch ? 1 : 0, dec.d.mono ? 1 : 0] : 0, a: packW(P), z: packW(E), ev: net.evBuf, gy: [r3(GY.x), r3(GY.y)] }; }
-  function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, score: [0, 0], announcedBout: -1, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
+    const od = a[33] || []; w.ott = { l: !!od[0], r: !!od[1] }; w.draw = { l: !!od[2], r: !!od[3] }; w.pushing = !!a[34]; w.loseT = n(35) >= 0 ? n(35) : null; w.last = { act: typeof a[36] === 'string' ? a[36] : null, t: gt - n(37) }; w.big = Array.isArray(a[38]) ? { act: String(a[38][0]), t: gt - (+a[38][1] || 0) } : null; w.hip = n(39); w.hipBump = n(40); w.vx = n(41); w.vy = n(42); if (a.length >= 49) { w.side = a[43]; w.sp = n(44); w.kiai = !!a[45]; w.fallKind = a[46]; w.bowK = n(47); w.walk = n(48); } }
+  function snapshot() { return { b: net.bid, ready: !!net.hostReady, score: net.score, ph: phase, t: r3(g.t), ven: VEN, sk: sk && sk.t != null ? [sk.go != null ? 1 : 0, r3(sk.t), r3(sk.a1), r3(sk.a2)] : 0, d: dec ? [dec.d.W === P ? 'a' : dec.d.W === E ? 'b' : 0, dec.d.kim || 0, dec.shown ? 1 : 0, dec.d.rematch ? 1 : 0, dec.d.mono ? 1 : 0] : 0, a: Sim.packW(P, g.t), z: Sim.packW(E, g.t), ev: net.evBuf, gy: [r3(GY.x), r3(GY.y)] }; }
+  function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, ranked: false, requeue: null, rating: null, peerT: 0, score: [0, 0], announcedBout: -1, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
   function netLost() { const was = net.role; netLeave(); g = null; phase = 'title'; skipBtn.hidden = true; show(`<h2>Match over</h2><p class="lede">${was === 'guest' ? 'The host' : 'Your opponent'} left, or the connection dropped.</p><div class="btns"><button data-a="online" class="primary">Back to head to head</button><button data-a="title">Title</button></div>`); }
   function prepW(w) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); w.shp = w.shp || { belly: 1, chest: 1, leg: 1, tall: 1 }; w.sek = true; w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
-  function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), me = Object.assign(cfgOf({ nm: lookCfg().name, lk: [lookCfg().color, lookCfg().skin, lookCfg().trait, lookCfg().wideK] }), {}); mode = 'online'; g = newGame(hostCfg, me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 0 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
+  function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), me = Object.assign(cfgOf({ nm: lookCfg().name, lk: [lookCfg().color, lookCfg().skin, lookCfg().trait, lookCfg().wideK] }), {}); mode = 'online'; g = newGame(hostCfg, net.ranked ? net.selfCfg : me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 0 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
   function guestTick() {
     const o = other(); if (!o) { if (net.peerT && time - net.peerT > 5) netLost(); return; } net.peerT = time;
     if (o.presence.pt && o.presence.pt !== net.hpt) { net.hpt = o.presence.pt; net.hptAt = Date.now(); } net.grt = +o.presence.rt || 0;
     const s = o.presence.s; if (!s || typeof s !== 'object') return;
     net.score = s.score;
-    if (s.b !== net.gbid) { net.gbid = s.b; net.guestReady = false; guestInit(o, s); }
+    if (s.b !== net.gbid) { net.lastGt = net.lastPh = null; net.inp = null; if (net.ranked) net.acts = []; net.gbid = s.b; net.guestReady = false; guestInit(o, s); }
     if (!g) return; const gt = +s.t || 0;
-    if (gt !== net.lastGt || s.ph !== net.lastPh) { unpackW(P, s.a, gt); unpackW(E, s.z, gt); g.t = gt; net.lastGt = gt; net.lastPh = s.ph; net.snapAt = time; }
-    else if (time - (net.snapAt || 0) < 0.15) { const dtg = Math.min(0.05, time - (net.lastFr || time)); for (const w of [P, E]) { if (w.state === 'stand') { w.x += w.vx * dtg; w.y += w.vy * dtg; if (w.wind) w.wind.t += dtg; w.armT = Math.max(0, w.armT - dtg); } else w.fallT += dtg; } g.t += dtg; }
+    if ((net.ranked && s.tick !== net.lastTick) || gt !== net.lastGt || s.ph !== net.lastPh) { unpackW(P, s.a, gt); unpackW(E, s.z, gt); g.t = gt; net.lastTick = s.tick; net.lastGt = gt; net.lastPh = s.ph; net.snapAt = time; }
+    else if (s.ph === 'bout' && time - (net.snapAt || 0) < (net.ranked ? 0.05 : 0.15)) { const dtg = Math.min(0.05, time - (net.lastFr || time)); for (const w of [P, E]) { if (w.state === 'stand') { w.x += w.vx * dtg; w.y += w.vy * dtg; if (w.wind) w.wind.t += dtg; w.armT = Math.max(0, w.armT - dtg); } else w.fallT += dtg; } g.t += dtg; }
     net.lastFr = time; if (Array.isArray(s.gy)) { GY.x = +s.gy[0] || 0; GY.y = +s.gy[1] || 0; }
     sk = Array.isArray(s.sk) ? { go: s.sk[0] ? 0 : null, t: +s.sk[1] || 0, a1: +s.sk[2] || 0, a2: +s.sk[3] || 0 } : null;
     if (Array.isArray(s.ev)) { const L = []; for (const e of s.ev) { if (!e || !(e.i > net.seenEv)) continue; net.seenEv = e.i; if (typeof e.t !== 'string') continue; L.push({ t: e.t, w: e.s === 'a' ? P : E, v: +e.v || 0, name: typeof e.n === 'string' ? e.n : undefined, k: e.k === 'l' ? 'l' : e.k === 'r' ? 'r' : undefined, sp: { charge: +e.c || 0, t: typeof e.p === 'string' ? e.p : '' } }); } if (L.length) { g.ev = L; try { events(); } catch (e) { } g.ev = []; } }
@@ -2091,16 +2112,16 @@ function boot() {
     if (ph === 'result') { if (!net.resShown && dec && dec.d.W) { net.resShown = true; phase = 'result'; onlineResult(dec.d); } }
     if (ph === 'result') { updateRematchButton(!!s.ready, net.guestReady); if (net.guestReady && time - (net.readyPub || 0) > 0.6) { net.readyPub = time; netPub(); } }
     else if (['walk', 'reset', 'shikiri', 'bout', 'decision'].includes(ph)) phase = ph;
-    if (phase === 'bout' || phase === 'shikiri') { asGuest(() => { if (phase === 'bout' && P.launched) playerInput(); }); const f = fists(); net.inp = { sx: r3(E.sx), sy: r3(E.sy), pu: E.pushing ? 1 : 0, ot: [E.ott.l ? 1 : 0, E.ott.r ? 1 : 0], dr: [E.draw.l ? 1 : 0, E.draw.r ? 1 : 0], fl: f.L ? 1 : 0, fr: f.R ? 1 : 0 }; netPub(); }
+    if (phase === 'bout' || phase === 'shikiri') { asGuest(() => { if (phase === 'bout' && P.launched) playerInput(); }); const f = fists(); net.inp = { ...(net.ranked && sk ? launchChoice(E) : {}), buttons: net.ranked ? chargeHeld() : undefined, sx: r3(E.sx), sy: r3(E.sy), pu: E.pushing ? 1 : 0, ot: [E.ott.l ? 1 : 0, E.ott.r ? 1 : 0], dr: [E.draw.l ? 1 : 0, E.draw.r ? 1 : 0], fl: f.L ? 1 : 0, fr: f.R ? 1 : 0 }; netPub(); }
   }
   const matchFinished = () => net.score.includes(2);
   function onlineResult(d) {
     const mine = gx() ? 1 : 0, win = d.W === (gx() ? E : P), done = matchFinished();
     const bout = net.score[0] + net.score[1];
-    show(`<p class="eyebrow">Best of three · Bout ${bout}</p><h1 class="${win ? 'win' : 'loss'}">${done ? 'Match' : 'Bout'} ${win ? 'won' : 'lost'}</h1>
+    show(`<p class="eyebrow">${net.ranked ? 'Ranked' : 'Best of three'} · Bout ${bout}</p><h1 class="${win ? 'win' : 'loss'}">${done ? 'Match' : 'Bout'} ${win ? 'won' : 'lost'}</h1>
       <p class="lede">You ${net.score[mine]}–${net.score[1 - mine]} ${(gx() ? P : E).name}</p>
       <p class="kim"><i>${KIM[d.kim][0]}</i><b>${d.kim}</b><span>${KIM[d.kim][1]}</span></p>
-      <div class="btns"><button data-a="onagain" class="primary">${done ? 'Rematch' : 'Next bout'}</button><button data-a="onleave">Leave</button></div>`);
+      ${net.ranked && done ? `<p>Rating · ${net.rating}</p>` : ''}<div class="btns"><button data-a="${net.ranked && done ? 'ranked' : 'onagain'}" class="primary">${net.ranked && done ? 'Find next opponent' : done ? 'Rematch' : 'Next bout'}</button><button data-a="onleave">Leave</button></div>`);
   }
   function updateRematchButton(peerReady, mineReady) {
     const button = panel.querySelector('[data-a="onagain"]');
@@ -2144,7 +2165,61 @@ function boot() {
     if (role === 'host') { net.lobby = true; show(`<p class="eyebrow">Head to head</p><h2>Your match code</h2><p class="code4 big">${code}</p><p class="lede">Ask your friend to open Mochi Basho on their phone, tap <b>Head to head</b>, and enter this code. The bout starts as soon as they join.</p><p class="small">You run the match on this phone, so keep the game open.</p><div class="btns">${window.claude ? '' : '<button data-a="oninvite" class="primary">Send a fight-me link</button>'}<button data-a="onleave">Cancel</button></div>`); }
     else show(`<p class="eyebrow">Head to head</p><h2>Waiting for the host</h2><p class="code4 big">${code}</p><p class="lede">You are in. The bout starts when the host's phone is ready.</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
   }
-  function toOnline() { const records = table => Object.entries(table || {}).map(([n, r]) => `${String(n).replace(/[<>&]/g, '')} ${r[0]}–${r[1]}`).slice(-6).join(' · '); const hh = records(save.h2hSeries), old = records(save.h2h); show(`<h2>Head to head</h2><p class="lede">First to two bout wins takes the match.</p>${hh ? `<p class="small"><b>Your match records:</b> ${hh}</p>` : ''}${old ? `<p class="small"><b>Earlier single bouts:</b> ${old}</p>` : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns"><button data-a="onhost" class="primary">Create a match</button></div><p class="lbl">Or join with a code</p><div class="nmrow"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><div class="btns"><button data-a="title">Back</button></div>`); }
+  const rankedPath = document.querySelector('meta[name="mochi-ranked"]')?.content;
+  function startRanked() {
+    if (!rankedPath) return;
+    if (net.ranked && phase === 'result' && matchFinished() && net.requeue) { net.requeue(); return; }
+    netLeave(); g = null; mode = 'online'; phase = 'title';
+    const endpoint = new URL(rankedPath, location.href);
+    endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(endpoint);
+    let peer = null, latest = 0, lastInput = '', lastSent = 0, lastEdges = '';
+    function finishRanked(message) {
+      const rating = net.rating;
+      netLeave(); g = null; phase = 'title'; skipBtn.hidden = true;
+      show(`<h2>Ranked match</h2><p class="lede">${message}</p>${rating != null ? `<p>Rating · ${rating}</p>` : ''}<div class="btns"><button data-a="ranked" class="primary">Queue again</button><button data-a="online">Back</button></div>`);
+    }
+    net.role = 'guest'; net.ranked = true;
+    net.nr = {
+      peers: () => peer ? [peer] : [],
+      leave() { ws.onclose = ws.onmessage = ws.onopen = null; ws.close(); },
+      async presence(o) {
+        if (ws.readyState !== WebSocket.OPEN || !peer) return;
+        const msg = JSON.stringify({ type: 'input', b: net.gbid, inp: o.inp, acts: o.acts, readyBout: o.readyBout });
+        const now = performance.now();
+        const newest = o.acts[o.acts.length - 1];
+        const edges = [net.gbid, newest?.q, o.readyBout, o.inp?.fl, o.inp?.fr, o.inp?.buttons].join('/');
+        if (edges === lastEdges && now - lastSent < 1000 / 60) return;
+        if (msg !== lastInput || now - lastSent >= 250) {
+          if (ws.bufferedAmount > 8192) return;
+          ws.send(msg); lastInput = msg; lastSent = now; lastEdges = edges;
+        }
+      }
+    };
+    ws.onopen = net.requeue = () => {
+      peer = null; latest = 0; lastInput = lastEdges = ''; g = null; phase = 'title'; skipBtn.hidden = true;
+      net.gbid = -1; net.acts = []; net.announcedBout = -1; net.peerT = 0; net.score = [0, 0];
+      const me = lookCfg();
+      ws.send(JSON.stringify({ type: 'queue', name: me.name, color: me.color, skin: me.skin }));
+    };
+    ws.onclose = () => finishRanked('Connection closed. Rejoin the queue to play.');
+    ws.onmessage = event => {
+      const m = JSON.parse(event.data);
+      if (m.rating != null) net.rating = m.rating;
+      if (m.type === 'queued') show(`<h2>Ranked queue</h2><p class="lede">Waiting for an opponent · Rating ${net.rating}</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
+      if (m.type === 'paired') {
+        peer = { presence: { role: 'host', nm: m.opponent.name, lk: [m.opponent.color, m.opponent.skin, 'none', 1] } };
+        net.selfCfg = m.self;
+      }
+      if (m.type === 'ended') finishRanked(m.forfeit ? 'Your opponent left. You win by forfeit.' : m.rated ? (m.won ? 'You won by forfeit.' : 'You forfeited the series.') : 'Match closed without a result. Your rating is unchanged.');
+      if (m.type === 'state' && peer && m.s.tick >= latest) {
+        latest = m.s.tick; peer.presence.s = m.s; peer.presence.rt = m.rtt;
+        while (net.acts.length && net.acts[0].q <= m.s.ack) net.acts.shift();
+      }
+    };
+    show('<h2>Connecting to ranked…</h2><div class="btns"><button data-a="onleave">Cancel</button></div>');
+  }
+  function toOnline() { const records = table => Object.entries(table || {}).map(([n, r]) => `${String(n).replace(/[<>&]/g, '')} ${r[0]}–${r[1]}`).slice(-6).join(' · '); const hh = records(save.h2hSeries), old = records(save.h2h); show(`<h2>Head to head</h2><p class="lede">First to two bout wins takes the match.</p>${hh ? `<p class="small"><b>Your match records:</b> ${hh}</p>` : ''}${old ? `<p class="small"><b>Earlier single bouts:</b> ${old}</p>` : ''}<p class="small">${window.claude ? 'In Claude, you both need to be signed in and your friend needs access to this game. ' : ''}One phone creates a match, the other joins with the code.</p><div class="btns">${rankedPath ? '<button data-a="ranked" class="primary">Find ranked match<small>Best of three · leaving a paired match forfeits</small></button>' : ''}<button data-a="onhost" class="primary">Create a match</button></div><p class="lbl">Or join with a code</p><div class="nmrow"><input id="oncode" maxlength="4" placeholder="ABCD" autocomplete="off" style="text-transform:uppercase"><button data-a="onjoin" class="tx">Join</button></div><div class="btns"><button data-a="title">Back</button></div>`); }
   /* panels */
   // The coach: a log of who read whom during the bout, turned into plain advice on the result card.
   let coach = { g: null, log: [], pun: 0 }, coachNote = null;
@@ -2180,6 +2255,7 @@ function boot() {
     else if (a.slice(0, 3) === 'lk:') { const q = a.split(':'), L = look(); if (q[1] === 'low') L.low = L.low === 'black' ? 'own' : 'black'; else if (q[1] === 'blush') L.blush = L.blush ? 0 : 1; else if (q[1] === 'name') { const v = cleanName((document.getElementById('pnm') || {}).value); if (v) L.name = v; } else L[q[1]] = +q[2]; store(); const sc = panel.scrollTop; toLook(); panel.scrollTop = sc; }
     else if (a === 'mus') { save.mus = save.mus === false; store(); toSettings(); }
     else if (a === 'set') toSettings();
+    else if (a === 'ranked') startRanked();
     else if (a === 'online') { netLeave(); toOnline(); }
     else if (a === 'onhost') { const L = 'ABCDEFGHJKMNPQRSTUVWXYZ'; let c2 = ''; for (let i = 0; i < 4; i++) c2 += L[Math.floor(Math.random() * L.length)]; netStart('host', c2); }
     else if (a === 'onjoin') { const v = String((document.getElementById('oncode') || {}).value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if (v.length === 4) netStart('guest', v); else b.textContent = 'Enter 4 letters'; }
@@ -2337,6 +2413,7 @@ function boot() {
     <br><b>Both hands:</b> belly bump, crush, lift, force down, leg hooks.
     <br><b>He has both inside:</b> arm bar, neck throw, neck twist.
     <br><b>Back on the straw with a grip:</b> last-stand pivot.</p>
+    <p><b>Slip a shove.</b> With both belts free, take a big step sideways just before a two-handed shove lands. His weight carries forward, giving you a brief chance to slap him down. A belt grip or a well-set-up shove beats the sidestep.</p>
     <p><b>He learns</b> Keep doing the same thing and a good opponent starts answering it: catching your thrusting arm, refusing to lean when you pull, sitting down on your throws. Mix it up.</p>
     <p class="small">Keyboard: WASD move (C light, Shift step) · J push · K trip · Q / E hands · hold one of those and press an arrow to swipe it · X let go · Space for fists and ritual · at GO hold D to charge all-out, W slap, S grab, F thrust · Esc or P pauses · Enter picks the highlighted menu choice. A mouse click works as both fists.</p></div>
     <div class="btns"><button data-a="title" class="primary">Back</button></div>`);
@@ -2418,15 +2495,19 @@ function boot() {
   function fists() { const f = fists0(); if (!hostOn() || hd_() < 0.004) return f; const H = net.fh = net.fh || []; if (!H.length || H[H.length - 1].t < time) H.push({ t: time, L: f.L, R: f.R }); const at = time - hd_(); while (H.length > 1 && H[1].t <= at) H.shift(); return H[0].t <= at ? { L: H[0].L, R: H[0].R } : { L: false, R: false }; }
   function fists0() { let L = keys[' '], Rr = keys[' ']; for (const p of ptr.values()) { if (p.role === 'dead') continue; if (p.mouse) L = Rr = true; else if (p.side === 'L') L = true; else Rr = true; } return { L: !!L, R: !!Rr }; }
   function matta(who) { sfx.gasp(); say('Matta!', who === 'you' ? 'False start. Wait for all four fists.' : who === 'p1' ? 'Player 1 jumped early.' : who === 'p2' ? 'Player 2 jumped early.' : 'He jumped early.', 1.5); ptr2.clear(); sfx.clack(); const n = sk.n + 1; sk = { keep: true, n }; phase = 'reset'; walkT = 0; if (who === 'you') P.comp = Math.max(0, P.comp - 0.15); }
+  function launchChoice(wrestler) {
+    let style = 'straight', s = 1; const lp = lastL;
+    if (lp) { let dx = lp.x - lp.x0, dy = lp.y - lp.y0; if (flip) { dx = -dx; dy = -dy; } const f = dx * wrestler.nx + dy * wrestler.ny, l = -wrestler.ny * dx + wrestler.nx * dy; if (Math.abs(l) > 28 && Math.abs(l) > Math.abs(f)) { style = 'henka'; s = l >= 0 ? 1 : -1; } else if (f > 28) style = 'low'; else if (f < -28) style = 'kachi'; }
+    if (!flip && (keys['d'] || keys['arrowright'])) style = 'low'; if (style === 'henka' && !useSk('henka')) style = 'straight';
+    let hand = null; { const rp_ = lastR; if (rp_ && !flip) { const dx = rp_.x - rp_.x0, dy = rp_.y - rp_.y0; if (Math.abs(dy) > 26 && Math.abs(dy) >= Math.abs(dx)) hand = dy < 0 ? 'slap' : 'grab'; else if (Math.abs(dx) > 26) hand = 'thrust'; } if (keys['w']) hand = 'slap'; else if (keys['s']) hand = 'grab'; else if (keys['f']) hand = 'thrust'; }
+    return { style, side: s, hand };
+  }
   function tryLaunch(both, key) {
     if (both) sk[key] = true;
     if (!(sk[key] && !both && !P.launched)) return;
     if (sk.go == null) { matta(flip ? 'p2' : mode === 'versus' ? 'p1' : 'you'); return; }
     const r = sk.t - sk.go, mult = clamp(1.25 - 2.2 * r, 0.55, 1.25) + 0.1 * (P.comp || 0.5);
-    let style = 'straight', s = 1; const lp = lastL;
-    if (lp) { let dx = lp.x - lp.x0, dy = lp.y - lp.y0; if (flip) { dx = -dx; dy = -dy; } const f = dx * P.nx + dy * P.ny, l = -P.ny * dx + P.nx * dy; if (Math.abs(l) > 28 && Math.abs(l) > Math.abs(f)) { style = 'henka'; s = l >= 0 ? 1 : -1; } else if (f > 28) style = 'low'; else if (f < -28) style = 'kachi'; }
-    if (!flip && (keys['d'] || keys['arrowright'])) style = 'low'; if (style === 'henka' && !useSk('henka')) style = 'straight';
-    let hand = null; { const rp_ = lastR; if (rp_ && !flip) { const dx = rp_.x - rp_.x0, dy = rp_.y - rp_.y0; if (Math.abs(dy) > 26 && Math.abs(dy) >= Math.abs(dx)) hand = dy < 0 ? 'slap' : 'grab'; else if (Math.abs(dx) > 26) hand = 'thrust'; } if (keys['w']) hand = 'slap'; else if (keys['s']) hand = 'grab'; else if (keys['f']) hand = 'thrust'; }
+    const { style, side: s, hand } = launchChoice(P);
     launch(g, P, style, mult, s, hand); beginBout();
     if (tipsOn() || mode === 'versus') say((mode === 'versus' ? (flip ? 'P2: ' : 'P1: ') : '') + (r < 0.08 ? 'Perfect charge!' : r < 0.2 ? 'Good charge' : 'Slow start'), [style === 'henka' ? 'Sidestep!' : style === 'low' ? 'All-out' : style === 'kachi' ? 'Forearm charge' : '', style === 'henka' ? '' : hand === 'slap' ? 'Face slap' : hand === 'thrust' ? 'Two-hand thrust' : hand === 'grab' ? 'Belt grab' : ''].filter(Boolean).join(' · '), 0.8);
     for (const p of ptr.values()) p.role = 'dead';
@@ -2459,7 +2540,7 @@ function boot() {
     const win = d.W === (gx() ? E : P);
     if (mode === 'online') {
       if (net.role === 'host') net.score[d.W === P ? 0 : 1]++;
-      if (matchFinished()) {
+      if (!net.ranked && matchFinished()) {
         const name = (gx() ? P : E).name, records = save.h2hSeries = save.h2hSeries || {};
         const record = Object.hasOwn(records, name) ? records[name] : [0, 0];
         record[win ? 0 : 1]++;
@@ -2578,7 +2659,7 @@ function boot() {
   cv.addEventListener('pointermove', e => { if (gx()) { asGuest(() => moveH(e)); return; } if (ptr2.has(e.pointerId)) withP2(() => moveH(tf(e))); else moveH(e); });
   const upR = e => { if (gx()) { asGuest(() => up(e)); return; } if (ptr2.has(e.pointerId)) withP2(() => up(tf(e))); else up(e); };
   cv.addEventListener('pointerup', upR); cv.addEventListener('pointercancel', upR);
-  window.addEventListener('keydown', e => {
+  function keyDown(e) {
     const k = e.key.toLowerCase(); if (keys[k]) return; kbd = true;
     { const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA') return; } // typing a ring name or a fight code is not a move
     if (k === 'escape' || (k === 'p' && panel.hidden)) { if (!panel.hidden && paused) { const r = panel.querySelector('[data-a="resume"]'); if (r) { r.click(); e.preventDefault(); return; } } else if (!pauseBtn.hidden) { pauseBtn.click(); e.preventDefault(); return; } }
@@ -2587,8 +2668,8 @@ function boot() {
     if (phase === 'ritual' && k === ' ') { const st = rit && rit.steps[rit.i]; if (st === 'shiko') ritDown({ id: -1 }); else if (st === 'salt' && rit.wait <= 0) { salt(P, 0.7); salt(E, 0.6); ritDone(0.7); } else if (st === 'clap' && rit.wait <= 0) clapDone(0.8); }
     if (live()) {
       const arrow = { arrowleft: [-40, 0], arrowright: [40, 0], arrowup: [0, -40], arrowdown: [0, 40] }[k];
-      if (k === 'x') { release(P, 'l'); release(P, 'r'); }
-      else if (k === 'q' || k === 'e') { const hd = hand(P, k === 'q' ? 'l' : 'r'); guide = k === 'q' ? 'hl' : 'hr'; if (!hd.g && !hd.want && hd.mk <= 0) { hd.want = true; keys[k + 'n'] = 1; } }
+      if (k === 'x') { if (gx()) netAct({ a: 'r' }); else hq(() => { release(P, 'l'); release(P, 'r'); }); }
+      else if (k === 'q' || k === 'e') { const hd = hand(P, k === 'q' ? 'l' : 'r'); guide = k === 'q' ? 'hl' : 'hr'; if (!hd.g && !hd.want && hd.mk <= 0) { if (gx()) netAct({ a: 'w', k: k === 'q' ? 'l' : 'r' }); else hq(() => { hd.want = true; }); keys[k + 'n'] = 1; } }
       else if (k === 'j') guide = 'push'; else if (k === 'k') guide = 'trip';
       else if (arrow) {
         const held = keys['q'] ? 'q' : keys['e'] ? 'e' : keys['k'] ? 'k' : keys['j'] ? 'j' : null, b = held === 'q' ? 'hl' : held === 'e' ? 'hr' : held === 'k' ? 'trip' : 'push';
@@ -2596,13 +2677,15 @@ function boot() {
       }
     }
     if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
-  });
-  window.addEventListener('keyup', e => {
+  }
+  function keyUp(e) {
     const k = e.key.toLowerCase(); keys[k] = false; if (phase === 'ritual' && k === ' ') ritUp(null);
     if (!live()) return; const dur = time - (keys['t_' + k] || 0), b = { q: 'hl', e: 'hr', k: 'trip', j: 'push' }[k]; if (!b) return;
     if (keys[k + 'f']) { keys[k + 'f'] = 0; return; } if (keys[k + 'n']) { keys[k + 'n'] = 0; return; }
     if (b === 'trip') tapBtn('trip', clamp((dur - 0.25) / 0.55, 0, 1)); else if (dur < 0.25) tapBtn(b, 0);
-  });
+  }
+  window.addEventListener('keydown', e => gx() && phase === 'bout' ? asGuest(() => keyDown(e)) : keyDown(e));
+  window.addEventListener('keyup', e => gx() && phase === 'bout' ? asGuest(() => keyUp(e)) : keyUp(e));
   function playerInput() {
     let sx = 0, sy = 0, pushing = false; const ott = { l: false, r: false }, draw = { l: false, r: false }; let any = null;
     for (const p of ptr.values()) {
@@ -2614,7 +2697,7 @@ function boot() {
       }
     }
     if (!flip) for (const [key, k] of [['q', 'l'], ['e', 'r']]) if (keys[key] && time - keys['t_' + key] > 0.22 && !keys[key + 'f']) { if (hand(P, k).g) draw[k] = true; else ott[k] = true; }
-    if (!flip) { let kx = 0, ky = 0; if (keys['a']) kx -= 1; if (keys['d']) kx += 1; if (keys['w']) ky -= 1; if (keys['s']) ky += 1; const km = keys['c'] ? 0.5 : 1; sx += kx * km; sy += ky * km; if (keys['shift'] && (kx || ky) && !keys.dashed) { keys.dashed = 1; dash(g, P, kx, ky, E); } if (!keys['shift']) keys.dashed = 0; }
+    if (!flip) { let kx = 0, ky = 0; if (keys['a']) kx -= 1; if (keys['d']) kx += 1; if (keys['w']) ky -= 1; if (keys['s']) ky += 1; const km = keys['c'] ? 0.5 : 1; sx += kx * km; sy += ky * km; if (keys['shift'] && (kx || ky) && !keys.dashed) { keys.dashed = 1; doDash(kx, ky); } if (!keys['shift']) keys.dashed = 0; }
     if (!flip && keys['j'] && time - keys['t_j'] > 0.22 && !keys.jf) pushing = true;
     const m = hyp(sx, sy); if (m > 1) { sx /= m; sy /= m; }
     P.sx = sx; P.sy = sy; P.pushing = pushing; P.ott = ott; P.draw = draw;
@@ -3291,7 +3374,7 @@ function boot() {
       const sp_ = stat(P), se = stat(E); if (sp_[0]) pill(sp_[0], 12, 76, sp_[1]); if (se[0]) pill(se[0], W - 12, 76, se[1], 'right');
       }
     }
-    if (mode === 'basho') text('Day ' + Math.min(15, save.day), W / 2, 24, 12, '#ffd97a'); else if (mode === 'online') text('You ' + net.score[gx() ? 1 : 0] + '–' + net.score[gx() ? 0 : 1] + ' · ' + (net.role === 'host' ? Math.round(net.rtt || 0) : net.grt || 0) + ' ms · equal delay', W / 2, 24, 10, '#ffd97a'); else if (mode === 'practice') text('Practice', W / 2, 24, 12, '#ffd97a'); else if (cb && cb.o.spar) text(cb.o.drill ? 'Drill' : 'Practice', W / 2, 24, 12, '#ffd97a');
+    if (mode === 'basho') text('Day ' + Math.min(15, save.day), W / 2, 24, 12, '#ffd97a'); else if (mode === 'online') text('You ' + net.score[gx() ? 1 : 0] + '–' + net.score[gx() ? 0 : 1] + ' · ' + (net.role === 'host' ? Math.round(net.rtt || 0) : net.grt || 0) + (net.ranked ? ' ms · ranked' : ' ms · equal delay'), W / 2, 24, 10, '#ffd97a'); else if (mode === 'practice') text('Practice', W / 2, 24, 12, '#ffd97a'); else if (cb && cb.o.spar) text(cb.o.drill ? 'Drill' : 'Practice', W / 2, 24, 12, '#ffd97a');
     W = Wk; ctx.restore();
     const hy = STRIP.y + STRIP.h - 12;
     if (phase === 'ritual' && rit && rit.wait <= 0) {
