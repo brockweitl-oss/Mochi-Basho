@@ -2157,7 +2157,7 @@ function boot() {
     if (coach.pun >= 2) out.push(`You swung at air and were punished ${coach.pun} times. Thrust only inside arm's length.`);
     if (!win) out.push('<b>Try next:</b> ' + ({ pusher: 'against a pusher, let him lean on you, slap him down (swipe PUSH away), then throw as he stumbles in.', belt: 'against a belt man, keep him off the belt with the one-two; if he gets a grip, tap that HAND to break it before he sets his feet.', tech: 'against a technician, do not overcommit. Sink when you see blue, then drive him while he recovers.', giant: 'against a giant, do not push him straight back. Take the belt, tug him forward, then throw: tug, throw is two beats.' }[E.arche] || 'one-two, then pull him down, then throw as he stumbles: thrust, thrust, pull, throw.'));
     return `<div class="coach"><p class="small" style="text-align:left"><b>Coach:</b> ${out.join(' ')}</p></div>`; }
-  function show(html) { if (coachNote && typeof html === 'string' && html.indexOf('<div class="btns">') >= 0 && phase !== 'title') { html = html.replace('<div class="btns">', coachNote + '<div class="btns">'); coachNote = null; } try { rpBtn.hidden = true; } catch (e) { } panel.innerHTML = html; panel.hidden = false; skipBtn.hidden = true; storyOn = html.indexOf('class="manga"') >= 0; panel.scrollTop = 0; try { panel.querySelectorAll('canvas[data-spec]').forEach(drawCast); } catch (e) { } }
+  function show(html) { if (coachNote && typeof html === 'string' && html.indexOf('<div class="btns">') >= 0 && phase !== 'title') { html = html.replace('<div class="btns">', kt(coachNote) + '<div class="btns">'); coachNote = null; } try { rpBtn.hidden = true; clipBtn.hidden = true; } catch (e) { } panel.innerHTML = html; panel.hidden = false; skipBtn.hidden = true; storyOn = html.indexOf('class="manga"') >= 0; panel.scrollTop = 0; try { panel.querySelectorAll('canvas[data-spec]').forEach(drawCast); } catch (e) { } }
   function hide() { panel.hidden = true; }
   panel.addEventListener('click', e => {
     const b = e.target.closest ? e.target.closest('[data-a]') : null; if (!b) return; audioOn(); { const a0 = b.getAttribute('data-a'); if (a0 === 'c:story') jingle.page(); else if (/^c:ch\d/.test(a0)) jingle.pick(); else sfx.clack(); }
@@ -2236,9 +2236,39 @@ function boot() {
   function lessonTick() { dummyTick(); if (!lesson || !g || mode !== 'practice') return; const L = LESSON[lesson.i]; if (L && L.drill && phase === 'bout' && E.launched && P.launched && E.state === 'stand') { try { L.drill(); } catch (e) { } } if (L && L.ok && L.ok()) lessonNext(); }
   function lessonNext() { const L = LESSON[lesson.i]; jingle.pick(); say('✓ ' + L.n, '', 1.1); lesson.i++; if (lesson.i >= LESSON.length) { lesson = null; save.tut = 1; store(); later(() => { ptr.clear(); g = null; phase = 'title'; show(`<h2>Lesson complete</h2><p class="lede">That is the core of it: win the charge, get the belt, drive him out, and pull or throw when he leans. The practice ring is always there, with hints on.</p><div class="btns"><button data-a="c:open" class="primary">Start your career</button><button data-a="practice">Keep practising</button><button data-a="title">Title</button></div>`); }, 1200); return; } if (LESSON[lesson.i].foe || LESSON[lesson.i - 1].out) later(() => { if (lesson) { sk = null; startBout(true); } }, 1300); }
   const rpBtn = document.createElement('button'); rpBtn.id = 'replay'; rpBtn.type = 'button'; rpBtn.hidden = true; rpBtn.textContent = '▶ Replay'; document.body.appendChild(rpBtn);
-  function replayBtn() { rpBtn.hidden = !(rec.length > 30 && !(cb && cb.o.spar)); try { const r0 = panel.getBoundingClientRect(); rpBtn.style.top = Math.max(8, r0.top - 42) + 'px'; } catch (e) { } }
-  rpBtn.addEventListener('click', () => { if (!g || rec.length < 30 || phase !== 'result') return; audioOn(); rp = { i: 0, f: rec.slice(), dec, banner }; dec = null; banner = null; fx = []; panel.hidden = true; rpBtn.hidden = true; phase = 'replay'; slowT = 0; impact = 0; sfx.whoosh(); });
-  function endReplay() { const last = rp.f[rp.f.length - 1]; Object.assign(P, last.a); Object.assign(E, last.b); dec = rp.dec; rp = null; phase = 'result'; panel.hidden = false; replayBtn(); }
+  // Save clip: the slow-motion replay is recorded from the match screen into a short video the player can share or download
+  const clipBtn = document.createElement('button'); clipBtn.id = 'clip'; clipBtn.type = 'button'; clipBtn.hidden = true; clipBtn.textContent = '⤓ Save clip';
+  clipBtn.style.cssText = 'position:fixed;left:50%;transform:translateX(6px);font-size:13px;font-weight:700;padding:7px 14px;border-radius:12px;box-shadow:0 3px 0 var(--ink);z-index:6'; document.body.appendChild(clipBtn);
+  const CLIPMIME = (() => { try { if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return null; return ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)) || null; } catch (e) { return null; } })();
+  let clip = null, clipFile = null;
+  const siteUrl = () => /github\.io$/.test(location.hostname) ? location.origin + location.pathname : 'https://brockweitl-oss.github.io/Mochi-Basho/';
+  function clipReset() { clipFile = null; clipBtn.textContent = '⤓ Save clip'; }
+  function clipTick() { // copy the match screen into the recording, with a small credit in the corner
+    if (!clip || phase !== 'replay') return; const c2 = clip.cx, w2 = clip.oc.width, h2 = clip.oc.height;
+    try { c2.drawImage(cv, SCR.x * DPR, SCR.y * DPR, SCR.w * DPR, SCR.h * DPR, 0, 0, w2, h2); } catch (e) { return; }
+    const fs = Math.round(h2 * 0.034); c2.font = `700 ${fs}px "Zen Maru Gothic", system-ui, sans-serif`; c2.textAlign = 'right'; c2.lineJoin = 'round'; c2.lineWidth = fs * 0.25; c2.strokeStyle = 'rgba(16,20,42,0.85)'; c2.fillStyle = '#ffd97a'; c2.strokeText('Mochi Basho', w2 - fs * 0.6, h2 - fs * 1.6); c2.fillText('Mochi Basho', w2 - fs * 0.6, h2 - fs * 1.6);
+    c2.font = `500 ${Math.round(fs * 0.7)}px system-ui, sans-serif`; c2.fillStyle = '#fff'; const u = siteUrl().replace(/^https?:\/\//, ''); c2.strokeText(u, w2 - fs * 0.6, h2 - fs * 0.6); c2.fillText(u, w2 - fs * 0.6, h2 - fs * 0.6);
+  }
+  function clipStop() { if (!clip) return; const r = clip.rec; clip = null; try { if (r.state !== 'inactive') r.stop(); } catch (e) { } }
+  function shareClip() {
+    const f = clipFile; if (!f) return;
+    try { if (!kbd && navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: 'Mochi Basho', text: 'A bout from Mochi Basho · ' + siteUrl() }).catch(() => { }); return; } } catch (e) { }
+    const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
+  }
+  clipBtn.addEventListener('click', () => {
+    if (clipFile) { shareClip(); return; }
+    if (!CLIPMIME || clip) return; rpBtn.click(); if (phase !== 'replay') return;
+    try {
+      const oc = document.createElement('canvas'), k = Math.min(2, DPR); oc.width = Math.round(SCR.w * k / 2) * 2; oc.height = Math.round(SCR.h * k / 2) * 2;
+      const r = new MediaRecorder(oc.captureStream(30), { mimeType: CLIPMIME, videoBitsPerSecond: 4000000 }), parts = [];
+      r.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data); };
+      r.onstop = () => { const type = CLIPMIME.split(';')[0], blob = new Blob(parts, { type }); if (!blob.size) return; clipFile = new File([blob], 'mochi-basho-bout.' + (type === 'video/mp4' ? 'mp4' : 'webm'), { type }); clipBtn.textContent = kbd ? '⤓ Download clip' : '⤴ Share clip'; if (phase === 'result') replayBtn(); };
+      clip = { oc, cx: oc.getContext('2d'), rec: r }; clipTick(); r.start(250);
+    } catch (e) { clip = null; }
+  });
+  function replayBtn() { rpBtn.hidden = !(rec.length > 30 && !(cb && cb.o.spar)); try { const r0 = panel.getBoundingClientRect(); rpBtn.style.top = clipBtn.style.top = Math.max(8, r0.top - 42) + 'px'; } catch (e) { } clipBtn.hidden = rpBtn.hidden || !CLIPMIME; rpBtn.style.transform = clipBtn.hidden ? '' : 'translateX(calc(-100% - 6px))'; }
+  rpBtn.addEventListener('click', () => { if (!g || rec.length < 30 || phase !== 'result') return; audioOn(); rp = { i: 0, f: rec.slice(), dec, banner }; dec = null; banner = null; fx = []; panel.hidden = true; rpBtn.hidden = true; clipBtn.hidden = true; phase = 'replay'; slowT = 0; impact = 0; sfx.whoosh(); });
+  function endReplay() { clipStop(); const last = rp.f[rp.f.length - 1]; Object.assign(P, last.a); Object.assign(E, last.b); dec = rp.dec; rp = null; phase = 'result'; panel.hidden = false; replayBtn(); }
   function snapW(w) { const o = {}; for (const k in w) { const v = w[k]; if (v === null || typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string') o[k] = v; else if (k === 'hl' || k === 'hr' || k === 'ott' || k === 'draw' || k === 'anim' || k === 'wind' || k === 'last' || k === 'big') o[k] = Object.assign({}, v); } return o; }
   function heroSpec() { const L = look(); return encodeURIComponent(JSON.stringify({ bg: 'hall', figs: [{ you: 1, apron: 1, up: 1, x: 0.5, sek: 1, shp: (career.body() || {}).shp }] })); }
   function toTitle() {
@@ -2334,7 +2364,7 @@ function boot() {
 
   /* bout flow */
   function startBout(rematch) {
-    hide(); if (mode !== 'career') cb = null; phase = 'walk'; vsLayout = mode === 'versus'; resize(); let f = mode === 'practice' ? (lesson && LESSON[lesson.i].foe ? LESSON[lesson.i].foe : { name: 'Keiko-kun', arche: 'dummy', mass: 130, skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }) : cb ? cb.e : foe(foeIdx, fseed());
+    clipStop(); clipReset(); clipBtn.hidden = true; hide(); if (mode !== 'career') cb = null; phase = 'walk'; vsLayout = mode === 'versus'; resize(); let f = mode === 'practice' ? (lesson && LESSON[lesson.i].foe ? LESSON[lesson.i].foe : { name: 'Keiko-kun', arche: 'dummy', mass: 130, skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }) : cb ? cb.e : foe(foeIdx, fseed());
     if (mode === 'online' && net.gcfg) f = Object.assign({}, net.gcfg);
     if (mode === 'versus') f = Object.assign({}, f, { name: 'Player 2', arche: 'human', skill: 1, str: 1, mass: 135, color: f.color === lookCfg().color ? '#2f6fb0' : f.color });
     if (mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar) && save.diff != null && save.diff !== 1) f = Object.assign({}, f, save.diff === 0 ? { skill: (f.skill || 0.5) * 0.72, str: (f.str || 1) * 0.92 } : { skill: Math.min(0.99, (f.skill || 0.5) + 0.14), str: (f.str || 1) * 1.06 });
@@ -3386,7 +3416,7 @@ function boot() {
     if (phase !== 'title') { ctx.save(); ctx.beginPath(); ctx.rect(SCR.x, SCR.y, SCR.w, SCR.h); ctx.clip(); const cx0 = SCR.x + SCR.w / 2, cy0 = SCR.y + SCR.h * 0.58, vg = ctx.createRadialGradient(cx0, cy0, SCR.w * 0.28, cx0, cy0, SCR.w * 0.95); vg.addColorStop(0, 'rgba(255,240,200,0.07)'); vg.addColorStop(0.45, 'rgba(30,14,30,0)'); vg.addColorStop(1, 'rgba(24,10,30,0.42)'); ctx.fillStyle = vg; ctx.fillRect(SCR.x, SCR.y, SCR.w, SCR.h); ctx.restore(); }
     hud();
     if (mode === 'versus' && g) { ctx.save(); ctx.translate(W, H); ctx.rotate(Math.PI); withP2(() => { if (phase === 'bout' && P.launched) controls(); else if (sk && sk.t != null && !P.launched) { const f = fists(), r = Math.min(48, DECK.h * 0.24), fy2 = DECK.y + DECK.h * 0.52; for (const [on, x] of [[f.L, DEV.x + DEV.w * 0.27], [f.R, DEV.x + DEV.w * 0.73]]) { ell(x, fy2 + 4, r + 4, r + 4, '#2a2c3a'); ell(x, fy2, r, r, on ? '#2f6fb0' : '#8a8fa8', '#fff', 2.5); text('FIST', x, fy2 + 5, 14, '#fff'); } text(sk.go != null ? 'GO! Release!' : 'Player 2 · hold both thumbs', DEV.cx, STRIP.y + 20, sk.go != null ? 18 : 13, sk.go != null ? '#9fd0ff' : '#fff'); } }); ctx.restore(); }
-    time = realT;
+    clipTick(); time = realT;
     requestAnimationFrame(frame);
   }
   toTitle(); requestAnimationFrame(frame);
