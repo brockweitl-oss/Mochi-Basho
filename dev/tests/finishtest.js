@@ -64,11 +64,28 @@ const env = { ...base, document: stub({ getElementById: el, querySelector: s => 
   window: stub({ ...base, AudioContext: undefined, webkitAudioContext: undefined }), navigator: { userAgent: 'test', maxTouchPoints: 1 }, location: { search: '', pathname: '/', origin: 'http://test', href: 'http://test/' }, history: stub(),
   localStorage: { getItem: () => null, setItem() { }, removeItem() { } }, performance: { now: () => now }, requestAnimationFrame: f => { raf = f; }, setTimeout: () => 0, clearTimeout() { }, setInterval() { }, clearInterval() { },
   Image: function () { return stub(); }, Path2D: function () { return stub(); }, fetch: () => new Promise(() => { }) };
-const G = new Function(...Object.keys(env), read('sim.js') + read('career.js') + read('ui.js').replace('return { get phase()', 'return { drawPair, bodyPoint, footPt, handPt, proj, strokes, get phase()') + '\nreturn boot();')(...Object.values(env));
+const heads = [];
+env.recordHead = (w,x,y,r) => heads.push({w,x,y,r});
+const captions = [];
+env.recordCaption = (t,x,y) => captions.push({t,x,y});
+const source = read('ui.js')
+  .replace(/function text\([^)]*\)\s*\{/, '$& recordCaption(t,x,y);')
+  .replace(/function head3\([^)]*\)\s*\{/, '$& recordHead(w,x,y,hr);')
+  .replace('return { get phase()', `return {
+    practiceView(){ phase='bout'; mode='practice'; W=464; H=268; },
+    windCue, controls, drawPair, bodyPoint, footPt, handPt, proj, strokes, get phase()`);
+const G = new Function(...Object.keys(env), read('sim.js') + read('career.js') + source + '\nreturn boot();')(...Object.values(env));
 const frame = () => { now += 16; const f = raf; raf = null; assert.ok(f, 'the frame loop stopped'); f(now); };
 G.startBout(true);
 for (let i = 0; i < 4000 && G.phase !== 'shikiri'; i++) frame(); // let the walk-in finish: it stands both men up every frame
 assert.equal(G.phase, 'shikiri', 'no bout to draw');
+G.drawPair(1/60);
+const headRatio=G.g.a.pose.hr/G.g.a.pose.br;
+assert.ok(headRatio>=.5 && headRatio<=.6,'standing head outside the small cartoon proportions');
+for(const w of [G.g.a,G.g.b]){
+  near(w.pose.hr/w.pose.br,headRatio,'shared scaling across builds');
+  assert.ok(w.pose.hy+w.pose.hr>w.pose.cy-w.pose.br, 'chin misses the shoulder line');
+}
 const passive = new Set(['isamiashi','fumidashi','tsukite','tsukihiza','koshikudake','hansoku']);
 for (const key of Object.keys(require('../sim.js').KIM)) assert.equal(!!G.strokes[key], !passive.has(key), key);
 for (const dir of [-1,1]) {
@@ -82,15 +99,68 @@ for (const dir of [-1,1]) {
   near(palm.x,knot.x,'belt contact x'); near(palm.y,knot.y,'belt contact y');
   a.hr.g=false;
 }
+// The working hand stays on the rolling belt or trapped elbow until release.
+for (const name of ['koshinage','ipponzeoi','uwatenage']) for (const dir of [-1,1]) {
+  const {a,b}=G.g, side=dir>0?'r':'l';
+  Object.assign(a,{state:'stand',x:-.41*dir,y:.02,face:dir>0?0:Math.PI,lx:0,ly:0,launched:true,ft:null,last:{act:name,t:G.g.t,throwK:side}});
+  Object.assign(b,{state:'fall',x:.41*dir,y:-.02,face:dir>0?Math.PI:0,lx:0,ly:0,ft:null,fallKind:FALLOF[name],fallTech:name,fallSg:dir,faceSg:-dir,fdx:dir,fdy:0,fallT:.09});
+  G.drawPair(1/60);
+  const f=b.pose.fall, palm=G.bodyPoint(G.handPt(a,b,side),a.pose);
+  assert.equal(a.pose.carry.hold,1,name);
+  // Body parts are depth-sorted, so locate the arm by its shoulder's lateral axis.
+  const arm=f.items.find(it=>it.cap&&!it.cap.leg&&
+    it.cap.a.reduce((dot,v,i)=>dot+(v-f.chest[i])*f.rt[i],0)*dir<0);
+  const target=f.point(name==='ipponzeoi'?arm.cap.j:f.hoops[side==='r'?29:3]);
+  near(palm.x,target.x,name+' carry x'); near(palm.y,target.y,name+' carry y');
+  b.fallT=.32; G.drawPair(1/60);
+  assert.equal(a.pose.carry.hold,0,name+' still holding at landing');
+  assert.equal(b.pose.fall.grip,undefined);
+  near(b.pose.fall.Cx,dir*FINISH[name].trav,name+' landing x'); near(b.pose.fall.Cy,0,name+' landing y');
+}
+Object.assign(G.g.b,{fallKind:'face',fallTech:'slap',fallT:.08});
+G.drawPair(1/60); assert.equal(G.g.a.pose.carry,null,'carried a non-throw');
 for (const tech of [...Object.keys(FINISH), '']) for (const t of [0.02, 0.2, 0.5, 1.5]) {
   const { a, b } = G.g;
-  Object.assign(b, { state: 'fall', fallKind: 'over', fallTech: tech, fallSg: -1, faceSg: 1, fdx: 0.8, fdy: -0.4, fallT: t, loseT: null, _sh: null });
+  Object.assign(b, { state: 'fall', fallKind: 'over', fallTech: tech, fallSg: -1, faceSg: 1, fdx: 0.8, fdy: -0.4, fallT: t, loseT: null });
   Object.assign(a, { state: 'stand', loseT: null }); G.g.endAt = null;
+  heads.length = 0;
   G.drawPair(1/60);
-  assert.ok(b._sh && Number.isFinite(b._sh.x) && Number.isFinite(b._sh.y), 'falling body not drawn: ' + tech);
+  const {Cx,Cy} = b.pose.fall;
+  assert.ok(Number.isFinite(Cx) && Number.isFinite(Cy), 'invalid landing shadow: ' + tech);
+  const head = heads.find(h => h.w === b);
+  assert.ok(head && [head.x,head.y,head.r].every(Number.isFinite) && head.r>0, 'falling body not drawn: ' + tech);
+  near(head.r/b.pose.br,headRatio,'head size changed during '+tech);
 }
 Object.assign(G.g.b, { state: 'stand', fallT: 0, outT: now / 1000, outBig: true }); G.g.endAt = null; G.drawPair(1/60); G.drawPair(1/60);
-console.log('renderer smoke ok');
+// Near the far straw on a short screen, both warning discs must clear the HUD.
+G.practiceView();
+const {a,b} = G.g;
+captions.length=0;
+for(const [w,x] of [[a,212],[b,252]]){
+  w.pose = {hx:x,hy:66,hr:28};
+  w.wind = {sp:{t:'shove'},dur:.3,t:.15};
+}
+G.windCue(a,b);G.windCue(b,a);
+const cues=captions.filter(c=>c.t==='▶');
+assert.equal(cues.length,2);
+assert.ok(cues.every(c=>c.y-5-17>=62 && c.x>=17 && c.x<=464-17));
+assert.ok(cues[0].x<184 && cues[1].x>280,'cues should sit outside both heads');
+captions.length=0;
+a.wind.dur=.18;
+G.windCue(a,b);
+assert.equal(captions.length,1);
+assert.ok(captions[0].t==='!' && captions[0].y>80,'short windup hidden under HUD');
+a.wind=b.wind=null;
+a.hl.g=a.hr.g=true;
+for (const [src,ready] of [['charge',false],['thrust',false],['shove',true]]) {
+  b.kz={src,d:'back',t:G.g.t,ch:1};
+  captions.length=0;
+  G.controls();
+  const hint=captions.map(c=>c.t).join(' ');
+  assert.equal(hint.includes('on his heels'),ready,src+' lift hint');
+  if(!ready) assert.ok(hint.includes('BUMP'),src+' should suggest a setup');
+}
+console.log('renderer, windup visibility and lift hints ok');
 
 const groups = new Map();
 for (const [n, p] of Object.entries(FINISH)) groups.set(p, (groups.get(p) || []).concat(n));

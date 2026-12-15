@@ -41,12 +41,12 @@ const SK = [
   ['shoot', 'Shoot inside', 'Free HAND, swipe toward him', 'Dive for the inside grip.', 2],
   ['throw', 'Belt throw', 'Gripping HAND, swipe down', 'The overarm and underarm throws.', 3],
   ['bpull', 'Belt pull', 'Gripping HAND, swipe away from him', 'Pulling throws and the force-down.', 3],
-  ['lift', 'Lift', 'Gripping HAND, swipe up', 'Hoist him and carry him out, or twist him down.', 3, 'pow', 30],
-  ['trip', 'Trips', 'TRIP button: tap, or swipe to choose', 'Hooks and sweeps. They only bite on a man already off balance.', 3],
+  ['lift', 'Lift', 'Get low with two firm grips. Tap BUMP, then swipe a hand ↑', 'A lift needs an opening, enough stamina and lower hips. If you charge with both hands inside, you twist instead.', 3, 'pow', 30],
+  ['trip', 'Trips', 'Grab with both hands. Tap BUMP, then tap TRIP', 'Hooks and sweeps need a set-up. Move while he is rocking back. Swipe TRIP to choose the direction.', 3],
   ['arm', 'Arm and head throws', 'At close range with a free HAND, swipe away, up or down', 'Throws without the belt.', 3, 'tec', 30],
-  ['legthrow', 'Leg throws', 'Gripping HAND, swipe toward him', 'Throw with your leg hooked in.', 3, 'tec', 35],
+  ['legthrow', 'Leg throws', 'Grab with both hands. Tap BUMP, then swipe a hand toward him', 'Hook a leg while his weight is back. Keep hold of the belt through the turn.', 3, 'tec', 35],
   ['henka', 'Sidestep at the charge', 'Drag the left thumb up or down before you release', 'Jump aside as he charges.', 2, 'bal', 30],
-  ['heavy', 'Heavy techniques', 'Hold a gripping HAND or TRIP to charge, then swipe', 'Charged versions: hip throw, inner thigh throw, big trips.', 4, 'tec', 45]
+  ['heavy', 'Heavy techniques', 'Grip inside with both hands. Hold L HAND for 0.6 s, tap R HAND to tug, then swipe L HAND ↓', 'Throw as he tips forward. You can also charge TRIP if you know it.', 4, 'tec', 45]
 ];
 // Stable school: a new recruit's first days. Each lesson teaches one piece of the fight and unlocks a move when it is passed.
 const SCHOOL = [
@@ -72,6 +72,36 @@ const EPI = { push: 'the Bulldozer', belt: 'the Vise', throw: 'the Whirlwind', p
 const ITEMS = [['charm', 'Shrine charm', 12, 'Calmer at the charge: steadier on your feet in the first moments of every bout.'], ['tape', 'Wrist tape', 18, 'Power +3% in every bout.'], ['belt', 'A well-worn practice belt', 22, 'Technique +3% in every bout.'], ['sandals', 'Good sandals', 10, '1 less fatigue every week.'], ['tonic', 'Stamina tonic', 6, 'One use. Walk into your next tournament with no fatigue.']];
 const GOALCAT = { push: 'a push-out or thrust-down', belt: 'a belt force-out', throw: 'a throw', pull: 'a pull-down or slap-down', trip: 'a trip' };
 // small scene illustrations for the story panels
+// The same view from the shrine steps at low water, during repairs and on opening day.
+function shrinePrint(stage) {
+  const flood = stage === 1, dusk = stage >= 4, built = stage >= 3 || stage === 0;
+  const bank = side => `<g transform="translate(${side ? 320 : 0},0) scale(${side ? -1 : 1},1)">
+    <path fill="#283844" d="M0 0H13L25 35 51 24 33 36 20 45 17 80H0Z"/>
+    <path fill="${dusk ? '#553248' : '#295455'}" d="M0 0H85Q106 16 77 15 76 27 51 21 46 35 20 30L0 46Z"/>
+    <path fill="${dusk ? '#984145' : '#587a62'}" d="M18 0H98Q94 9 70 6 52 19 35 9Z"/>
+    <path stroke="#392837" fill="none" stroke-width="1.5" d="M50 11V40"/>
+    <rect x="43" y="32" width="14" height="20" rx="6" fill="${dusk ? '#ffd976' : '#ed6746'}"/>
+    <path stroke="#f9ae59" d="M43 39H57M43 45H57"/><path stroke="#392837" stroke-width="3" d="M46 32H54M46 52H54"/>
+  </g>`;
+  return `<svg class="art" style="height:auto" viewBox="0 0 320 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="shrineSky" x2="0" y2="1"><stop stop-color="${flood ? '#60819c' : dusk ? '#774769' : '#73afa7'}"/><stop offset=".75" stop-color="${flood ? '#cacbca' : dusk ? '#ff9956' : '#ffe4a7'}"/></linearGradient></defs>
+    <rect width="320" height="96" fill="url(#shrineSky)"/><circle cx="204" cy="34" r="22" fill="${flood ? '#dce0da' : '#ffe9ab'}"/>
+    <path fill="#fff7ce" opacity=".65" d="M67 30H126L118 32H56ZM198 23H263L275 26H210ZM192 28H220L222 29H190Z"/>
+    <path fill="#566780" d="M0 50L67 33 87 46 136 20 172 47 212 40 251 32 320 58V73H0Z"/>
+    <path fill="#f7e7ce" d="M112 33L136 20 154 34 141 30 140 34 135 30 126 35 127 31Z"/>
+    <path fill="#2e4c55" d="M0 39L44 51 78 42 107 57 155 50 191 57 223 47 244 52 265 40 320 57V80H0Z"/>
+    <path fill="#b26d47" d="M0 64H320V96H0Z"/>
+    <path stroke="#8f3632" stroke-width="7" d="M116 68L119 18M204 68L201 18M104 33H216M97 19H223"/>
+    <path stroke="#f86d41" stroke-width="3" d="M114 64L117 18M202 64L199 18M104 31H216M97 17H223"/>
+    <path fill="#32263a" d="M89 9Q160 17 231 9L225 17Q160 23 95 17Z"/><path stroke="#ffd77a" d="M94 13Q160 20 226 13"/>
+    <path stroke="#e8b558" stroke-width="2" fill="none" d="M119 36Q159 50 201 36M142 42V47M178 42V47"/>
+    <path fill="#302538" stroke="#f0bd67" d="M154 21H166V36H154Z"/><circle cx="160" cy="28" r="3" fill="#f0bd67"/>
+    ${bank(0)}${bank(1)}
+    ${flood ? '<path fill="#45718b" d="M0 72Q86 59 152 67T320 65V96H0Z"/><path fill="none" stroke="#94caca" d="M12 77Q69 72 134 78T277 76M116 85H211M264 82H300"/>' : '<ellipse fill="#793f3e" cx="160" cy="84" rx="106" ry="16"/><ellipse fill="#ebb166" cx="160" cy="79" rx="106" ry="16"/>'}
+    <ellipse cx="160" cy="79" rx="83" ry="12" fill="${built ? '#ffd593' : 'none'}" stroke="#ffe4a8" stroke-width="3" stroke-dasharray="${built ? '14 1' : '56 12 9 16 46 35'}"/>
+    ${built ? '<path stroke="#fff7d6" stroke-width="2" d="M147 75V83M173 75V83"/>' : ''}
+  </svg>`;
+}
 function sceneArt(k, c1, c2) {
   const W = (b) => `<svg class="art" viewBox="0 0 320 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${b}</svg>`, sumo = (x, y, col, f, sc) => `<g transform="translate(${x},${y}) scale(${(f || 1) * (sc || 1)},${sc || 1})"><ellipse cx="0" cy="8" rx="15" ry="14" fill="#f3c9a0" stroke="#1d1a1f" stroke-width="2"/><rect x="-15" y="12" width="30" height="7" fill="${col}" stroke="#1d1a1f" stroke-width="1.5"/><circle cx="3" cy="-12" r="9" fill="#f3c9a0" stroke="#1d1a1f" stroke-width="2"/><path d="M-6 -16 q8 -9 16 -1 l-3 -6 q-7 -3 -13 7z" fill="#1d1a1f"/><circle cx="7" cy="-11" r="1.3" fill="#1d1a1f"/></g>`;
   const ring = `<ellipse cx="160" cy="74" rx="120" ry="16" fill="#e9cf9a" stroke="#b9912f" stroke-width="3"/>`;
@@ -184,6 +214,15 @@ function mkCareer(api) {
   const fmt = t => String(t).split('¶').map(p => { const m = /^@(\w+):([\s\S]*)$/.exec(p); if (!m) return `<p class="nar">${p}</p>`; const w = cast(m[1]); return `<div class="bub${m[1] === 'you' ? ' me' : ''}"><b style="color:${w.c}">${face(w.c)}${w.n}</b>${m[2]}</div>`; }).join('');
   // story decisions: each returns what happened
   const CHO = {
+    dinner: i => {
+      if (i === 0) {
+        const cost = Math.min(c.coins, 4);
+        c.coins -= cost; c.arc.resp += 2;
+        return ['The rival','Second helpings', (cost === 4 ? 'You pay the bill. −4 coins.' : 'You empty your purse. He counts out the rest. −' + cost + ' coins.') + '¶@rival:I kept a table free for you here, every month. Just in case.¶Respect +2.'];
+      }
+      c.appr = Math.min(100,c.appr + 4); fatg(-8);
+      return ['The rival','A place at the table','You ask him to cook with you instead. The two of you feed everyone in the dormitory, then sit on overturned buckets and scrape the pot.¶@rival:All this time and you still cut the carrots too thick.¶Fatigue −8. Stablemaster approval +4.'];
+    },
     lvl: (i, e) => ['Level ' + c.lvl, BOONS[e.d[i]][0], boon(e.d[i])],
     firstloss: i => i === 0 ? (c.s.pow = Math.min(100, c.s.pow + 3), fatg(15), ['That night', 'Alone with the pole', 'Everyone else is asleep. You hit the pole until your palms split, then you hit it some more.¶@senior:I heard you. Whole street heard you. Go to bed.¶Power +3. Fatigue +15.']) : i === 1 ? (c.bond += 3, c.s.tec = Math.min(100, c.s.tec + 2), ['That night', 'Swallowing it', `@you:Show me what I did wrong.¶@senior:Everything. Sit down. We start with your feet.¶Technique +2. Bond +3.`]) : (fatg(-15), c.arc.resp++, ['That night', 'Tomorrow is another bout', 'You eat four bowls, sleep nine hours, and wake up strangely light. A loss is only a loss.¶Fatigue −15.']),
     visit: i => i === 0 ? (c.arc.resp += 2, ['The clinic', 'Mandarins', `You bring a bag of mandarins and stand in the doorway like an idiot.¶@rival:Come to gloat?¶@you:Come to tell you to hurry up. It is boring without you.¶He throws a mandarin at your head. He is nearly smiling.`]) : (c.arc.resp -= 2, xp(20), ['The clinic', 'Nothing', `You send nothing. You train instead, harder, with his face in your head. When he comes back he will find you a long way up the road.¶XP +20.`]),
@@ -229,7 +268,7 @@ function mkCareer(api) {
       bal: (0.88 + 0.2 * s.bal / 100) * (inj && inj.part === 'knee' ? 0.9 : 1) * (c.chronic === 'knee' ? 0.95 : 1), reg: (0.7 + 0.7 * s.sta / 100) * heavy, stMax: clamp(1 - c.fat * 0.0035, 0.62, 1) };
   }
   function autoBout(e) {
-    const p = Object.assign(pcfg(), { arche: 'belt', skill: clamp(0.14 + 0.62 * c.s.tec / 100, 0, 0.9) });
+    const p = Object.assign(pcfg(), { arche: 'belt', knownMoves: c.sk || {}, skill: clamp(0.14 + 0.62 * c.s.tec / 100, 0, 0.9) });
     for (let k = 0; k < 3; k++) {
       const g = newGame(p, Object.assign({}, e)); step(g, 0); g.a.st = p.stMax; aiLaunch(g, g.a); aiLaunch(g, g.b); let n = 0;
       while (n++ < 10800) { ai(g, g.a, g.b); ai(g, g.b, g.a); step(g, 1 / 120); g.ev.length = 0; if ((g.a.loseT != null || g.b.loseT != null) && g.endAt == null) g.endAt = g.t + 0.22; if (g.endAt != null && g.t >= g.endAt) { const d = decide(g); if (d.W) return { win: d.W === g.a, kim: d.kim }; break; } }
@@ -273,7 +312,7 @@ function mkCareer(api) {
 
   function intro() {
     draft = { rival: { name: genName(), arche: pick(['pusher', 'belt', 'tech']), color: pick(FOE_COL), trait: pick(TRAITS) } };
-    show(`<p class="eyebrow">Story mode</p><h2>The biggest kid in eighth grade</h2><p class="lede story">Second biggest, if you ask ${draft.rival.name}. He is the boy from the next town over, and he has beaten you in the final of the shrine meet two years running. He tells everyone about it. Today is the third final, on the dirt ring behind the shrine, and four men in kimono are watching from the gate.</p><p class="small">You start at the very bottom, unranked, and climb six divisions to the top rank, yokozuna. So will he.</p><div class="btns"><button data-a="c:prol" class="primary">Fight the final</button><button data-a="c:prolskip">Skip the bout</button><button data-a="title">Back</button></div>`);
+    show(`<div class="manga">${shrinePrint(0)}<p class="chap">Prologue · Shrine meet</p><h2 class="mtitle">The biggest kid in eighth grade</h2><p class="lede story">Second biggest, if you ask ${draft.rival.name}. He is the boy from the next town over, and he has beaten you in the final of the shrine meet two years running. He tells everyone about it. Today is the third final, on the dirt ring behind the shrine, and four men in kimono are watching from the gate.</p></div><p class="small">You start at the very bottom, unranked, and climb six divisions to the top rank, yokozuna. So will he.</p><div class="btns"><button data-a="c:prol" class="primary">Fight the final</button><button data-a="c:prolskip">Skip the bout</button><button data-a="title">Back</button></div>`);
   }
   function prologue() {
     if (!draft) return intro(); draft.pend = 1; const r = draft.rival;
@@ -349,6 +388,142 @@ function mkCareer(api) {
     c.term2 = c.term2 || {}; const first = !c.term2[L.n]; if (first) { c.term2[L.n] = 1; xp(TERMXP); api.sfx('pick'); } keep();
     return termCard(`Passed: ${L.n}.${first ? ` XP +${TERMXP}.` : ''}`);
   }
+  // Optional campaign. Each gate is advanced by a real week, tournament or exhibition.
+  // The journal holds plain data so interrupted bouts and older careers can reopen it.
+  const projects = [
+    { name:'The work crew', task:'Train power or stamina', keys:['teppo','push'], stat:'pow',
+      intro:'Ask your senior for a crew', cost:'Fatigue +8 · Practice power or stamina twice',
+      text:'@senior:My uncle has a truck. I owe him two Saturdays. Now you do too.¶You learn to pack the clay by hitting it with a flat block on a long handle. Your arms keep swinging in your sleep.',
+      result:'Your senior sends a photo of twenty men in muddy boots. Nobody is smiling. Then a second photo arrives. Somebody has dropped a boot in the wet clay.' },
+    { name:'The borrowed ring', task:'Practice belt drills or spar', keys:['belt','spar','degeiko'], stat:'tec',
+      intro:'Ask your rival for practice space', cost:'Rival respect +1 · He studies your grips · Two belt or sparring mornings',
+      text:'@rival:My stable has a back room. We can fit the kids in there until the clay dries.¶@you:What do you want for it?¶@rival:Two mornings watching what you do with that left hand.',
+      result:'The school team sends a picture from the borrowed ring. Behind them your rival is on his hands and knees, tying the smallest boy’s shoelaces.' },
+    { name:'The chalk line', task:'Practice footwork or stretch', keys:['feet','light'], stat:'bal',
+      intro:'Rent the school gym', cost:'2 coins · Practice footwork or stretch twice',
+      text:'Somebody has to pay for the lights. You empty your pockets. The teacher draws a circle on the gym floor and sends you a list of drills the kids can do in socks.',
+      result:'A note from the gym teacher. “We ran out of chalk. The children can trace the circle with their feet now, so we don’t need any more.”' }
+  ];
+  const legacies = [
+    {name:'Open Sundays', effect:'Sparring and rival visits cost 4 less fatigue.', end:'The gate sticks. You plane off a strip at the bottom so even a small hand can push it open. Before sunrise on Sunday there is a line down the steps.'},
+    {name:'The travelling cup', effect:'Earn 3 coins for each future winning tournament.', end:'The two schools take turns hosting the cup. The first winner insists on carrying it home on the bus, all twelve stops, in his lap.'}
+  ];
+  const legacy = () => c.stable === 'own' ? dj().legacy : c.shrine && c.shrine.legacy;
+  const shrineReady = () => c.shrine && c.shrine.stage === 'build' && c.shrine.work >= 2;
+  function shrineObjective() {
+    const s = c.shrine;
+    if (!s) return 'A letter from home · Start the story';
+    if (s.stage === 'build') return shrineReady() ? 'The clay is dry · Choose a promise' : projects[s.route].task + ' · ' + s.work + '/2';
+    if (s.stage === 'promise') return s.promise === 0 ? 'Win a majority this tournament' : 'Take an inside grip in two manual bouts · ' + s.inside + '/2';
+    if (s.stage === 'duel') return c.rival.out > 0 ? 'Waiting for ' + c.rival.name + ' to recover' : 'Exhibition · First to two · ' + s.w + '–' + s.l;
+    if (s.stage === 'gift') return 'The last envelope · Choose a legacy';
+    return legacies[s.legacy].name + ' · Read the ending';
+  }
+  function shrineWeek(m, lines) {
+    const s = c.shrine;
+    if (!s || s.stage !== 'build' || shrineReady() || !projects[s.route].keys.includes(m)) return;
+    s.work++;
+    if (shrineReady()) {
+      const stat = projects[s.route].stat, delta = Math.min(2, 100 - c.s[stat]);
+      c.s[stat] += delta;
+      if (delta) lines.push(projects[s.route].name + ' · ' + STN[stat] + ' +' + f1(delta) + '.');
+    }
+    lines.push('<b>The Fourth Final</b> · ' + shrineObjective());
+  }
+  function shrineTournament(t, q) {
+    const s = c.shrine;
+    if (legacy() === 1 && t.w > t.l) {
+      c.coins += 3;
+      const result = q.find(e => Array.isArray(e) && (e[0] === t.w + '–' + t.l || e[0] === 'Chapter 1'));
+      if (result) result[2] += '¶The travelling cup · The supporters send your share of the gate. +3 coins.';
+    }
+    if (!s || s.stage !== 'promise') return;
+    s.kept = s.promise === 0 ? t.w > t.l : s.inside >= 2;
+    s.record = t.w + '–' + t.l;
+    s.stage = 'duel';
+    if (s.kept) { c.fans = (c.fans || 0) + 12; fatg(-10); }
+    q.push(['The Fourth Final', s.kept ? 'A full bus' : 'Two bicycles',
+      (s.kept ? 'The school fills a bus for your exhibition. For once the whole stable takes your chores. Fans +12. Fatigue −10.' : 'You fell short. The two captains decide to come anyway. They have borrowed bicycles and a hand pump.') +
+      '¶@rival:They’re asking for a fourth final. Best of three. You coming?¶Open <b>The Fourth Final</b> at the stable when you are ready.']);
+  }
+  function shrinePage() {
+    const s = c.shrine, rn = c.rival.name, route = s && projects[s.route];
+    const btn = (key, title, note, enabled = true) => `<button ${enabled ? 'data-a="c:shrine:' + key + '"' : 'disabled'}>${title}<small>${note}</small></button>`;
+    const panel = (stage, title, body, choices = '', footer = '') => show(`<div class="manga">${shrinePrint(stage)}
+      <p class="chap">The Fourth Final · ${stage} / 5</p><h2 class="mtitle">${title}</h2>${fmt(body)}</div>
+      ${footer}<div class="btns">${choices}<button data-a="c:hub"${choices ? '' : ' class="primary"'}>Back to the stable</button></div>`);
+    if (!s) return panel(1, 'After the flood',
+      'A photograph falls out of your mother’s letter. The shrine ring is under water. Only a half circle of rice straw shows.¶@rival:' +
+      (c.fl.pro === 1 ? 'Remember where you finally beat me?' : c.fl.pro === 0 ? 'Remember where I made it three in a row?' : 'Remember the final the rain took from us?') +
+      ' The school team has nowhere to train.¶He has already ordered the clay. You have to keep the team together while it dries.',
+      projects.map((r,i) => btn('route'+i, r.intro, r.cost + ' · ' + STN[r.stat] + ' +2 on completion', i !== 2 || c.coins >= 2)).join(''),
+      `<p class="small">${c.coins} coins · Fatigue ${Math.round(c.fat)} · Choices are saved</p>`);
+    if (s.stage === 'build') {
+      if (!shrineReady()) return panel(2, route.name, route.text,
+        c.wk <= 4 ? '<button data-a="c:plan" class="primary">Plan this week</button>' : '',
+        `<p class="lede"><b>${shrineObjective()}</b><br>Complete two mornings at your stable. There is no deadline.</p>`);
+      return panel(3, 'A promise in ink', route.result + '¶Two captains are collecting fares to see you and ' + rn + ' wrestle an exhibition. They want a promise for the next tournament. What will they put on the poster?',
+        btn('promise0','“I’ll win more than I lose.”','Finish with a winning record. Auto bouts count.') +
+        btn('promise1','“Watch my inside hand.”','Take an inside grip in two different manual tournament bouts. Losses count.'),
+        '<p class="small">Keep your word for 12 fans and 10 less fatigue. The exhibition goes ahead either way.</p>');
+    }
+    if (s.stage === 'promise') return panel(3, 'The poster', '@you:' + (s.promise === 0 ? 'I’ll win more than I lose.' : 'Watch my inside hand.') +
+      '¶The printer spells your name wrong. Someone has corrected every copy with a brush. You recognise the handwriting.¶<b>' + shrineObjective() + '.</b> Finish the next tournament to unlock the exhibition.');
+    if (s.stage === 'duel') {
+      const study = s.study || c.rvStudy;
+      return panel(4, 'The return match',
+        !s.w && !s.l ? 'The school team files into the tournament hall for a private exhibition. ' + (s.kept ? 'They take up a whole section.' : 'Two boys in bicycle helmets sit in the front row.') + '¶@rival:We never agreed which of us was better. First to two?' :
+        (s.lastWin ? '@rival:Try that again. Go on.' : '@rival:You used to rush me when you were down a bout. You still do.') + '¶' + s.last,
+        c.rival.out > 0 ? '' : `<button class="primary" data-a="c:shrine:duel">Fight ${rn} · ${s.w}–${s.l}</button>`,
+        `<p class="small">${c.rival.out > 0 ? shrineObjective() : 'Best of three · No change to your rank or official record.'}</p>
+        ${study ? `<p class="lede">He has studied your ${STUDY[study]}. ${study === 'grab' ? 'Try thrusts before reaching for the belt.' : 'Change your finish.'}</p>` : ''}`);
+    }
+    const won = s.w === 2;
+    const verdict = `${won ? c.name : rn} wins the exhibition. Your score · ${s.w}–${s.l}. ${s.last}`;
+    if (s.stage === 'gift') return panel(5, 'The last envelope', verdict + (won ? ' Fans +8.¶@rival:Fine. That one counts.' : '¶@rival:I wrote it down in ink this time.') +
+      '¶Back home, a collection envelope waits on the new ring. The captains hand you two estimates. There is enough for one.',
+      legacies.map((l,i) => btn('gift'+i,l.name,l.effect)).join(''), '<p class="small">Your choice also benefits future pupils at your own stable.</p>');
+    const l = legacies[s.legacy];
+    return panel(5, l.name, l.end + '¶@rival:' + (s.legacy ? 'Fifth final? I know a bus route.' : 'Leave it unlocked. I’ll take the early class.') +
+      '¶<b>' + l.effect + '</b>', '', `<div class="book one"><div class="got"><b>${route.name} · ${s.record}</b><span>${s.kept ? 'Promise kept' : 'Promise missed'} · ${verdict}</span></div></div>`);
+  }
+  function shrineAct(action) {
+    if (c.stable === 'own' || c.t || (c.q && c.q.length) || (c.school != null && c.school < SCHOOL.length)) return hub();
+    const s = c.shrine, i = Number(action.slice(-1));
+    if (!s && /^route[012]$/.test(action) && (i !== 2 || c.coins >= 2)) {
+      c.shrine = {stage:'build', route:i, work:0, inside:0, w:0, l:0};
+      if (i === 0) fatg(8);
+      if (i === 1) { c.arc.resp++; c.shrine.study = 'grab'; }
+      if (i === 2) c.coins -= 2;
+    } else if (shrineReady() && /^promise[01]$/.test(action)) {
+      s.stage = 'promise'; s.promise = i;
+    } else if (s && s.stage === 'duel' && action === 'duel' && !(c.rival.out > 0)) {
+      const f = rivalCfg();
+      f.study = s.study || f.study;
+      c.pend = { type:'shrine' }; keep();
+      return api.bout(pcfg(), f, bopt({ label:'Fourth Final · ' + s.w + '–' + s.l }));
+    } else if (s && s.stage === 'gift' && /^gift[01]$/.test(action)) {
+      s.stage = 'done'; s.legacy = i; api.sfx('fanfare');
+    } else return shrinePage();
+    keep(); shrinePage();
+  }
+  function shrineResult(win, kim) {
+    const s = c.shrine;
+    c.pend = null;
+    if (!s || s.stage !== 'duel') return hub();
+    if (win) {
+      s.w++;
+      const k = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : null);
+      if (k) s.study = k === 'push' ? 'thrust' : k === 'belt' ? 'grab' : k;
+    } else s.l++;
+    s.lastWin = !!win;
+    s.last = kim && KIM[kim] ? (win ? 'You won by ' : 'You lost by ') + kim + '.' : (win ? 'You won the bout.' : 'You lost the bout.');
+    if (s.w === 2 || s.l === 2) {
+      s.stage = 'gift';
+      if (s.w === 2) c.fans = (c.fans || 0) + 8;
+    }
+    keep(); shrinePage();
+  }
   function hub() {
     sync(); if (!c) return dj() ? prospects() : intro(); if (c.q && c.q.length) return nextStory(); if (c.school != null && c.school < SCHOOL.length) return schoolCard(); if (c.t) return tourCard();
     const ready = c.wk > 4, T = (k, n) => `<button data-a="c:tab:${k}" class="${tab === k ? 'on' : ''}">${n}</button>`, act = ACTS[actOf(c.rank)];
@@ -358,8 +533,9 @@ function mkCareer(api) {
       record: `<button data-a="c:troph">Trophy room<small>${c.hist.filter(h => h.yu === 1).length} championships</small></button><button data-a="c:hist">Career record<small>${c.hist.length} tournaments · ${c.prz.op + c.prz.fs + c.prz.te} special prizes · ${c.kin} gold stars</small></button><button data-a="ach:c">Achievements<small>${Object.keys(S().ach || {}).length} of ${ACH.length}</small></button>` }[tab] || '';
     show(`<div class="hcard"><canvas class="mini" width="320" height="300" data-spec="${youSpec()}"></canvas><div><p class="eyebrow">${stb().name} stable · Age ${c.age}</p><h2>${c.name}</h2><p class="rank">${rankName(c.rank)}${c.fl.kadoban ? ' · kadoban' : ''}</p>${epithet() ? `<p class="small">“${EPI[epithet()]}”</p>` : ''}<p class="small">${act[0]} · ${act[1]}</p></div></div>
     <div class="career-xp"><label for="career-xp"><b>Level ${c.lvl}</b><span>${c.xp} / ${need()} XP</span></label><progress id="career-xp" value="${c.xp}" max="${need()}"></progress></div>${statBlock()}
-    <div class="next"><b>${ready ? 'Tournament time' : `Week ${c.wk} of 4`}</b><span>${bashoTxt()} · Year ${c.year}</span></div>
+    <div class="next"><b style="flex-shrink:0">${ready ? 'Tournament time' : `Week ${c.wk} of 4`}</b><span>${BASHO[c.bi][2]} · ${BASHO[c.bi][1]} · Year ${c.year}</span></div>
     <div class="btns">${ready ? `<button data-a="c:enter" class="primary big">Enter the tournament</button>` : `<button data-a="c:plan" class="primary big">Plan this week</button>`}</div>
+    ${c.stable !== 'own' && (!c.shrine || c.shrine.stage !== 'done' || tab === 'record') ? `<div class="btns"><button style="margin-top:9px" data-a="c:shrine">The Fourth Final<small>${shrineObjective()}</small></button></div>` : ''}
     <div class="tabs">${T('train', 'Train')}${T('wrestler', 'Wrestler')}${T('people', 'Rivals')}${T('record', 'Record')}</div>
     <div class="btns">${body}<button data-a="title">Save and quit to title</button></div>`);
   }
@@ -433,7 +609,8 @@ function mkCareer(api) {
 
   /* the week */
   function planM() {
-    show(`<p class="eyebrow">Week ${c.wk} · Morning practice</p><h2>What do you work on?</h2>${c.inj ? `<p class="small">You are injured. Hard training gives half the gain and can make it worse.</p>` : ''}<div class="btns">${MORN.filter(m => m.k !== 'degeiko' || !(c.rival.out > 0)).map(m => `<button data-a="c:m:${m.k}">${m.n}<small>${m.d} Fatigue ${m.f > 0 ? '+' : ''}${m.f}</small></button>`).join('')}<button data-a="c:hub">Back</button></div>`);
+    const active = c.shrine && c.shrine.stage === 'build' && !shrineReady() && projects[c.shrine.route];
+    show(`<p class="eyebrow">Week ${c.wk} · Morning practice</p><h2>What do you work on?</h2>${c.inj ? `<p class="small">You are injured. Hard training gives half the gain and can make it worse.</p>` : ''}<div class="btns">${MORN.filter(m => m.k !== 'degeiko' || !(c.rival.out > 0)).map(m => `<button data-a="c:m:${m.k}">${m.n}<small>${active && active.keys.includes(m.k) ? '<b>The Fourth Final · ' + c.shrine.work + '/2</b><br>' : ''}${m.d} Fatigue ${morningFatigue(m) > 0 ? '+' : ''}${morningFatigue(m)}</small></button>`).join('')}<button data-a="c:hub">Back</button></div>`);
   }
   function aftOpts() {
     const o = [];
@@ -451,7 +628,12 @@ function mkCareer(api) {
   function runWeek() {
     if (c.plan.m === 'degeiko') { c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), rivalCfg(), bopt({ spar: true, label: 'At ' + c.rival.name + '\'s stable' })); }
     if (c.plan.m === 'spar') { const e = genFoe(lv(c.rank) + rr(-0.02, 0.05)); e.name = pick(['Tetsu', 'Gonta', 'Kabu', 'Daizu', 'Hoshi']) + pick(NAME_B); c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), e, bopt({ spar: true, label: 'Practice bout' })); }
-    if (c.plan.m === 'lesson') { const k = SK.find(x => x[0] === c.plan.k); c.pend = { type: 'drill' }; keep(); return api.bout(pcfg(), { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, drill: k[0], label: 'Drill: ' + k[1], how: k[1] + ': ' + k[2] + '. Land it on your partner.' })); }
+    if (c.plan.m === 'lesson') {
+      const k = skill(c.plan.k);
+      c.pend = { type: 'drill' }; keep();
+      const how = k[0] === 'heavy' ? 'Both inside. Hold L HAND 0.6 s, tap R HAND to tug, then L HAND ↓.' : k[2] + '.';
+      return api.bout(pcfg(), { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, drill: k[0], label: 'Drill: ' + k[1], how }));
+    }
     doWeek(null);
   }
   const paths = [
@@ -521,6 +703,7 @@ function mkCareer(api) {
     }).join('');
     show(`<p class="eyebrow">${c.name} · Level ${c.lvl} · ${c.xp}/${need()} XP</p><h2>Technique notebook</h2><p class="small">Choose a move to study. In sparring or a tournament, apply any of its discipline’s three skills for one mark per bout, even in defeat. Weekly drills teach the move directly.</p>${panels}${book.focus ? '<p class="small">For your focus · '+paths.find(p=>p.moves.includes(book.focus)).trials.map(x=>x[1]).join(' / ')+'.</p>' : ''}${book.last.length ? '<div class="help"><b>Last entry</b><p>'+book.last.join('. ')+'.</p></div>' : ''}<div class="btns">${termButton()}<button data-a="c:hub">Back to stable</button></div>`);
   }
+  const morningFatigue = m => m.f - (legacy() === 0 && (m.k === 'spar' || m.k === 'degeiko') ? 4 : 0);
   function doWeek(spar, used, evidence) {
     const L = [], m = MORN.find(x => x.k === c.plan.m), a = c.plan.a, hard = m.k !== 'light';
     if (m.k === 'spar' || m.k === 'degeiko') learnFromBout(evidence,L);
@@ -532,7 +715,8 @@ function mkCareer(api) {
     else if (m.k === 'lesson') { const k = SK.find(x => x[0] === c.plan.k), pts = used ? 2 + (stb().own ? 1 : 0) : 0; c.skp[k[0]] = (c.skp[k[0]] || 0) + pts; gain('tec', 1.2);
       if (used && c.skp[k[0]] >= k[4]) { c.sk[k[0]] = 1; L.push(`<b>Unlocked: ${k[1]}.</b> ${k[2]}. ${k[3]}`); } else L.push(`${k[1]}: ${used ? 'you landed it in the drill.' : 'you did not land it this time.'} Progress ${c.skp[k[0]]} of ${k[4]}.`); }
     else L.push('An easy morning. Your body thanks you.');
-    fatg(m.f); if (hard) c.kg -= 0.3;
+    shrineWeek(m.k,L);
+    fatg(morningFatigue(m)); if (hard) c.kg -= 0.3;
     if (hard) { const p = (c.inj ? 0.22 : 0.02 + Math.max(0, c.fat - 55) * 0.004) * (1 + Math.max(0, (c.age || 15) - 30) * 0.1); if (Math.random() < p) hurt(L, 'in practice'); }
     if (a === 'chores') { c.appr = Math.min(100, c.appr + 6); fatg(5); L.push('Chores done properly. The stablemaster nods.'); }
     else if (a === 'attend') {
@@ -605,6 +789,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     <p class="match-stakes">${t.w === Math.floor(t.n / 2) ? 'Win today for a winning record.' : t.l === Math.floor(t.n / 2) ? 'A loss today seals a losing record.' : f.rival ? `Rivalry record · you ${c.rv[0]}–${c.rv[1]}` : f.boss ? `Against the prodigy · you ${c.bv[0]}–${c.bv[1]}` : f.rec ? `${f.name} enters at ${f.rec[0]}–${f.rec[1]}.` : STYLE[f.arche]}</p>
     <p class="small">${SCOUT[f.arche] || STYLE[f.arche]}</p>
     <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button></div>
+    ${c.shrine && c.shrine.stage === 'promise' ? `<p class="small"><b>The Fourth Final</b> · ${shrineObjective()}</p>` : ''}
     <details class="bout-detail"><summary>Form &amp; scouting</summary>
     ${t.goal ? `<p class="small"><b>Stablemaster's goal:</b> ${t.goal.k === 'rival' ? 'beat ' + c.rival.name : t.goal.k === 'wins' ? `win ${t.goal.n} of ${t.n}` : 'win a bout with ' + GOALCAT[t.goal.c]}${(t.goal.k === 'wins' ? t.w >= t.goal.n : t.goal.k === 'rival' ? t.gr === 1 : t.gk && t.gk[t.goal.c] > 0) ? ' ✓' : ''}</p>` : ''}${f.wid != null ? (() => { const e = (c.world || []).find(x => x.id === f.wid); return e && e.yw + e.yl ? `<p class="small">You have met ${e.yw + e.yl} time${e.yw + e.yl > 1 ? 's' : ''}: ${e.yw}–${e.yl}${f.age ? ` · he is ${f.age}` : ''}</p>` : f.age ? `<p class="small">First meeting · he is ${f.age}</p>` : ''; })() : ''}${tale(f)}<p class="small">${f.rival ? `<b>Your rival.</b> Head to head ${c.rv[0]}–${c.rv[1]}. ` : f.boss ? `<b>The prodigy.</b> You against him: ${c.bv[0]}–${c.bv[1]}. ` : ''}${STYLE[f.arche]}</p><p class="small"><b>${TEMPER[temperOf(f)][0]}.</b> ${TEMPER[temperOf(f)][1]}</p>${(() => { const sg = sigOf(f); return sg.sig ? `<p class="small"><b>Signature:</b> ${SIGN[sg.sig]}, faster and harder than most. <b>Blind spot:</b> he reads ${SIGN[sg.weak]} badly.</p>` : ''; })()}${f.study ? `<p class="small"><b>He has studied you.</b> He reads your ${STUDY[f.study]} better than anything else. Beat him another way.</p>` : ''}${(() => { const e = f.wid != null && (c.world || []).find(x => x.id === f.wid && x.name === f.name); return e ? profileButton(e, 'tour') : ''; })()}
     </details>${raceHtml ? `<details class="bout-detail"><summary>Title race · ${raceLine}</summary>${raceHtml}</details>` : ''}<div class="btns"><button data-a="c:auto">Auto bout<small>Let it play out on your stats</small></button><button data-a="c:autoall">Auto the rest of the tournament</button>${c.inj ? `<button data-a="c:sit">Sit this one out<small>A loss by default. No risk to the injury.</small></button><button data-a="c:wd">Withdraw from the tournament<small>Every remaining bout is a loss. Heals 2 weeks.</small></button>` : ''}<button data-a="title">Save and leave</button></div>`);
@@ -622,7 +807,12 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     t.opp = null;
   }
   function afterBout(win, kim, auto, evidence) {
-    const t = c.t, f = t.opp, L = []; settle(win, L); if (!auto) learnFromBout(evidence,L,t.xq); c.pend = null; if (win && kim) { const k = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : null); if (k) { c.kw[k]++; t.gk = t.gk || {}; t.gk[k] = (t.gk[k] || 0) + 1; } } if (f && f.rival && win) t.gr = 1; if (f && f.rival && win && kim) { const k2 = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : 'thrust'), cls = k2 === 'push' || k2 === 'thrust' ? 'thrust' : k2 === 'belt' ? 'grab' : k2; c.rvHow = c.rvHow || {}; c.rvHow[cls] = (c.rvHow[cls] || 0) + 1; const top = Object.keys(c.rvHow).sort((a, b) => c.rvHow[b] - c.rvHow[a])[0]; if (c.rvHow[top] >= 2 && c.rvStudy !== top) { c.rvStudy = top; c.rvNew = 1; } } keep();
+    const t = c.t, f = t.opp, L = []; settle(win, L);
+    const s = c.shrine;
+    if (s && s.stage === 'promise' && s.promise === 1 && s.inside < 2 && !auto && evidence && evidence.includes('inside')) {
+      s.inside++; L.push('The Fourth Final · Inside grip ' + s.inside + '/2.');
+    }
+    if (!auto) learnFromBout(evidence,L,t.xq); c.pend = null; if (win && kim) { const k = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : null); if (k) { c.kw[k]++; t.gk = t.gk || {}; t.gk[k] = (t.gk[k] || 0) + 1; } } if (f && f.rival && win) t.gr = 1; if (f && f.rival && win && kim) { const k2 = KCAT[kim] || (NAGE[kim] ? 'throw' : TRIPS[kim] ? 'trip' : PULLS[kim] ? 'pull' : 'thrust'), cls = k2 === 'push' || k2 === 'thrust' ? 'thrust' : k2 === 'belt' ? 'grab' : k2; c.rvHow = c.rvHow || {}; c.rvHow[cls] = (c.rvHow[cls] || 0) + 1; const top = Object.keys(c.rvHow).sort((a, b) => c.rvHow[b] - c.rvHow[a])[0]; if (c.rvHow[top] >= 2 && c.rvStudy !== top) { c.rvStudy = top; c.rvNew = 1; } } keep();
     if (f && f.boss) L.unshift(win ? `${f.name} looks at his own hands as if they belong to someone else. You against him: ${c.bv[0]}–${c.bv[1]}.` : `${f.name} is already walking away before you hit the clay. You against him: ${c.bv[0]}–${c.bv[1]}.`);
     if (f && f.rival && c.rvNew) { c.rvNew = 0; L.push(`Word comes back from his stable: ${f.name} has started drilling against your ${STUDY[c.rvStudy]}, every morning, before anyone else is up. Beat him another way next time.`); keep(); }
     if (f && f.rival) L.unshift(win ? pick([`${f.name} stares at the clay for a long time. Head to head: ${c.rv[0]}–${c.rv[1]}.`, `"Enjoy it," ${f.name} says on the way past. Head to head: ${c.rv[0]}–${c.rv[1]}.`]) : pick([`${f.name} taps his chest twice at you and walks off. Head to head: ${c.rv[0]}–${c.rv[1]}.`, `"Still mine," ${f.name} says. Head to head: ${c.rv[0]}–${c.rv[1]}.`]));
@@ -726,8 +916,14 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
       if (nr.d === 6 && d === 5 && !F.byoko) { F.byoko = 1; q.push(['The prodigy', `Yokozuna ${bn}`, `${bn} was promoted to yokozuna while you were climbing. Beat him as a maegashira and you earn a gold star.¶@boss:Come up here and try.`]); }
       if (c.bv[0] >= 3 && c.rank.n <= -2 && !c.boss.ret && once('bret')) { c.boss.ret = 1; q.push(['The prodigy', 'The mountain steps down', `${bn} announces his retirement at twenty-nine. Bad knees, the papers say. He visits your stable the night before the ceremony.¶@boss:Three times. Nobody else ever did it twice.¶@boss:Keep the summit warm.`]); }
       if (nr.d === 4 && d < 4 && once('joint')) q.push({ ch: 'joint', e: 'Joint practice', h: `${rn}'s stable visits`, t: `His stable comes for a joint session. He throws you three times in a row, each time with something new.¶@rival:You stopped improving. I did not.`, o: ['Ask how he did it', 'Ask for one more round'] });
-      if (nr.d === 5 && d < 5 && once('promise')) { F.promise = 1; q.push(['The rival', 'A promise', `@rival:First one into the top division buys dinner. The good place. Not the stable pot.¶@you:Deal.`]); }
-      if (nr.d === 6 && d < 6 && F.promise === 1) { F.promise = 2; q.push(['The rival', 'Dinner', `${lead >= 0 ? `You got there first. He pays, eats twice as much as you, and complains about the bill all night.¶@rival:Next time I order for both of us. You eat like a bird.` : `He got there first. You pay. He orders the most expensive thing on the menu, twice.¶@rival:Hurry up. It is lonely up here.`}`]); }
+      if (nr.d === 5 && d < 5 && once('promise')) { F.promise = 1; q.push(['The rival', 'A promise', `@rival:Once we’re both in the top division, you buy dinner. The good place. Not the stable pot.¶@you:Deal.`]); }
+      if (nr.d === 6 && d < 6 && F.promise === 1) {
+        F.promise = 2;
+        q.push({ ch:'dinner', e:'The rival', h:'A table for two',
+          t: 'Your phone rings before the ink on the ranking sheet dries.¶@rival:Remember dinner? I can be there in ten minutes.¶' +
+            (c.shrine && c.shrine.stage === 'done' ? 'An old photograph lights up the screen. The two of you with the school captains, squinting into the sun.' : 'He has sent you directions to a restaurant on the other side of town.'),
+          o:['Treat him · Up to 4 coins, respect +2', 'Cook for the stable together · Fatigue −8, approval +4'] });
+      }
       if (nr.d === 6 && nr.n <= 0 && old.n > 0 && once('tv')) q.push({ ch: 'interview', e: 'On television', h: 'The question', t: `A national broadcaster puts a microphone in front of you.¶"Everybody wants to know about you and ${rn}. What is he to you?"`, o: ['Praise him', 'Call him out'] });
       { const na = actOf(nr); if (c.act == null) c.act = actOf(old); if (na > c.act) { c.act = na; const A2 = ACTS[na]; q.push([A2[0], A2[1], A2[2]]); } }
       if (nr.d >= 5) grant('juryo'); if (nr.d >= 5 && c.stable === 'own') grant('pupil'); if (nr.d === 6) grant('makuuchi'); if (nr.d === 6 && nr.n <= -2) grant('ozeki'); if (nr.d === 6 && nr.n === -3) { grant('yokozuna'); S().unl = S().unl || {}; S().unl.rope = 1; }
@@ -739,6 +935,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
       if (A.hot === 2 && once('hot' + c.year)) q.push({ ch: 'hype', e: 'The spotlight', h: 'Everybody wants a piece', t: `Two big tournaments in a row. There are reporters at the gate, a supporter wants to take you to dinner, and somebody has printed your face on a towel.`, o: ['Enjoy it', 'Lock the door and train'] });
       const ep = epithet(); if (ep && F.epi !== ep) { F.epi = ep; q.push(['The papers', `“${EPI[ep]}”`, `The sports pages have a name for you now: ${c.name}, ${EPI[ep]}. It comes from the way you win.¶@rival:${EPI[ep]}? I have seen you trip over a bucket.`]); }
       xp(t.yu === 1 ? 100 : 0, q); xp(nr.d > d ? 50 : 0, q); if (t.xq) for (const e of t.xq) q.push(e); }
+    shrineTournament(t, q);
     if (c.world) worldTick(q); checkAch(); { const al = achLine(); if (al) q.push(['Achievement', 'Unlocked', al]); }
     c.t = null; c.wk = 1; c.bi++; if (c.bi > 5) { c.bi = 0; c.year++; } fatg(-20); { const L = []; heal(1, L); }
     c.last = `${t.w}–${t.l} → ${rankName(c.rank)}`;
@@ -769,8 +966,11 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   function found() {
     const yu = c.hist.filter(h => h.yu === 1).length;
     S().dojo = { master: { name: c.name, s: c.s, basho: c.hist.length, yu, wins: c.hist.reduce((a, h) => a + h.w, 0) }, name: c.name, color: stb().color, fac: {}, home: c.home, bench: [], year: c.year, bi: c.bi, coins: c.coins, pros: null, gen: 0, rival: c.rival, rv: c.rv }; grant('dojo');
+    if (c.shrine && c.shrine.stage === 'done') S().dojo.legacy = c.shrine.legacy;
+    const farewell = c.arc.resp > 0 ? 'He smooths the loose hair down with his palm, the way a big brother might.' : 'He holds the scissors for a long time. “Now who am I supposed to beat?”';
+    const legacyLine = dj().legacy == null ? '' : '<p class="small"><b>' + legacies[dj().legacy].name + '</b> · ' + legacies[dj().legacy].effect + '</p>';
     c = null; S().career = null; api.store();
-    show(`<p class="eyebrow">Retirement</p><h2>${dj().name} stable</h2><p class="lede story">You bow to the ring one last time. A month later there is a new nameplate on a quiet street, a clay ring that nobody has bled on yet, and an empty dormitory. Time to find someone to fill it.</p><div class="btns"><button data-a="c:pros" class="primary">Go scouting</button></div>`);
+    show(`<div class="manga">${shrinePrint(5)}<p class="chap">Retirement · ${dj().master.basho} tournaments</p><h2 class="mtitle">The last cut</h2><p class="nar">${dj().rival.name} takes a small snip from your topknot. ${farewell} Your stablemaster makes the last cut.</p><p class="nar">On a quiet street a month later, you hang a new sign. <b>${dj().name} stable.</b> The ring is ready. The dormitory is empty.</p></div>${legacyLine}<div class="btns"><button data-a="c:pros" class="primary">Go scouting</button></div>`);
   }
   function prospects() {
     const D = dj(); if (!D.pros) { D.pros = []; while (D.pros.length < 3) { const b = Math.floor(Math.random() * BUILDS.length); if (!D.pros.some(x => x.b === b)) D.pros.push({ name: genName(), b }); } api.store(); }
@@ -789,6 +989,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   function stable() {
     const D = dj(), canSw = c.wk === 1 && !c.t, cap2 = D.fac.dorm ? 4 : 2, n = 1 + D.bench.length;
     show(`<p class="eyebrow">Stablemaster ${D.master.name} · ${c.coins} coins</p><h2>${D.name} stable</h2><p class="small">Former yokozuna · ${D.master.yu} championship${D.master.yu === 1 ? '' : 's'} · ${D.master.wins} career wins</p>
+    ${D.legacy != null ? `<p class="small"><b>${legacies[D.legacy].name}</b> · ${legacies[D.legacy].effect}</p>` : ''}
     <div class="book one"><div class="got"><b>${c.name} · you are playing him</b><span>${rankName(c.rank)}${c.last ? ' · last: ' + c.last : ''}</span></div>${D.bench.map(w => `<div class="got"><b>${w.name}</b><span>${rankName(w.rank)}${w.last ? ' · last: ' + w.last : ''}</span></div>`).join('')}</div>
     <div class="btns">${D.bench.map((w, i) => `<button ${canSw ? `data-a="c:sw${i}"` : 'disabled'}>Play as ${w.name}<small>${canSw ? 'The others train and fight on their own.' : 'Only in week 1, before training starts.'}</small></button>`).join('')}
     <button ${n < cap2 && canSw && c.coins >= 30 ? 'data-a="c:pros"' : 'disabled'}>Scout a recruit · 30 coins<small>${n >= cap2 ? 'The dormitory is full.' : canSw ? `${n} of ${cap2} beds taken.` : 'Only in week 1.'}</small></button>
@@ -837,6 +1038,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'pros') { if (!dj()) return hub(); return prospects(); }
     if (a.slice(0, 2) === 'pr' && dj()) return recruit(+a.slice(2));
     if (!c) return hub();
+    if (a === 'shrine' || a.startsWith('shrine:')) return shrineAct(a.slice(7));
     if (a === 'term' || a.startsWith('term:') || a.startsWith('termgo:')) { if (!termOpen()) return hub(); const [k, i] = a.split(':'); return i == null ? termCard() : k === 'term' ? termLesson(+i) : termStart(+i); }
     if (a.startsWith('folio:')) { const [, from, slot] = a.split(':'); return wrestlerProfile(from, Number(slot)); }
     if (a.slice(0, 4) === 'tab:') { tab = a.slice(4); return hub(); } if (a === 'rivals') return rivals(); if (a === 'troph') return trophies(); if (a === 'sheet') return sheet();
@@ -868,6 +1070,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   }
   function result(win, kim, used, evidence) {
     sync(); if (!c && draft && draft.pend) return afterPrologue(!!win); if (!c || !c.pend) return hub(); const ty = c.pend.type;
+    if (ty === 'shrine') return shrineResult(win, kim);
     if (ty === 'term') return termDone(used); if (ty === 'school') return schoolDone(win, used);if (ty === 'drill') return doWeek(null, used); if (ty === 'spar') return doWeek(win, false, evidence); if (ty === 'playoff') { const notes = [], q = c.t.xq = c.t.xq || []; learnFromBout(evidence, notes, q); if (notes.length) q.push(['Playoff', 'On the clay', notes.join('¶')]); return playoffDone(win); } if (ty === 'bout') return afterBout(win, kim, false, evidence); return hub();
   }
   sync();
