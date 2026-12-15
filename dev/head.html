@@ -250,6 +250,61 @@ button.wrestler-link{min-height:40px;padding:6px 2px;background:none;border:0;bo
 .fitting-stage button{position:absolute;top:50%;transform:translateY(-50%);width:10%;height:40%;padding:0;border:none;box-shadow:none;background:transparent;color:#ffe1a5;font:700 30px Georgia}
 #panel .fitting-stage button:active{transform:translateY(-50%) scale(.88)}
 .fitting-stage .turn-left{left:0}.fitting-stage .turn-right{left:41%}
+/* The Gatepost and the weekly ledger */
+.hcard>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){#panel .hcard h2{font-size:clamp(17px,5vw,22px)}.hcard canvas.mini{width:33%}.hcard{gap:8px}}
+#panel .post-link{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:9px 12px;text-align:left;color:#ffedca;background:linear-gradient(115deg,#1e4546,#172c3c);border:1px solid #123036;box-shadow:0 2px #aa8657;border-radius:8px}
+.post-link:after{content:'›';font:24px Georgia;margin-left:auto}
+.post-seal{font:900 21px Georgia;color:#fcdb9d;border:1px dashed #e2b56e;padding:3px 5px;transform:rotate(-5deg)}
+.post-link b{font:700 17px Georgia,serif}
+.post-link small{display:block;font-size:12px;line-height:1.35;margin-top:2px;font-weight:500}
+.edition{background:linear-gradient(106deg,#fffcf1,#f9e7c2);border:1px solid #bf995d;box-shadow:0 3px 0 #dac59d,0 4px 0 #af8953;padding:10px 14px 4px;margin-bottom:14px;color:#202d32}
+.paper-mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-top:2px solid currentColor;border-bottom:4px double currentColor;padding:5px 0;gap:6px}
+.paper-mast b{font:900 clamp(21px,5vw,29px)/1 Georgia,serif;letter-spacing:-.045em}
+.paper-mast span,.edition .dateline{font:800 10px/1.3 var(--body);letter-spacing:.07em;text-transform:uppercase;text-align:center}
+.paper-mast span:last-child{color:#aa381c;border:1px solid;padding:4px 2px;transform:rotate(-4deg);justify-self:end}
+#panel .edition h2{font-size:clamp(22px,5.3vw,29px)}
+.edition p{font:16px/1.4 Georgia,serif;text-align:left;margin:8px 0}
+.edition .cast{border-radius:2px;border:1px solid #493c27;outline:1px solid #b99860;outline-offset:2px;margin:12px auto}
+.edition .byline{color:#793421;font-size:13px}
+.edition .paper-tail{border-top:1px solid #af8a56;padding-top:7px;font:700 12px/1.35 var(--body);color:#82351f;text-align:center}
+#panel .press-choices button:not(.primary){text-align:left;border-left:5px solid #a23d23;font-size:15px}
+.editions{display:flex;gap:6px;margin:12px 0}.editions:empty{margin:10px 0}
+.editions button{flex:1;padding:6px 3px;border-radius:6px;min-height:44px;border:1px solid #b99c6b;box-shadow:none;background:#f7e6c5;font-size:12px}
+.editions button[aria-current]{background:#203e49;color:#fff6dc}
+.condition{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1b3a44;color:#ffda92;padding:8px 11px;border-radius:6px;margin:9px 0;font-size:13px;text-align:left}
+.condition span{color:#fff5df;font-size:12px;text-align:right}
+.practices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#panel .practices button,#panel .afternoons button:not(:last-child){text-align:left;padding:9px 10px;font-size:15px;overflow-wrap:anywhere}
+#panel .practices small,#panel .afternoons small,#panel .press-choices small{opacity:1;font-size:12px;line-height:1.35}
+#panel .practices button{border-top:3px solid #317467}
+#panel .practices button:nth-child(n+5){border-top-color:#c9893a}
+.practices em,.afternoons em{color:#a3351c;display:block;font:800 12px/1.25 var(--body);margin-top:4px}
+.practices .cost,.forecast{display:inline-block;margin-top:4px;background:#f4e5ce;color:#81361d;border-radius:4px;font-size:11px;padding:2px 5px;font-variant-numeric:tabular-nums}
+.practices .ease,.forecast{color:#165245;background:#dcece2}
+.forecast{float:right;margin:0 0 2px 6px}
+.drill-choice{border:1px solid #bd9a66;border-radius:9px;padding:10px 12px;background:#f9e8c7}
+.drill-choice p:last-child{margin-bottom:0;text-align:center}
+.drill-choice button{font-size:14px;padding:10px 6px;min-height:44px}
+#panel.large-menu .edition p,#panel.large-menu .practices .cost,#panel.large-menu .condition span,#panel.large-menu .forecast{font-size:16px}
+@media(max-width:380px){
+  .paper-mast span:first-child{display:none}.paper-mast{grid-template-columns:1fr auto}
+  .edition{padding:8px 10px 3px}.edition p{font-size:15px}
+  #panel .practices button{font-size:14px;padding:7px}
+}
+@media(min-width:1000px) and (min-height:561px){
+  #panel:has(.practices),#panel:has(.edition),#panel:has(.afternoons){width:min(76vw,700px);max-height:94%}
+  #panel:has(.edition){width:560px}
+  .edition.letter .cast{max-width:400px}
+  #panel:has(.practices) .cast{max-width:440px;margin:8px auto}
+  .practices{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .afternoons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .afternoons button:last-child{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+  .edition{animation:open-letter .22s ease-out}
+  @keyframes open-letter{from{opacity:.4;transform:translateY(6px) rotate(-.6deg)}}
+}
 </style>
 </head>
 <body>

@@ -250,6 +250,61 @@ button.wrestler-link{min-height:40px;padding:6px 2px;background:none;border:0;bo
 .fitting-stage button{position:absolute;top:50%;transform:translateY(-50%);width:10%;height:40%;padding:0;border:none;box-shadow:none;background:transparent;color:#ffe1a5;font:700 30px Georgia}
 #panel .fitting-stage button:active{transform:translateY(-50%) scale(.88)}
 .fitting-stage .turn-left{left:0}.fitting-stage .turn-right{left:41%}
+/* The Gatepost and the weekly ledger */
+.hcard>div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){#panel .hcard h2{font-size:clamp(17px,5vw,22px)}.hcard canvas.mini{width:33%}.hcard{gap:8px}}
+#panel .post-link{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 0;padding:9px 12px;text-align:left;color:#ffedca;background:linear-gradient(115deg,#1e4546,#172c3c);border:1px solid #123036;box-shadow:0 2px #aa8657;border-radius:8px}
+.post-link:after{content:'›';font:24px Georgia;margin-left:auto}
+.post-seal{font:900 21px Georgia;color:#fcdb9d;border:1px dashed #e2b56e;padding:3px 5px;transform:rotate(-5deg)}
+.post-link b{font:700 17px Georgia,serif}
+.post-link small{display:block;font-size:12px;line-height:1.35;margin-top:2px;font-weight:500}
+.edition{background:linear-gradient(106deg,#fffcf1,#f9e7c2);border:1px solid #bf995d;box-shadow:0 3px 0 #dac59d,0 4px 0 #af8953;padding:10px 14px 4px;margin-bottom:14px;color:#202d32}
+.paper-mast{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-top:2px solid currentColor;border-bottom:4px double currentColor;padding:5px 0;gap:6px}
+.paper-mast b{font:900 clamp(21px,5vw,29px)/1 Georgia,serif;letter-spacing:-.045em}
+.paper-mast span,.edition .dateline{font:800 10px/1.3 var(--body);letter-spacing:.07em;text-transform:uppercase;text-align:center}
+.paper-mast span:last-child{color:#aa381c;border:1px solid;padding:4px 2px;transform:rotate(-4deg);justify-self:end}
+#panel .edition h2{font-size:clamp(22px,5.3vw,29px)}
+.edition p{font:16px/1.4 Georgia,serif;text-align:left;margin:8px 0}
+.edition .cast{border-radius:2px;border:1px solid #493c27;outline:1px solid #b99860;outline-offset:2px;margin:12px auto}
+.edition .byline{color:#793421;font-size:13px}
+.edition .paper-tail{border-top:1px solid #af8a56;padding-top:7px;font:700 12px/1.35 var(--body);color:#82351f;text-align:center}
+#panel .press-choices button:not(.primary){text-align:left;border-left:5px solid #a23d23;font-size:15px}
+.editions{display:flex;gap:6px;margin:12px 0}.editions:empty{margin:10px 0}
+.editions button{flex:1;padding:6px 3px;border-radius:6px;min-height:44px;border:1px solid #b99c6b;box-shadow:none;background:#f7e6c5;font-size:12px}
+.editions button[aria-current]{background:#203e49;color:#fff6dc}
+.condition{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1b3a44;color:#ffda92;padding:8px 11px;border-radius:6px;margin:9px 0;font-size:13px;text-align:left}
+.condition span{color:#fff5df;font-size:12px;text-align:right}
+.practices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+#panel .practices button,#panel .afternoons button:not(:last-child){text-align:left;padding:9px 10px;font-size:15px;overflow-wrap:anywhere}
+#panel .practices small,#panel .afternoons small,#panel .press-choices small{opacity:1;font-size:12px;line-height:1.35}
+#panel .practices button{border-top:3px solid #317467}
+#panel .practices button:nth-child(n+5){border-top-color:#c9893a}
+.practices em,.afternoons em{color:#a3351c;display:block;font:800 12px/1.25 var(--body);margin-top:4px}
+.practices .cost,.forecast{display:inline-block;margin-top:4px;background:#f4e5ce;color:#81361d;border-radius:4px;font-size:11px;padding:2px 5px;font-variant-numeric:tabular-nums}
+.practices .ease,.forecast{color:#165245;background:#dcece2}
+.forecast{float:right;margin:0 0 2px 6px}
+.drill-choice{border:1px solid #bd9a66;border-radius:9px;padding:10px 12px;background:#f9e8c7}
+.drill-choice p:last-child{margin-bottom:0;text-align:center}
+.drill-choice button{font-size:14px;padding:10px 6px;min-height:44px}
+#panel.large-menu .edition p,#panel.large-menu .practices .cost,#panel.large-menu .condition span,#panel.large-menu .forecast{font-size:16px}
+@media(max-width:380px){
+  .paper-mast span:first-child{display:none}.paper-mast{grid-template-columns:1fr auto}
+  .edition{padding:8px 10px 3px}.edition p{font-size:15px}
+  #panel .practices button{font-size:14px;padding:7px}
+}
+@media(min-width:1000px) and (min-height:561px){
+  #panel:has(.practices),#panel:has(.edition),#panel:has(.afternoons){width:min(76vw,700px);max-height:94%}
+  #panel:has(.edition){width:560px}
+  .edition.letter .cast{max-width:400px}
+  #panel:has(.practices) .cast{max-width:440px;margin:8px auto}
+  .practices{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .afternoons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .afternoons button:last-child{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+  .edition{animation:open-letter .22s ease-out}
+  @keyframes open-letter{from{opacity:.4;transform:translateY(6px) rotate(-.6deg)}}
+}
 </style>
 </head>
 <body>
@@ -1584,6 +1639,7 @@ function mkCareer(api) {
     if (k === 'boss') return { skin: '#e2b48c', belt: '#26262b', trait: 'none', shp: { belly: 1.08, chest: 1.2, leg: 1.12 }, eyes: 0, brows: 3, blush: 0, sek: true, mood: mood === 'grin' ? 'neutral' : mood, label: c.boss.name };
     if (k === 'master') return { kimono: '#2b3a5c', grey: 1, skin: '#e9c3a0', trait: 'none', shp: { belly: 1.3, chest: 0.95, leg: 0.9 }, eyes: 1, brows: 2, blush: 0, mood, label: stb().boss };
     if (k === 'senior') return { skin: '#f1c8a0', belt: '#26262b', trait: 'none', shp: { belly: 1.2, chest: 1, leg: 1.02 }, eyes: 0, brows: 1, mood, label: capS(stb().senior) };
+    if (k === 'junior') return { skin:'#d9a06c', belt:'#273957', trait:'leaf', eyes:3, brows:1, sc:.84, mood, label:'Kohaku' };
     return null;
   }
   function moodOf(line) { return /(hate|mine\b|do not smile|frame it|stay out|fluke|still mine|beginner|stop smiling|furious|idiot|in ink)/i.test(line) ? 'angry' : /(sorry|took you long|better now|proud|good\.|welcome|thank)/i.test(line) ? 'grin' : /(lost|alone|quiet|could never|knees)/i.test(line) ? 'sad' : 'neutral'; }
@@ -1597,13 +1653,14 @@ function mkCareer(api) {
   function boon(k, L) { const s = c.s; if (k === 'all') for (const x in s) s[x] = Math.min(100, s[x] + 1.5); else if (k === 'heal') { fatg(-30); heal(2, L || []); } else if (k === 'study') { const u = SK.filter(k => !c.sk[k[0]] && !requirements(k).length && (c.skp[k[0]] || 0) < k[4]-1); if (u.length) { const k = u.find(k => k[0] === notebook().focus) || u[0]; c.skp[k[0]] = Math.min(k[4]-1,(c.skp[k[0]] || 0)+2); return k[1] + ': study brought you to ' + c.skp[k[0]] + '/' + k[4] + ' marks. Finish it on the clay.'; } s.tec = Math.min(100, s.tec + 4); return 'Your study went into Technique (up to +4).'; } else s[k] = Math.min(100, s[k] + 4); return BOONS[k][1] + '.'; }
   function xp(n, q) { c.xp += n; while (c.xp >= need()) { c.xp -= need(); c.lvl++; if (mute) { boon('all'); continue; } const ks = Object.keys(BOONS).sort(() => Math.random() - 0.5).slice(0, 3); (q || (c.q = c.q || [])).push({ ch: 'lvl', e: 'Level up', h: 'Level ' + c.lvl, t: 'Something has changed in the way you move. The seniors have noticed. Choose what grew.', o: ks.map(k => BOONS[k][0] + ' · ' + BOONS[k][1]), d: ks }); } }
   const epithet = () => { const k = c.kw, tot = k.push + k.belt + k.throw + k.pull + k.trip; if (tot < 6) return null; const top = Object.keys(k).sort((a, b) => k[b] - k[a])[0]; return k[top] / tot >= 0.4 ? top : null; };
-  const cast = k => k === 'rival' ? { n: c.rival.name, c: c.rival.color } : k === 'boss' ? { n: c.boss.name, c: '#b23a2e' } : k === 'master' ? { n: stb().boss, c: '#444' } : k === 'senior' ? { n: capS(stb().senior), c: '#6b6b6b' } : { n: c.name, c: stb().color };
+  const cast = k => k === 'rival' ? { n: c.rival.name, c: c.rival.color } : k === 'boss' ? { n: c.boss.name, c: '#b23a2e' } : k === 'master' ? { n: stb().boss, c: '#444' } : k === 'senior' ? { n: capS(stb().senior), c: '#6b6b6b' } : k === 'junior' ? { n:'Kohaku', c:'#246850' } : { n: c.name, c: stb().color };
   const artOf = (e0, h) => { const x = (e0 + ' ' + h).toLowerCase(); return /level/.test(x) ? 'burst' : /prodigy|new name/.test(x) ? 'boss' : /clinic|bad news|injur/.test(x) ? 'clinic' : /rival|playoff/.test(x) ? 'duel' : /champion|goal met|envelope/.test(x) ? 'cup' : /night|slump|alone/.test(x) ? 'night' : /shrine|home|letter|mother|new year/.test(x) ? (/(shrine|new year)/.test(x) ? 'shrine' : 'home') : /promotion|ranking|demotion|moving|holding|warning|restored|papers/.test(x) ? 'sheet' : /stable|graduation|senior|recruit|salary|farewell|junior|invitation|spotlight/.test(x) ? 'gate' : 'hall'; };
   const art = (e0, h) => { try { return sceneArt(artOf(e0, h), c ? stb().color : '#f08a24', c ? c.rival.color : '#2f6fb0'); } catch (e) { return ''; } };
   const face = col => `<svg viewBox="-12 -14 24 24" width="20" height="20" style="vertical-align:-5px;margin-right:4px"><circle cx="0" cy="0" r="9" fill="#f3c9a0" stroke="${col}" stroke-width="2.5"/><path d="M-8 -5 q8 -10 16 0 l-3 -6 q-6 -3 -12 5z" fill="#1d1a1f"/><circle cx="-3" cy="1" r="1.2" fill="#1d1a1f"/><circle cx="3" cy="1" r="1.2" fill="#1d1a1f"/></svg>`;
   const fmt = t => String(t).split('¶').map(p => { const m = /^@(\w+):([\s\S]*)$/.exec(p); if (!m) return `<p class="nar">${p}</p>`; const w = cast(m[1]); return `<div class="bub${m[1] === 'you' ? ' me' : ''}"><b style="color:${w.c}">${face(w.c)}${w.n}</b>${m[2]}</div>`; }).join('');
   // story decisions: each returns what happened
   const CHO = {
+    junior: juniorChoice,
     dinner: i => {
       if (i === 0) {
         const cost = Math.min(c.coins, 4);
@@ -1629,6 +1686,112 @@ function mkCareer(api) {
     rboss: i => i === 0 ? (c.arc.resp--, c.s.pow = Math.min(100, c.s.pow + 3), fatg(10), ['The rival', 'Train harder', `If he wants to learn from the prodigy, fine. You will learn from the practice pole, at four in the morning, every morning.¶Power +3.`]) : (c.arc.resp++, c.s.tec = Math.min(100, c.s.tec + 3), ['The rival', 'Ask him what he learned', `@rival:You actually want to know?¶@you:Tell me or do not.¶@rival:...He reads your hips, not your hands. Everyone watches hands.¶Technique +3.`]),
     invite: i => i === 0 ? (c.s.tec = Math.min(100, c.s.tec + 4), c.appr = Math.max(0, c.appr - 10), c.arc.boss = 1, ['The invitation', 'His ring', `He throws you eleven times in a row and never once changes expression. On the twelfth you feel, for half a second, how he does it.¶@boss:Again next month. If you are still around.¶Technique +4. Your own stablemaster is furious.`]) : (c.appr = Math.min(100, c.appr + 6), c.s.bal = Math.min(100, c.s.bal + 1), c.arc.boss = -1, ['The invitation', 'No', `@you:I will learn how to beat you somewhere you are not watching.¶@boss:...Fine.¶It is the first time anyone has seen him surprised.`])
   };
+  // Kohaku's notebook. The choice itself lives in the ordinary saved queue.
+  // Only the answer advances his story, once per completed tournament.
+  function juniorChapter(q) {
+    if (mute || c.stable === 'own') return;
+    const j = c.junior;
+    if (!j && c.rank.d < 3 && !c.fl.rjun) return;
+    if (j && (j.legacy != null || j.turn >= c.hist.length)) return;
+    const page = j ? (j.role == null ? 1 : 2) : 0;
+    const ask = (h,t,o) => q.push({ch:'junior', page, e:'Kohaku · The red pencil · '+(page+1)+'/3', h, t, o});
+    if (!page) {
+      const first = c.fl.rjun ? 'The boy who took over your broom has worn it down to a stump.' :
+        'A boy arrives with one bag. They give him the broom you used to carry.';
+      return ask('The last footprint',first+' Kohaku sweeps the entire ring except for one print. He kneels beside it with a red pencil.¶@junior:I drew yours first. My heel lands a whole thumb too far back.¶@you:Your legs are shorter than mine.¶@junior:Then whose feet am I supposed to copy?¶Your first afternoon together before each tournament earns extra training.',
+        ['Mark out a shorter step · Balance','Give him the pencil and watch his next bout · Technique']);
+    }
+    if (page===1) {
+      const result = j.method ? 'His notebook has seven red arrows. Six tell you which way his opponent stepped. The seventh points off the page.' :
+        'Kohaku has been taking short steps. This morning you find a long red stride drawn over your marks.';
+      return ask('The seventh bout',result+(j.visits ?
+          '¶@junior:Remember when you let me try it my way? I did it again today.' :
+          '¶@junior:I kept waiting after lunch. In the end I took the broom out and worked it out myself.')+
+        '¶He went wide, caught his man turning and finished 4–3. Now the other recruits want his help. He has an hour before kitchen duty.¶@junior:Where would you spend it?',
+        ['Let him lead the drills · Extra Stamina on your first joint afternoon','Send him to the stands · Opening notes before tournament bouts']);
+    }
+    const where = j.role ? 'Kohaku has filled three books from his perch in the cheap seats. A girl at the next school meet recognises his handwriting.' :
+      'You hear a dozen bare feet stop on the same beat. Kohaku hands the broom to the smallest boy and asks him to set the next pace.';
+    const personal = j.visits>=2 ? '¶Your name and his are on the cover. “We wrote this together.” He has saved a page for your next stable.' :
+      '¶His name is on the cover. There is an empty page at the back for the next boy through the gate.';
+    ask('A page for the next boy',where+personal+
+      '¶@junior:When you have a place of your own, what do you want me to send you?¶'+
+      (j.visits>=2 ? 'Two shared afternoons earned a dedication and 5 extra coins from the first printing. ' : '')+
+      'Your answer will follow you into retirement.',
+      ['Send the footwork lessons · Balance +2 now, +3 for every new recruit','Send names from the school meets · Technique +2 now, four prospects to choose from']);
+  }
+  function juniorChoice(i,e) {
+    if (mute || c.stable==='own' || (i!==0 && i!==1)) return;
+    let j=c.junior;
+    const page=j ? (j.role==null ? 1 : 2) : 0;
+    if (page!==e.page || (j && (j.legacy!=null || j.turn>=c.hist.length))) return;
+    if (!page) {
+      c.fl.rjun=1;
+      j=c.junior={method:i,visits:0,turn:c.hist.length};
+      return ['Kohaku','Two sets of feet', (i ?
+        '@junior:You promised you would watch. You never said I had to win.¶He draws the first step of the boy who beats him. Underneath he leaves a space for his reply.' :
+        'You put your big toe in the clay and draw a line a thumb behind it. He steps into the mark.¶@junior:Good. Now stand still while I draw yours.')+
+        '¶Choose <b>Coach Kohaku</b> in the afternoon. Meet twice before the next two tournaments end to earn a dedication and 5 coins. His story continues either way.'];
+    }
+    j.turn=c.hist.length;
+    if (page===1) {
+      j.role=i;
+      return ['Kohaku',i?'Seat thirty-one':'First in line',i ?
+        'He finds a seat level with the clay. A scrap of paper slips under your door before breakfast.¶@junior:I can see their feet from here.¶His opening notes will appear on tournament bout cards.' :
+        'The boys line up by height. You stand at the back.¶@junior:You too. I saw you skip the last lap.¶The first shared afternoon before each tournament also improves Stamina.'];
+    }
+    j.legacy=i; j.visitsAtPrint=j.visits;
+    const stat=i?'tec':'bal';
+    c.s[stat]=Math.min(100,c.s[stat]+2);
+    if(j.visits>=2)c.coins+=5;
+    return ['Kohaku',i?'A fourth ticket':'The first page', (i ?
+      'He slips a fourth ticket into a bundle of three.¶@junior:That last boy? He lost. He was the only one who went back to watch the final.' :
+      'He has drawn your first lesson on the inside cover. The footprints are different sizes.¶@junior:Let them draw their own.')+
+      '¶'+(i?'Technique':'Balance')+' +2'+(j.visits>=2?' · +5 coins':'')+'¶'+juniorGift(j)];
+  }
+  const juniorGift = j => j.legacy===1 ? 'Kohaku will send four prospects each time your stable scouts.' :
+    'Kohaku’s footwork lessons give every new recruit at your stable +3 Balance.';
+  const juniorStat = j => j.method ? 'Technique' : 'Balance';
+  function juniorStatus() {
+    const j=c.junior;
+    if(!j)return '';
+    const note=j.legacy!=null?(j.visitsAtPrint>=2?'Signed copy':'Finished notebook'):j.role==null?'The last footprint':j.role?'Notes from seat thirty-one':'Leading drills';
+    return '<div class="btns"><button data-a="c:junior">Kohaku · The red pencil<small>'+note+' · '+j.visits+' shared afternoons</small></button></div>';
+  }
+  function juniorJournal() {
+    const j=c.junior;
+    if(!j || c.q?.length || c.t)return hub();
+    const lines=[j.method?'He kept a record of his opponents’ first steps.':'You shortened the stride to fit his legs.'];
+    if(j.role!=null)lines.push(j.role?'He watches from seat thirty-one and sends you opening notes.':'He leads the recruits through their morning drills.');
+    if(j.legacy!=null)lines.push(juniorGift(j));
+    const next=j.legacy!=null ? (j.visitsAtPrint>=2?'He wrote both names on the cover.':'He left room for the next boy.') :
+      'His next page arrives after the tournament. Shared afternoons toward a dedication and 5 coins · '+Math.min(j.visits,2)+'/2.';
+    show('<div class="manga">'+castArt('@junior:Thank you.¶@you:Good.','Junior','')+
+      '<p class="chap">Kohaku · '+lines.length+'/3</p><h2 class="mtitle">The red pencil</h2>'+
+      lines.map(line=>'<p class="nar">'+line+'</p>').join('')+'</div><p class="small">'+next+'</p><div class="btns"><button data-a="c:tab:people">Back to the stable</button></div>');
+  }
+  function juniorCoach(lines) {
+    const j=c.junior;
+    if(!j || mute){lines.push('You coach the recruits through belt drills.');return;}
+    j.visits++;
+    if(j.last===c.hist.length){lines.push('Kohaku puts the pencil away. You drill until supper.');return;}
+    j.last=c.hist.length;
+    const extra=gain(j.method?'tec':'bal',1);
+    lines.push('Kohaku '+(j.method?'shows you the first step he drew.':'paces out two sets of footprints.')+
+      ' '+juniorStat(j)+' +'+f1(extra)+'.'+(j.role===0?' Stamina +'+f1(gain('sta',1))+'.':''));
+  }
+  function juniorRead(f) {
+    if(c.junior?.role!==1)return '';
+    const notes={
+      belt:'He starts low about half the time. Guard your belt first.',
+      pusher:'About four starts in ten open with a thrust. Stay square.',
+      tech:'He steps aside about once in five. Leave room to turn.',
+      giant:'About three starts in ten use a forearm charge. Keep your footing.'
+    };
+    const note=notes[f.arche];
+    const hand=f.pref ? ' He favours his '+(f.pref==='l'?'left':'right')+' hand.' : '';
+    return note ? '<p class="small"><b>Kohaku’s pencil</b> · '+note+hand+'</p>' : '';
+  }
   const capS = t => t.charAt(0).toUpperCase() + t.slice(1);
   function own() { const D = dj(), top = Object.keys(D.master.s).sort((a, b) => D.master.s[b] - D.master.s[a])[0], m = {}; m[top] = 1.3; if (D.fac.ring) for (const k of ['pow', 'tec', 'bal', 'sta']) m[k] = (m[k] || 1) * 1.15; if (D.fac.pot) m.kg = 1.3; return { name: D.name, style: ({ pow: 'pusher', tec: 'belt', bal: 'tech', sta: 'giant' })[top], color: D.color, boss: 'Stablemaster ' + D.master.name, senior: 'the stablemaster', m, start: {}, own: true }; }
   const stb = () => c.stable === 'own' ? own() : STABLES[c.stable];
@@ -1667,9 +1830,12 @@ function mkCareer(api) {
   }
 
   /* growth and wear */
-  function gain(st, base) {
+  function expectedGain(st, base) {
     const m = (stb().m[st] || 1) * (0.85 + 0.3 * c.appr / 100) * (c.inj ? 0.5 : 1) * (c.fat > 75 ? 0.7 : 1);
-    const g = base * (1 - c.s[st] / 115) * m; c.s[st] = Math.min(100, c.s[st] + g); return g;
+    return Math.min(100-c.s[st], base * (1 - c.s[st] / 115) * m);
+  }
+  function gain(st, base) {
+    const g = expectedGain(st, base); c.s[st] += g; return g;
   }
   const PART = { knee: 'Knee', shoulder: 'Shoulder', back: 'Lower back' }, HURT = { knee: 'balance', shoulder: 'power', back: 'technique' };
   function hurt(lines, why) {
@@ -1914,6 +2080,129 @@ function mkCareer(api) {
     }
     keep(); shrinePage();
   }
+  // The Gatepost is a voluntary three-tournament story. Only the player's
+  // commitments and the finished issues are saved, never markup or callbacks.
+  function careerScene(bg,figs,height=248,month=c.bi){
+    const season=['winter','spring','spring','summer','autumn','autumn'][month];
+    const spec=encodeURIComponent(JSON.stringify({bg,figs,season,accent:stb().color}));
+    return `<canvas class="cast" width="640" height="${height}" data-spec="${spec}"></canvas>`;
+  }
+  const beats=[
+    [
+      {title:'The first sound in the street',task:'Teppo pole or footwork',keys:['teppo','feet'],bg:'dojo',with:'you',
+       reply:'Send a rubbing of the worn practice floor',reward:'Balance +1',stat:'bal',
+       copy:'The bakery opens at five. The stable beats it by forty minutes. Look closely at this print and you can see where a hundred pairs of heels have worn the boards smooth.'},
+      {title:'Who ties the knot?',task:'Belt drills or a technique lesson',keys:['belt','lesson'],bg:'lamplight',with:'senior',
+       reply:'Ask your senior to show you the folds',reward:'Technique +1',stat:'tec',
+       copy:'There are six little arrows in the margin of the diagram. The last points to a second pair of hands. Even the strongest wrestler needs help getting dressed.'}
+    ],[
+      {title:'Two names on the same towel',task:'Spar or visit your rival’s stable',keys:['spar','degeiko'],bg:'duel',with:'rival',
+       reply:'Ask for another photo after practice',reward:'Rival respect +1',
+       copy:'They stood a whole arm’s length apart until the photographer asked them to hold up their old school towel. Then each grabbed the wrong end.'},
+      {title:'The empty ring',task:'Light stretching or an afternoon of rest',keys:['light'],rest:true,bg:'night',with:'you',
+       reply:'Keep the photo private. Write about a day off',reward:'Fatigue −8',
+       copy:'On a rest day the ring is swept just as carefully. Someone still turns up early to open the windows. We promised to leave his name out.'}
+    ],[
+      {title:'Save a seat at the back',task:'Pushing rounds or Teppo pole',keys:['push','teppo'],bg:'hall',with:'master',
+       reply:'Run a paid column for the market stalls',reward:'Earn 2 coins each tournament',
+       copy:'The fishmonger paid for the ink. The florist paid for the paper. Their names should have filled the back page. Both asked us to print the fixture list instead.'},
+      {title:'A ring drawn in chalk',task:'Belt drills or footwork',keys:['belt','feet'],bg:'shrine',with:'senior',
+       reply:'Give the back page to the school club',reward:'Belt drills and footwork cost 3 less fatigue',
+       copy:'The children needed a circle, a piece of chalk and the whole lunch break. By the bell, half the playground knew how to bow.'}
+    ]
+  ];
+  const issueCount=()=>c.paper?.issues.length||0;
+  const paperRequest=()=>c.paper?.request;
+  const paperBeat=()=>beats[issueCount()]?.[paperRequest()?.pick];
+  const canPrint=()=>!!c.paper?.issues[2]?.met;
+  const paperHeading=()=>['A stamp from home','The picture he kept','The last blank page','Bound in blue'][issueCount()];
+  function paperNote(){
+    const beat=paperBeat();
+    if(beat)return paperRequest().met?'Story filed · Read it after the tournament':c.wk>4?'The train has left · Fumi will write this issue':beat.task+' before the tournament';
+    if(issueCount()===3)return canPrint()?beats[2][c.paper.issues[2].pick].reward:'Three issues · Read the closing letter';
+    return c.wk>4?'The next letter arrives after the tournament':'A letter from Fumi · Choose a story';
+  }
+  function paperLink(){
+    return `<button class="post-link" data-a="c:paper"><span class="post-seal" aria-hidden="true">〒</span><span><b>${paperHeading()}</b><small>${paperNote()}</small></span></button>`;
+  }
+  function paperWeek(m,a,L){
+    const r=paperRequest(), beat=paperBeat();
+    if(mute||!r||!beat||r.met||c.t)return;
+    if(!beat.keys.includes(m)&&!(beat.rest&&a==='rest'))return;
+    r.met=true;
+    L.push(`<b>The Gatepost</b> · Your envelope is on the evening train. “${beat.title}” will run after the tournament.`);
+  }
+  function paperEdition(h,q){
+    if(mute)return;
+    if(canPrint()){
+      if(c.paper.issues[2].pick===0)c.coins+=2;
+      return;
+    }
+    const r=paperRequest(), b=paperBeat(), i=issueCount();
+    if(!r||!b)return;
+    c.paper.issues.push({pick:r.pick,met:r.met,y:h.y,b:h.b,w:h.w,l:h.l,d:h.d});
+    delete c.paper.request;
+    if(r.met){
+      if(b.stat)c.s[b.stat]=Math.min(100,c.s[b.stat]+1);
+      else if(i===1){if(r.pick===0)c.arc.resp=(c.arc.resp||0)+1;else fatg(-8);}
+      else if(!r.pick)c.coins+=2;
+    }
+    const ending=r.met?b.copy:'The train left without your envelope. Fumi filled the gap with the score and a hand-drawn map from the station to your stable.';
+    q.push(['The Gatepost · No. '+(i+1),r.met?b.title:'Stop the press',ending+'¶'+
+      (r.met?'<b>'+b.reward+'.</b> ':'')+(i===2?'A parcel is waiting for you in the record book.':'Fumi’s reply is waiting at the stable.')]);
+  }
+  function paperPage(view){
+    if(c.t||c.q?.length)return hub();
+    const count=issueCount(), previous=c.paper?.issues[count-1];
+    const archive=c.paper?.issues.map((it,i)=>`<button data-a="c:paper:read:${i}"${view===i?' aria-current="page"':''}>No. ${i+1} · ${BASHO[it.b][1]}</button>`).join('')||'';
+    const item=c.paper?.issues[view];
+    const back='<button data-a="c:hub">Back to the stable</button>';
+    const mast=`<header class="paper-mast"><span>Hometown sports</span><b>The Gatepost</b><span>${item?'No. '+(view+1):'Letters'}</span></header>`;
+    if(item){
+      const b=beats[view][item.pick], other=castFig(b.with,'grin');
+      const figs=[castFig('you',item.w>=item.l?'grin':'neutral')];
+      if(item.met&&b.with!=='you')figs.push(other);
+      return show(`<article class="edition">${mast}<p class="dateline">${BASHO[item.b][2]} · ${BASHO[item.b][1]}, Year ${item.y}</p>
+        <h2>${item.met?b.title:'From the station to the stable'}</h2>
+        ${careerScene(item.met?b.bg:'night',figs,264,item.b)}
+        <b class="byline">${c.name} · ${DIV[item.d].name} · ${item.w}–${item.l}</b>
+        <p>${item.met?b.copy:'Turn at the florist. Walk past the shuttered bathhouse. At the smell of broth, look up. That wooden sign is the place our correspondent now calls home.'}</p>
+        <p class="paper-tail">${item.met?b.reward:'Late dispatch · Fumi wrote this issue'}</p></article>
+        <nav class="editions">${archive}</nav><div class="btns"><button data-a="c:paper">Fumi’s letters</button>${back}</div>`);
+    }
+    const complete=count===3, filed=paperRequest()?.met;
+    let letter;
+    if(!count){
+      letter=`On Saturdays your old classmate Fumi runs her dad’s print shop. She sends you a blank front page.¶“I have three issues to save the press, ${c.name}. What do you do before the rest of us get up?”`;
+    }else if(count===1){
+      const first=!previous.met?'Your map got two readers lost. They came back to complain and bought a second copy.':previous.pick===0?'The baker pinned your rubbing up beside the clock. He opens ten minutes earlier now.':'I had to print your knot diagram twice. The school club cut the first one up to practise on.';
+      letter=`“${first}”¶Out falls a picture of you and ${c.rival.name} after the shrine meet, both of you crying. On the back, in his handwriting, “Please don’t run this one.”`;
+    }else if(count===2){
+      letter=`${previous.met?(previous.pick?'Your rival phones to thank you for keeping the photograph out of the paper.':'Your rival wants six prints of the new photograph. He insists five are for his mother.'):'Fumi returned the old photo in a fresh envelope.'}¶“One issue left. The market can pay for the back page. The school club wants it too, but all they can offer is a dozen pairs of legs to deliver the paper.”`;
+    }else{
+      const kept=c.paper.issues.filter(it=>it.met).length;
+      letter=`Fumi has sewn three issues together with blue thread. ${kept===3?'The covers are crooked. Inside, every column carries your name.':kept?'She has added the date of every late train in red pencil.':'There’s a map on every page. Fumi calls it her first atlas.'}¶${!canPrint()&&kept===2?'“Dad put the press up for sale. By lunch, the subscribers from the first two issues had bought it back for us. We owe them a fourth issue.”':!canPrint()?'“Dad sold the press on Monday. I’ve taken the Saturday job at the city paper. You still owe me a story.”':previous.pick?'“We ran out of papers three streets from school. Dad ordered another drum of ink. On Saturdays the children help sweep your practice ring.”':'“The fishmonger bought a year of adverts. Dad took the sale sign down. Your first fee is tucked inside.”'}`;
+    }
+    const beat=paperBeat();
+    const buttons=complete?'':beat?`<button class="primary" data-a="c:${c.wk>4||filed?'hub':'plan'}">${filed||c.wk>4?'Back to the stable':'Plan this week'}</button>`:
+      c.wk>4?'<p class="small">Choose your assignment once the tournament ends.</p>':beats[count].map((b,i)=>`<button data-a="c:paper:pick:${count}:${i}">${b.reply}<small>${b.task} · ${b.reward}</small></button>`).join('');
+    show(`<article class="edition letter">${mast}<p class="dateline">${complete?'The collected edition':'Letter '+(count+1)+' of 3 · '+BASHO[c.bi][1]}</p>
+      <h2>${paperHeading()}</h2>${careerScene(count===1?'night':'lamplight',[{...castFig('you','neutral'),label:''}],208)}
+      ${letter.split('¶').map(p=>'<p>'+p+'</p>').join('')}
+      ${complete||beat?`<p class="paper-tail">${paperNote()}</p>`:'<p class="paper-tail">Do the task before the tournament to earn the reward. Miss it and Fumi fills in.</p>'}</article>
+      <div class="btns press-choices">${buttons}</div><nav class="editions">${archive}</nav>
+      ${beat&&(filed||c.wk>4)?'':'<div class="btns">'+back+'</div>'}`);
+  }
+  function paperAct(a){
+    if(c.t||c.q?.length)return hub();
+    const [,kind,num,pick]=a.split(':');
+    if(kind==='pick'&&!paperRequest()&&c.wk<=4&&String(issueCount())===num&&issueCount()<3&&/^[01]$/.test(pick)){
+      c.paper ||= {issues:[]};
+      c.paper.request={pick:+pick,met:false};
+      keep();
+    }
+    return paperPage(kind==='read'&&/^[012]$/.test(num)?+num:-1);
+  }
   function hub() {
     sync(); if (!c) return dj() ? prospects() : intro(); if (c.q && c.q.length) return nextStory(); if (c.school != null && c.school < SCHOOL.length) return schoolCard(); if (c.t) return tourCard();
     const ready = c.wk > 4, T = (k, n) => `<button data-a="c:tab:${k}" class="${tab === k ? 'on' : ''}">${n}</button>`, act = ACTS[actOf(c.rank)];
@@ -1926,7 +2215,9 @@ function mkCareer(api) {
     <div class="next"><b style="flex-shrink:0">${ready ? 'Tournament time' : `Week ${c.wk} of 4`}</b><span>${BASHO[c.bi][2]} · ${BASHO[c.bi][1]} · Year ${c.year}</span></div>
     <div class="btns">${ready ? `<button data-a="c:enter" class="primary big">Enter the tournament</button>` : `<button data-a="c:plan" class="primary big">Plan this week</button>`}</div>
     ${c.stable !== 'own' && (!c.shrine || c.shrine.stage !== 'done' || tab === 'record') ? `<div class="btns"><button style="margin-top:9px" data-a="c:shrine">The Fourth Final<small>${shrineObjective()}</small></button></div>` : ''}
+    ${(tab==='train'&&issueCount()<3&&(!ready||paperRequest()))||tab==='record' ? paperLink() : ''}
     <div class="tabs">${T('train', 'Train')}${T('wrestler', 'Wrestler')}${T('people', 'Rivals')}${T('record', 'Record')}</div>
+    ${tab==='people'?juniorStatus():''}
     <div class="btns">${body}<button data-a="title">Save and quit to title</button></div>`);
   }
   function trophies() {
@@ -1986,6 +2277,9 @@ function mkCareer(api) {
     <p><b>Fatigue</b> Hard training piles it up. Walk into a tournament tired and you start every bout short of breath, and injuries come easier.</p>
     <p><b>Injuries</b> A hurt knee costs balance, a shoulder costs power, a back costs technique. Rest and the clinic heal faster. You can fight hurt and risk making it worse, or sit out. Every bout you miss counts as a loss.</p>
     <p><b>Chores and your senior</b> Below Juryo, chores keep the stablemaster happy, and a happy stablemaster means better coaching. Attending your senior earns lessons.</p>
+    <p><b>Morning drills</b> Pick a stat exercise and choose Play 3 rounds before choosing an afternoon. Each success adds 10% to the regular gain. Quick train skips the rounds.</p>
+    <p><b>Mentoring</b> From Sandanme, look for Kohaku’s notebook under Rivals. Coach him in the afternoon to earn a dedication. The first session each tournament gives an extra lesson.</p>
+    <p><b>The Gatepost</b> Answer a letter at the stable. Complete a marked activity before your next tournament. Open Record to reread the papers.</p>
     <p><b>Techniques</b> You start with the basics and one move from your stable. Take a technique lesson in the morning to drill a new move. Land it in the drill for double progress. Locked moves do nothing in a real bout.</p>
     <p><b>Coins</b> Spend them under Home and savings: an apartment, a kitchen, a treatment room, and in the top division an elder share. With the share, a yokozuna can retire, open his own stable and raise new wrestlers.</p>
     <p><b>Rising</b> A winning record moves you up, a losing record moves you down. Ozeki needs about 33 wins over three tournaments in the junior champion ranks. Yokozuna needs two championships in a row as ozeki, or close to it.</p>
@@ -1998,24 +2292,88 @@ function mkCareer(api) {
   }
 
   /* the week */
+  const afterWork = {chores:5, attend:4, fans:3, mentor:3, eat:-8, rest:-22, clinic:-14};
+  const nightlyRest = () => (c.home.apt ? 10 : 6) + (c.items?.sandals ? 1 : 0);
+  const missesDuty = a => !sek() && a !== 'chores' && a !== 'attend' && !(a === 'mentor' && c.junior);
+  function assignment(key) {
+    const task=paperBeat();
+    if (!task || paperRequest().met || !(task.keys.includes(key)||key==='rest'&&task.rest)) return '';
+    return '<em>〒 The Gatepost</em>';
+  }
   function planM() {
     const active = c.shrine && c.shrine.stage === 'build' && !shrineReady() && projects[c.shrine.route];
-    show(`<p class="eyebrow">Week ${c.wk} · Morning practice</p><h2>What do you work on?</h2>${c.inj ? `<p class="small">You are injured. Hard training gives half the gain and can make it worse.</p>` : ''}<div class="btns">${MORN.filter(m => m.k !== 'degeiko' || !(c.rival.out > 0)).map(m => `<button data-a="c:m:${m.k}">${m.n}<small>${active && active.keys.includes(m.k) ? '<b>The Fourth Final · ' + c.shrine.work + '/2</b><br>' : ''}${m.d} Fatigue ${morningFatigue(m) > 0 ? '+' : ''}${morningFatigue(m)}</small></button>`).join('')}<button data-a="c:hub">Back</button></div>`);
+    const briefs={spar:'All stats · Win for more',degeiko:'All stats · Respect +1',lesson:'Learn a move',light:'Recover without risk'};
+    const cards=MORN.filter(m => m.k !== 'degeiko' || !(c.rival.out > 0)).map(m=>{
+      const cost=morningFatigue(m), note=m.st?STN[m.st]+' +'+f1(expectedGain(m.st,3.2)):briefs[m.k];
+      const label=({feet:'Footwork',spar:'Sparring',degeiko:'Visit your rival'})[m.k]||m.n;
+      return `<button data-a="c:m:${m.k}">${label}<small>${note}</small><span class="cost${cost<0?' ease':''}">Fatigue ${cost>0?'+':''}${cost}</span>${assignment(m.k)}${active&&active.keys.includes(m.k)?'<em>The Fourth Final · '+c.shrine.work+'/2</em>':''}</button>`;
+    }).join('');
+    show(`<p class="eyebrow">Week ${c.wk} of 4 · ${stb().name} stable</p><h2>Morning practice</h2>
+      ${careerScene('dojo',[castFig('you'),castFig('senior')],196)}
+      <div class="condition"><b>Fatigue ${Math.round(c.fat)}/100</b><span>${c.inj?'Injured · Half gains':c.fat>75?'Tired · Reduced gains':'Play drills for up to +30%'}</span></div>
+      ${c.inj?'<p class="small">Hard practice can make your injury worse.</p>':''}
+      <div class="btns practices">${cards}</div><div class="btns"><button data-a="c:hub">Back</button></div>`);
   }
   function aftOpts() {
     const o = [];
-    if (!sek()) { o.push(['chores', 'Chores', 'Scrub the baths, do the laundry, take your turn in the kitchen. The stablemaster notices.']); o.push(['attend', `Attend ${stb().senior}`, 'Carry his bag, run his errands, listen. Builds your bond and earns advice.']); }
-    else { o.push(['fans', 'Supporters\' dinner', 'Shake hands and pose for photos. Coins and a full stomach.']); o.push(['mentor', 'Coach the juniors', 'Teach the recruits. The stablemaster approves, and teaching sharpens you.']); }
-    o.push(['eat', 'Second helping and a nap', 'Eat until it hurts, then sleep. Weight up, fatigue down a little.']);
-    o.push(['rest', 'Rest', 'Stay off your feet. Fatigue down a lot, injuries heal faster.']);
-    if (c.coins >= 3 || free()) o.push(['clinic', free() ? 'Clinic' : 'Clinic · 3 coins', 'Treatment and massage. Injuries heal much faster, fatigue down.']);
+    if (!sek()) { o.push(['chores', 'Chores', 'Scrub the baths and take a kitchen shift. Approval +6.']); o.push(['attend', `Attend ${stb().senior}`, `Carry his bag and learn on the walk home. Bond +${c.appr>60?2:1} · Approval +1.`]); }
+    else o.push(['fans', "Supporters' dinner", 'Sign autographs over dinner. Coins +5 · Weight +0.8 kg.']);
+    if (c.junior) {
+      const j=c.junior;
+      const perk=j.last===c.hist.length?'Extra lesson complete this tournament.':
+        'Extra '+juniorStat(j)+(j.role===0?' and Stamina':'')+' this afternoon.';
+      o.push(['mentor','Coach Kohaku','Approval +4 and a little Technique. '+perk]);
+    } else if (sek()) o.push(['mentor','Coach the juniors','Teach the recruits. The stablemaster approves, and teaching sharpens you.']);
+    o.push(['eat', 'Second helping and a nap', 'A second bowl of stew to put on weight.']);
+    o.push(['rest', 'Rest', `Rest your legs. Heal ${c.home.treat?'two extra weeks':'an extra week'}.`]);
+    if (c.coins >= 3 || free()) o.push(['clinic', free() ? 'Clinic' : 'Clinic · 3 coins', 'Treatment and massage. Heal two extra weeks.']);
     return o;
   }
   const free = () => !!(c.stable === 'own' && dj().fac.clinic);
   function planA() {
-    show(`<p class="eyebrow">Week ${c.wk} · Afternoon</p><h2>And after the meal?</h2><div class="btns">${aftOpts().map(o => `<button data-a="c:a:${o[0]}">${o[1]}<small>${o[2]}</small></button>`).join('')}<button data-a="c:plan">Back</button></div>`);
+    const m=MORN.find(x=>x.k===c.plan.m), mid=clamp(c.fat+morningFatigue(m),0,100);
+    const rows=aftOpts().map(([key,name,desc])=>{
+      const end=clamp(clamp(mid+afterWork[key],0,100)-nightlyRest(),0,100);
+      return `<button data-a="c:a:${key}"><span class="forecast">Fatigue ${Math.round(end)}</span>${name}<small>${desc}${missesDuty(key)?' Approval −5.':''}</small>${assignment(key)}</button>`;
+    }).join('');
+    show(`<p class="eyebrow">Week ${c.wk} · Afternoon</p><h2>After the meal</h2>
+      ${trainingSwitch(m.k)||'<p class="small"><b>'+m.n+'</b> · '+m.d+'</p>'}
+      <div class="condition"><b>Fatigue ${Math.round(c.fat)} → ${Math.round(mid)}</b><span>After morning practice</span></div>
+      <p class="small">End-of-week estimates include sleep. Events can change them.</p>
+      <div class="btns afternoons">${rows}<button data-a="c:plan">Change morning</button></div>`);
+  }
+  const morningWork = {
+    teppo: 'Strike cleanly, find a two-hit rhythm, then interrupt a shove.',
+    belt: 'Take the inside grip, win both hands, then turn a tug into a bump.',
+    feet: 'Reverse three drives at the straw. Watch for a false start.',
+    push: 'Drive a partner back, keep your hips low and save your breath.'
+  };
+  function trainingSwitch(m) {
+    if (!morningWork[m]) return '';
+    const play = !!c.plan.play, best = c.morningBest?.[m];
+    return `<div class="help drill-choice"><b>${MORN.find(x=>x.k===m).n}${best != null ? ' · Best '+best+'/3' : ''}</b>
+      <p>${morningWork[m]} Each success adds 10% to your gain. Both options cost the same fatigue.</p>
+      <div class="btns" style="display:grid;grid-template-columns:1fr 1fr">
+        <button data-a="c:train:play" aria-pressed="${play}" class="${play?'primary':''}">${play?'✓ ':''}Play 3 rounds</button>
+        <button data-a="c:train:quick" aria-pressed="${!play}" class="${play?'':'primary'}">${play?'':'✓ '}Quick train</button>
+      </div><p class="small" style="margin-top:8px">Choose your afternoon below to begin.</p></div>`;
+  }
+  function morningGain(m, lines) {
+    const rounds = c.pend?.type === 'morning', score = rounds ? c.pend.score : 0;
+    const delta = gain(m.st, 3.2 * (1 + score * .1));
+    lines.push(m.n + ' · ' + STN[m.st] + ' +' + f1(delta) + '.');
+    if (!rounds) return;
+    const best = c.morningBest || (c.morningBest = {});
+    best[m.k] = Math.max(score, best[m.k] || 0);
+    lines.push(`<b>${score}/3 rounds · Best ${best[m.k]}/3</b> ${score ? 'Your gain includes a '+score*10+'% bonus.' : 'You still earned the usual gain.'}`);
   }
   function runWeek() {
+    if (c.plan.play && morningWork[c.plan.m]) {
+      const m = MORN.find(x => x.k === c.plan.m);
+      c.pend = { type: 'morning' }; keep();
+      return api.bout(pcfg(), { name: 'Practice partner', arche: 'dummy', mass: Math.round(c.kg) + (m.k === 'push' ? 12 : 0), skill: .3, str: .85, color: '#407183', skin: '#f3c9a0', pref: 'r' },
+        bopt({ spar: true, drill: '_', morning: m.k, label: m.n }));
+    }
     if (c.plan.m === 'degeiko') { c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), rivalCfg(), bopt({ spar: true, label: 'At ' + c.rival.name + '\'s stable' })); }
     if (c.plan.m === 'spar') { const e = genFoe(lv(c.rank) + rr(-0.02, 0.05)); e.name = pick(['Tetsu', 'Gonta', 'Kabu', 'Daizu', 'Hoshi']) + pick(NAME_B); c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), e, bopt({ spar: true, label: 'Practice bout' })); }
     if (c.plan.m === 'lesson') {
@@ -2093,11 +2451,13 @@ function mkCareer(api) {
     }).join('');
     show(`<p class="eyebrow">${c.name} · Level ${c.lvl} · ${c.xp}/${need()} XP</p><h2>Technique notebook</h2><p class="small">Choose a move to study. In sparring or a tournament, apply any of its discipline’s three skills for one mark per bout, even in defeat. Weekly drills teach the move directly.</p>${panels}${book.focus ? '<p class="small">For your focus · '+paths.find(p=>p.moves.includes(book.focus)).trials.map(x=>x[1]).join(' / ')+'.</p>' : ''}${book.last.length ? '<div class="help"><b>Last entry</b><p>'+book.last.join('. ')+'.</p></div>' : ''}<div class="btns">${termButton()}<button data-a="c:hub">Back to stable</button></div>`);
   }
-  const morningFatigue = m => m.f - (legacy() === 0 && (m.k === 'spar' || m.k === 'degeiko') ? 4 : 0);
+  const morningFatigue = m => m.f
+    - (canPrint() && c.paper.issues[2].pick===1 && ['feet','belt'].includes(m.k) ? 3 : 0)
+    - (legacy() === 0 && (m.k === 'spar' || m.k === 'degeiko') ? 4 : 0);
   function doWeek(spar, used, evidence) {
     const L = [], m = MORN.find(x => x.k === c.plan.m), a = c.plan.a, hard = m.k !== 'light';
     if (m.k === 'spar' || m.k === 'degeiko') learnFromBout(evidence,L);
-    if (m.st) { const g = gain(m.st, 3.2); L.push(`${m.n}: ${({ pow: 'Power', tec: 'Technique', bal: 'Balance', sta: 'Stamina' })[m.st]} +${f1(g)}.`); }
+    if (m.st) morningGain(m, L);
     else if (m.k === 'spar') { const b = spar ? 1.5 : 0.8; for (const k of ['pow', 'tec', 'bal', 'sta']) gain(k, b); gain('tec', 0.8); L.push(spar ? 'You won the practice bout. Every stat rose, technique most.' : 'You lost the practice bout. You still learned from it.'); }
     else if (m.k === 'degeiko') { const b = spar ? 1.7 : 1.1; for (const k of ['pow', 'tec', 'bal', 'sta']) gain(k, b); gain('tec', 1); c.arc.resp = (c.arc.resp || 0) + 1; c.dg = (c.dg || 0) + 1;
       L.push(spar ? `You beat ${c.rival.name} in his own ring. Nobody in his stable says a word. Every stat rose.` : `${c.rival.name} put you down in front of his stablemates, then pulled you up by the arm. Every stat rose.`);
@@ -2105,23 +2465,25 @@ function mkCareer(api) {
     else if (m.k === 'lesson') { const k = SK.find(x => x[0] === c.plan.k), pts = used ? 2 + (stb().own ? 1 : 0) : 0; c.skp[k[0]] = (c.skp[k[0]] || 0) + pts; gain('tec', 1.2);
       if (used && c.skp[k[0]] >= k[4]) { c.sk[k[0]] = 1; L.push(`<b>Unlocked: ${k[1]}.</b> ${k[2]}. ${k[3]}`); } else L.push(`${k[1]}: ${used ? 'you landed it in the drill.' : 'you did not land it this time.'} Progress ${c.skp[k[0]]} of ${k[4]}.`); }
     else L.push('An easy morning. Your body thanks you.');
+    paperWeek(m.k,a,L);
     shrineWeek(m.k,L);
     fatg(morningFatigue(m)); if (hard) c.kg -= 0.3;
     if (hard) { const p = (c.inj ? 0.22 : 0.02 + Math.max(0, c.fat - 55) * 0.004) * (1 + Math.max(0, (c.age || 15) - 30) * 0.1); if (Math.random() < p) hurt(L, 'in practice'); }
-    if (a === 'chores') { c.appr = Math.min(100, c.appr + 6); fatg(5); L.push('Chores done properly. The stablemaster nods.'); }
+    fatg(afterWork[a]);
+    if (a === 'chores') { c.appr = Math.min(100, c.appr + 6); L.push('Chores done properly. The stablemaster nods.'); }
     else if (a === 'attend') {
-      c.bond += c.appr > 60 ? 2 : 1; fatg(4); gain('tec', 0.6); c.appr = Math.min(100, c.appr + 1); L.push(`You attend ${stb().senior} all afternoon.`);
+      c.bond += c.appr > 60 ? 2 : 1; gain('tec', 0.6); c.appr = Math.min(100, c.appr + 1); L.push(`You attend ${stb().senior} all afternoon.`);
       while (c.les < LESSONS.length && c.bond >= LESSONS[c.les][0]) { const l = LESSONS[c.les++]; for (const k in l[3]) c.s[k] = Math.min(100, c.s[k] + l[3][k]); L.push(`<b>Lesson: ${l[1]}.</b> "${l[2]}"`); }
     }
-    else if (a === 'fans') { c.coins += 5; c.kg += 0.8; fatg(3); L.push('The supporters are generous. +5 coins.'); }
-    else if (a === 'mentor') { c.appr = Math.min(100, c.appr + 4); gain('tec', 0.9); fatg(3); L.push('You coach the recruits through belt drills.'); }
-    else if (a === 'eat') { const k = 1.6 * (stb().m.kg || 1) * (c.home.kitchen ? 1.4 : 1) * clamp((185 - c.kg) / 60, 0.15, 1); c.kg += k; fatg(-8); L.push(`Three bowls and a long nap. +${f1(k)} kg.`); }
-    else if (a === 'rest') { fatg(-22); heal(c.home.treat ? 2 : 1, L); L.push('A quiet afternoon off your feet.'); }
-    else if (a === 'clinic') { if (!free()) c.coins -= 3; fatg(-14); heal(2, L); L.push('The clinic works on you for an hour.'); }
-    if (!sek() && a !== 'chores' && a !== 'attend') { c.appr = Math.max(0, c.appr - 5); L.push('You skipped your chores. It was noticed.'); }
-    heal(1, L); fatg((c.home.apt ? -10 : -6) - (c.items && c.items.sandals ? 1 : 0)); { const a = c.age || 15, grow = a < 18 ? 0.8 : a < 21 ? 0.55 : a < 25 ? 0.25 : 0.05; if (c.kg < 150) c.kg += grow * (stb().m.kg ? 1.15 : 1); } c.kg = clamp(c.kg, 65, 200); c.coins += pay();
+    else if (a === 'fans') { c.coins += 5; c.kg += 0.8; L.push('The supporters are generous. +5 coins.'); }
+    else if (a === 'mentor') { c.appr = Math.min(100, c.appr + 4); gain('tec', 0.9); juniorCoach(L); }
+    else if (a === 'eat') { const k = 1.6 * (stb().m.kg || 1) * (c.home.kitchen ? 1.4 : 1) * clamp((185 - c.kg) / 60, 0.15, 1); c.kg += k; L.push(`Three bowls and a long nap. +${f1(k)} kg.`); }
+    else if (a === 'rest') { heal(c.home.treat ? 2 : 1, L); L.push('A quiet afternoon off your feet.'); }
+    else if (a === 'clinic') { if (!free()) c.coins -= 3; heal(2, L); L.push('The clinic works on you for an hour.'); }
+    if (missesDuty(a)) { c.appr = Math.max(0, c.appr - 5); L.push('You skipped your chores. It was noticed.'); }
+    heal(1, L); fatg(-nightlyRest()); { const a = c.age || 15, grow = a < 18 ? 0.8 : a < 21 ? 0.55 : a < 25 ? 0.25 : 0.05; if (c.kg < 150) c.kg += grow * (stb().m.kg ? 1.15 : 1); } c.kg = clamp(c.kg, 65, 200); c.coins += pay();
     xp(m.k === 'light' ? 3 : m.k === 'spar' ? (spar ? 14 : 9) : 8); const ev = weekEvent(); c.wk++; c.plan = null; c.pend = null; keep();
-    show(`<p class="eyebrow">Week report</p><h2>${m.n}</h2><div class="help">${L.map(x => `<p>${x}</p>`).join('')}${ev ? `<p class="evt">${ev.t}</p>` : ''}</div>${statBlock()}<div class="btns">${ev && ev.o ? ev.o.map((o, i) => `<button data-a="c:ev${i}" class="${i ? '' : 'primary'}">${o}</button>`).join('') : `<button data-a="c:hub" class="primary">Continue</button>`}</div>`);
+    show(`<p class="eyebrow">Week report</p><h2>${m.n}</h2>${careerScene(a==='clinic'?'clinic':a==='rest'?'lamplight':'home',[castFig('you',c.inj?'neutral':'grin'),...(['attend','mentor','chores'].includes(a)?[castFig(a==='mentor'&&c.junior?'junior':a==='chores'?'master':'senior')]:[])],192)}<div class="help">${L.map(x => `<p>${x}</p>`).join('')}${ev ? `<p class="evt">${ev.t}</p>` : ''}</div>${statBlock()}<div class="btns">${ev && ev.o ? ev.o.map((o, i) => `<button data-a="c:ev${i}" class="${i ? '' : 'primary'}">${o}</button>`).join('') : `<button data-a="c:hub" class="primary">Continue</button>`}</div>`);
   }
   const EVENTS = [
     { t: () => `${stb().senior} catches you in the kitchen at midnight with a bowl of rice.`, o: ['Offer him half', 'Say it is for the cat'], f: [() => { c.bond += 2; c.kg += 0.5; return 'He laughs and sits down. Bond +2.'; }, () => { c.kg += 1; c.appr = Math.max(0, c.appr - 3); return 'There is no cat. He tells the stablemaster.'; }] },
@@ -2178,6 +2540,7 @@ function mkCareer(api) {
 ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[c.inj.part]} · ${c.inj.weeks} wk</span>` : ''}${c.fat > 65 ? `<span class="bad">Fatigue ${Math.round(c.fat)}</span>` : ''}</div>` : ''}
     <p class="match-stakes">${t.w === Math.floor(t.n / 2) ? 'Win today for a winning record.' : t.l === Math.floor(t.n / 2) ? 'A loss today seals a losing record.' : f.rival ? `Rivalry record · you ${c.rv[0]}–${c.rv[1]}` : f.boss ? `Against the prodigy · you ${c.bv[0]}–${c.bv[1]}` : f.rec ? `${f.name} enters at ${f.rec[0]}–${f.rec[1]}.` : STYLE[f.arche]}</p>
     <p class="small">${SCOUT[f.arche] || STYLE[f.arche]}</p>
+    ${juniorRead(f)}
     <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button></div>
     ${c.shrine && c.shrine.stage === 'promise' ? `<p class="small"><b>The Fourth Final</b> · ${shrineObjective()}</p>` : ''}
     <details class="bout-detail"><summary>Form &amp; scouting</summary>
@@ -2236,6 +2599,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   function wrap() {
     const t = c.t, old = c.rank, d = old.d, q = [], st = stb();
     const h = { y: c.year, b: c.bi, d: old.d, n: old.n, w: t.w, l: t.l, yu: t.yu }; c.hist.push(h);
+    paperEdition(h,q);
     const wasKad = c.fl.kadoban, nr = banzuke(old, t.w, t.l); c.rank = { d: nr.d, n: nr.n };
     const prize = t.yu === 1 ? (d < 5 ? 10 : d === 5 ? 25 : 60) : 0; c.coins += prize;
     if (t.yu === 1) { S().unl = S().unl || {}; S().unl.cup = 1; grant('yusho'); if (d === 6) grant('topcup'); }
@@ -2292,7 +2656,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
       if (nr.d === 5 && d === 4 && once('sal')) q.push({ ch: 'salary', e: 'First salary', h: 'Real money', t: `For the first time in your life somebody hands you an envelope with your name on it for doing sumo.`, o: ['Send it home', 'Feed the whole stable', 'Save it'] });
       if (c.bi === 5 && once('ny')) q.push({ ch: 'newyear', e: 'New Year', h: 'The stable shuts for three days', t: `The last tournament of the year is done. There is a party tonight.`, o: ['Go to the party', 'Train alone'] });
       if (nr.d === 6 && d === 5 && once('mom')) q.push({ ch: 'mother', e: 'The top division', h: 'Somebody in the crowd', t: `@senior:Your mother wrote to the stable. She has a ticket for your first day. She said not to tell you.¶@senior:So I am telling you.`, o: ['Look for her', 'Do not look'] });
-      if (nr.d >= 3 && once('jun')) q.push(['A new recruit', 'Somebody below you', `A boy arrives with one bag. He is given the broom that used to be yours. He watches everything you do and copies it badly.¶@you:Hips lower. No. Lower.¶It is very strange to be somebody's senior.`]);
+      juniorChapter(q);
       if (nr.d >= 5 && c.year >= 2 && stb().senior !== 'the stablemaster' && once('bye')) { c.s.bal = Math.min(100, c.s.bal + 2); c.s.tec = Math.min(100, c.s.tec + 2); q.push(['Farewell', `${capS(stb().senior)} retires`, `His knees have been finished for a year and everybody knew it except him.¶@senior:Fifteen years and I never got where you are standing now. Do not waste it.¶He leaves his practice belt folded on your bedding. You never see him put it there.¶Balance +2. Technique +2.`]); }
       if (t.goal) { const G = t.goal, ok = G.k === 'wins' ? t.w >= G.n : G.k === 'rival' ? t.gr === 1 : (t.gk && t.gk[G.c] > 0); if (ok) { c.coins += 5; c.appr = Math.min(100, c.appr + 6); q.push(['Goal met', 'The stablemaster nods', `@master:${G.k === 'rival' ? 'You beat him. Good. Do it again.' : G.k === 'wins' ? 'That is what I asked for. Next time I ask for more.' : 'So you can do it when you try.'}¶+5 coins. XP +40.`]); xp(40, q); } else { c.appr = Math.max(0, c.appr - 3); q.push(['The stablemaster', 'Goal missed', `@master:${G.k === 'rival' ? 'He is in your head. Get him out.' : 'I asked for one thing.'}`]); } }
       // the top division's special prizes and gold stars
@@ -2358,19 +2722,22 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     S().dojo = { master: { name: c.name, s: c.s, basho: c.hist.length, yu, wins: c.hist.reduce((a, h) => a + h.w, 0) }, name: c.name, color: stb().color, fac: {}, home: c.home, bench: [], year: c.year, bi: c.bi, coins: c.coins, pros: null, gen: 0, rival: c.rival, rv: c.rv }; grant('dojo');
     if (c.shrine && c.shrine.stage === 'done') S().dojo.legacy = c.shrine.legacy;
     const farewell = c.arc.resp > 0 ? 'He smooths the loose hair down with his palm, the way a big brother might.' : 'He holds the scissors for a long time. “Now who am I supposed to beat?”';
-    const legacyLine = dj().legacy == null ? '' : '<p class="small"><b>' + legacies[dj().legacy].name + '</b> · ' + legacies[dj().legacy].effect + '</p>';
+    if (c.junior?.legacy!=null) dj().junior={legacy:c.junior.legacy};
+    const gift=dj().junior ? '<p class="small">'+juniorGift(dj().junior)+'</p>' : '';
+    const legacyLine = gift + (dj().legacy == null ? '' : '<p class="small"><b>' + legacies[dj().legacy].name + '</b> · ' + legacies[dj().legacy].effect + '</p>');
     c = null; S().career = null; api.store();
     show(`<div class="manga">${shrinePrint(5)}<p class="chap">Retirement · ${dj().master.basho} tournaments</p><h2 class="mtitle">The last cut</h2><p class="nar">${dj().rival.name} takes a small snip from your topknot. ${farewell} Your stablemaster makes the last cut.</p><p class="nar">On a quiet street a month later, you hang a new sign. <b>${dj().name} stable.</b> The ring is ready. The dormitory is empty.</p></div>${legacyLine}<div class="btns"><button data-a="c:pros" class="primary">Go scouting</button></div>`);
   }
   function prospects() {
-    const D = dj(); if (!D.pros) { D.pros = []; while (D.pros.length < 3) { const b = Math.floor(Math.random() * BUILDS.length); if (!D.pros.some(x => x.b === b)) D.pros.push({ name: genName(), b }); } api.store(); }
+    const D = dj(); if (!D.pros) { D.pros = []; while (D.pros.length < (D.junior?.legacy===1?4:3)) { const b = Math.floor(Math.random() * BUILDS.length); if (!D.pros.some(x => x.b === b)) D.pros.push({ name: genName(), b }); } api.store(); }
     const cost = c ? 30 : 0, coins = c ? c.coins : D.coins;
-    show(`<p class="eyebrow">${D.name} stable · scouting</p><h2>Three boys, one bed</h2><p class="small">Each starts unranked in maezumo and trains in your stable. They inherit a little of what you knew.${cost ? ` Scouting costs ${cost} coins. You have ${coins}.` : ''}</p><div class="btns">${D.pros.map((x, i) => `<button ${coins >= cost ? `data-a="c:pr${i}"` : 'disabled'}>${x.name}<small>${BUILDS[x.b][0]}</small></button>`).join('')}${c ? '<button data-a="c:dojo" class="primary">Back</button>' : ''}</div>`);
+    show(`<p class="eyebrow">${D.name} stable · scouting</p><h2>${D.pros.length===4?'Four':'Three'} boys, one bed</h2><p class="small">${D.junior?juniorGift(D.junior)+' ':''}Each starts unranked in maezumo and trains in your stable. They inherit a little of what you knew.${cost ? ` Scouting costs ${cost} coins. You have ${coins}.` : ''}</p><div class="btns">${D.pros.map((x, i) => `<button ${coins >= cost ? `data-a="c:pr${i}"` : 'disabled'}>${x.name}<small>${BUILDS[x.b][0]}</small></button>`).join('')}${c ? '<button data-a="c:dojo" class="primary">Back</button>' : ''}</div>`);
   }
   function recruit(i) {
     const D = dj(), x = D.pros[i]; if (!x) return prospects(); const st0 = c ? null : 1, me = c;
     const prev = c; c = { stable: 'own' }; const w = fresh(x.name, 'own', own()); c = prev;
     for (const k in D.master.s) w.s[k] += Math.round(D.master.s[k] * 0.08); const b = BUILDS[x.b][1]; for (const k in b) { if (k === 'kg') w.kg += b.kg; else w.s[k] += b[k]; }
+    if(D.junior?.legacy===0) w.s.bal=Math.min(100,w.s.bal+3);
     w.wk = 1; D.pros = null; D.gen++; if (D.rival) w.rival = { name: genName(), arche: D.rival.arche, color: D.rival.color, trait: pick(TRAITS), stable: D.rival.stable, heir: D.rival.name };
     if (me) { me.coins -= 30; w.year = me.year; w.bi = me.bi; w.coins = 0; D.bench.push(w); keep(); return stable(); }
     w.year = D.year; w.bi = D.bi; w.coins = D.coins; D.coins = 0; c = w;
@@ -2380,6 +2747,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     const D = dj(), canSw = c.wk === 1 && !c.t, cap2 = D.fac.dorm ? 4 : 2, n = 1 + D.bench.length;
     show(`<p class="eyebrow">Stablemaster ${D.master.name} · ${c.coins} coins</p><h2>${D.name} stable</h2><p class="small">Former yokozuna · ${D.master.yu} championship${D.master.yu === 1 ? '' : 's'} · ${D.master.wins} career wins</p>
     ${D.legacy != null ? `<p class="small"><b>${legacies[D.legacy].name}</b> · ${legacies[D.legacy].effect}</p>` : ''}
+    ${D.junior ? '<p class="small">'+juniorGift(D.junior)+'</p>' : ''}
     <div class="book one"><div class="got"><b>${c.name} · you are playing him</b><span>${rankName(c.rank)}${c.last ? ' · last: ' + c.last : ''}</span></div>${D.bench.map(w => `<div class="got"><b>${w.name}</b><span>${rankName(w.rank)}${w.last ? ' · last: ' + w.last : ''}</span></div>`).join('')}</div>
     <div class="btns">${D.bench.map((w, i) => `<button ${canSw ? `data-a="c:sw${i}"` : 'disabled'}>Play as ${w.name}<small>${canSw ? 'The others train and fight on their own.' : 'Only in week 1, before training starts.'}</small></button>`).join('')}
     <button ${n < cap2 && canSw && c.coins >= 30 ? 'data-a="c:pros"' : 'disabled'}>Scout a recruit · 30 coins<small>${n >= cap2 ? 'The dormitory is full.' : canSw ? `${n} of ${cap2} beds taken.` : 'Only in week 1.'}</small></button>
@@ -2418,6 +2786,8 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   function act(a) {
     sync();
     if (c && c.pend && c.pend.type === 'term') { c.pend = null; keep(); } // a term bout that was interrupted never counts
+    // A reload before the report discards the unfinished set and leaves the week unspent.
+    if (c?.pend?.type === 'morning') { c.pend = c.plan = null; keep(); }
     if (a === 'open') return hub(); if (a === 'prol') return prologue(); if (a === 'prolskip') return afterPrologue(null); if (a === 'pick') { if (!draft) return intro(); return pickStable(); } if (a === 'names') return pickName();
     if (c && a === 'school' && c.school != null && c.school < SCHOOL.length) { const L = SCHOOL[c.school]; c.pend = { type: 'school' }; keep(); return api.bout(pcfg(), L.real ? { name: 'Junior stablemate', arche: 'pusher', mass: Math.round(c.kg + 4), skill: 0.14, str: 0.72, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' } : { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, school: 1, drill: L.drill || '_', goal: L.goal, dummy: L.dummy, label: L.n, how: L.h })); }
     if (c && a === 'schoolskip' && c.school != null) { c.school = SCHOOL.length; keep(); return hub(); }
@@ -2428,6 +2798,8 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'pros') { if (!dj()) return hub(); return prospects(); }
     if (a.slice(0, 2) === 'pr' && dj()) return recruit(+a.slice(2));
     if (!c) return hub();
+    if (a === 'junior') return juniorJournal();
+    if (a==='paper'||a.startsWith('paper:')) return paperAct(a);
     if (a === 'shrine' || a.startsWith('shrine:')) return shrineAct(a.slice(7));
     if (a === 'term' || a.startsWith('term:') || a.startsWith('termgo:')) { if (!termOpen()) return hub(); const [k, i] = a.split(':'); return i == null ? termCard() : k === 'term' ? termLesson(+i) : termStart(+i); }
     if (a.startsWith('folio:')) { const [, from, slot] = a.split(':'); return wrestlerProfile(from, Number(slot)); }
@@ -2440,13 +2812,17 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'hub') return hub(); if (a === 'story') return nextStory(); if (a.slice(0, 2) === 'ch') return choose(+a.slice(2)); if (a === 'tips') return tips(); if (a === 'hist') return hist();
     if (a === 'wipe') return show(`<h2>Retire ${c.name}?</h2><p class="lede">${dj() ? 'He leaves the stable for good.' : 'This ends the career for good and starts a new story.'}</p><div class="btns"><button data-a="c:wipe2">Yes, retire</button><button data-a="c:hub" class="primary">No, keep going</button></div>`);
     if (a === 'wipe2') { const D = dj(); if (D && D.bench.length) { const w = D.bench.shift(); w.coins = c.coins; c = w; keep(); return hub(); } if (D) { D.coins = c.coins; D.year = c.year; D.bi = c.bi; } c = null; S().career = null; api.store(); return hub(); }
+    if (a === 'train:play' || a === 'train:quick') {
+      if (!c.plan || !morningWork[c.plan.m]) return planM();
+      c.plan.play = a === 'train:play'; return planA();
+    }
     if (a === 'plan') { if (c.wk > 4) return hub(); return planM(); }
     if (a.startsWith('focus:')) {
       const k = skill(a.slice(6)); if (k && !c.sk[k[0]] && !requirements(k).length) { notebook().focus = k[0]; keep(); } return moves();
     }
     if (a === 'm:lesson') return lessonPick(); if (a.slice(0, 2) === 'k:') { const k = SK.find(x => x[0] === a.slice(2)); if (!k || c.sk[k[0]] || requirements(k).length) return lessonPick(); c.plan = { m: 'lesson', k: k[0] }; return planA(); }
     if (a.slice(0, 2) === 'm:') { c.plan = { m: a.slice(2) }; return planA(); }
-    if (a.slice(0, 2) === 'a:') { if (!c.plan) return planM(); c.plan.a = a.slice(2); return runWeek(); }
+    if (a.slice(0, 2) === 'a:') { if (!c.plan || !aftOpts().some(o=>o[0]===a.slice(2))) return planM(); c.plan.a = a.slice(2); return runWeek(); }
     if (a === 'ev0' || a === 'ev1') return evPick(+a.slice(2));
     if (a === 'enter') { if (c.wk <= 4) return hub(); return enter(); }
     if (!c.t) return hub();
@@ -2460,6 +2836,11 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   }
   function result(win, kim, used, evidence) {
     sync(); if (!c && draft && draft.pend) return afterPrologue(!!win); if (!c || !c.pend) return hub(); const ty = c.pend.type;
+    if (ty === 'morning') {
+      if (!c.plan?.a || !morningWork[c.plan.m]) { c.pend = c.plan = null; keep(); return hub(); }
+      c.pend.score = Array.isArray(used) ? used.slice(0,3).filter(x => x === true).length : 0;
+      return doWeek(null);
+    }
     if (ty === 'shrine') return shrineResult(win, kim);
     if (ty === 'term') return termDone(used); if (ty === 'school') return schoolDone(win, used);if (ty === 'drill') return doWeek(null, used); if (ty === 'spar') return doWeek(win, false, evidence); if (ty === 'playoff') { const notes = [], q = c.t.xq = c.t.xq || []; learnFromBout(evidence, notes, q); if (notes.length) q.push(['Playoff', 'On the clay', notes.join('¶')]); return playoffDone(win); } if (ty === 'bout') return afterBout(win, kim, false, evidence); return hub();
   }
@@ -3139,39 +3520,411 @@ function boot() {
       c2.restore();
     }
   }
-  // a scene with characters: career and the title screen describe it, this draws it
-  function drawCast(cv2) {
-    let sp; try { sp = JSON.parse(decodeURIComponent(cv2.getAttribute('data-spec'))); } catch (e) { return; }
-    const c2 = cv2.getContext('2d'), Wc = cv2.width, Hc = cv2.height, bg = sp.bg || 'hall';
-    if (bg !== 'poster') {
-    const BG = { hall: ['#4a5083', '#151830'], night: ['#2b3466', '#0b0d1f'], dojo: ['#c79a62', '#5a3b22'], clinic: ['#e6f0ee', '#9fb5b0'], shrine: ['#bfe0f2', '#7fb0cf'], dark: ['#3a3a48', '#0c0c12'], duel: ['#d9482e', '#3a0d12'], gold: ['#ffe9a8', '#c98f1f'], home: ['#f7c9a0', '#b46a3c'] }[bg] || ['#4a5083', '#151830'];
-    const gr = c2.createRadialGradient(Wc / 2, Hc * 0.45, 10, Wc / 2, Hc * 0.5, Wc * 0.7); gr.addColorStop(0, BG[0]); gr.addColorStop(1, BG[1]); c2.fillStyle = gr; c2.fillRect(0, 0, Wc, Hc);
-    if (bg === 'hall' || bg === 'gold') { for (let i = 0; i < 40; i++) { c2.fillStyle = ['rgba(233,183,160,0.5)', 'rgba(242,208,176,0.5)', 'rgba(217,167,140,0.5)'][i % 3]; c2.beginPath(); c2.arc((i * 37) % Wc, 18 + (i % 3) * 16, 9, 0, TAU); c2.fill(); } c2.fillStyle = 'rgba(106,63,165,0.8)'; c2.fillRect(0, 60, Wc, 10); }
-    if (bg === 'night') { c2.fillStyle = '#fbf3c2'; c2.beginPath(); c2.arc(Wc * 0.85, 46, 22, 0, TAU); c2.fill(); for (let i = 0; i < 14; i++) { c2.fillStyle = 'rgba(255,255,255,0.8)'; c2.fillRect((i * 97) % Wc, (i * 53) % 90, 2, 2); } }
-    if (bg === 'dojo') { c2.fillStyle = 'rgba(0,0,0,0.12)'; for (let i = 0; i < 9; i++) c2.fillRect(i * Wc / 9, 0, 4, Hc * 0.7); }
-    if (bg === 'shrine') { c2.strokeStyle = '#c0392b'; c2.lineWidth = 12; c2.beginPath(); c2.moveTo(Wc * 0.18, Hc * 0.7); c2.lineTo(Wc * 0.18, 30); c2.moveTo(Wc * 0.82, Hc * 0.7); c2.lineTo(Wc * 0.82, 30); c2.moveTo(Wc * 0.1, 30); c2.lineTo(Wc * 0.9, 30); c2.stroke(); }
-    if (bg === 'duel' || bg === 'gold') { c2.save(); c2.translate(Wc / 2, Hc * 0.45); for (let i = 0; i < 24; i++) { c2.rotate(TAU / 24); c2.fillStyle = 'rgba(255,255,255,' + (i % 2 ? 0.1 : 0.04) + ')'; c2.beginPath(); c2.moveTo(0, 0); c2.lineTo(Wc, -40); c2.lineTo(Wc, 40); c2.closePath(); c2.fill(); } c2.restore(); }
-    c2.fillStyle = bg === 'clinic' ? '#fff' : bg === 'shrine' ? '#d8c08a' : '#e9cf9a'; c2.beginPath(); c2.ellipse(Wc / 2, Hc * 0.95, Wc * 0.62, Hc * 0.14, 0, 0, TAU); c2.fill();
-    if (bg === 'clinic') { c2.fillStyle = '#cfe0dc'; c2.fillRect(0, Hc * 0.2, Wc, 4); c2.fillStyle = '#fff'; c2.strokeStyle = '#9fb5b0'; c2.lineWidth = 3; c2.fillRect(Wc * 0.06, Hc * 0.18, Wc * 0.2, Hc * 0.26); c2.strokeRect(Wc * 0.06, Hc * 0.18, Wc * 0.2, Hc * 0.26); c2.fillStyle = '#e0584f'; c2.fillRect(Wc * 0.145, Hc * 0.24, Wc * 0.03, Hc * 0.14); c2.fillRect(Wc * 0.105, Hc * 0.29, Wc * 0.11, Hc * 0.045); c2.fillStyle = '#b9cdc8'; c2.fillRect(Wc * 0.7, Hc * 0.1, Wc * 0.24, Hc * 0.3); c2.fillStyle = '#dff1ff'; c2.fillRect(Wc * 0.715, Hc * 0.12, Wc * 0.21, Hc * 0.26); }
-    if (bg === 'home') { c2.fillStyle = '#7a4a2a'; c2.fillRect(Wc * 0.62, Hc * 0.08, Wc * 0.3, Hc * 0.34); c2.fillStyle = '#ffe2b0'; c2.fillRect(Wc * 0.635, Hc * 0.1, Wc * 0.27, Hc * 0.3); c2.strokeStyle = '#7a4a2a'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(Wc * 0.77, Hc * 0.1); c2.lineTo(Wc * 0.77, Hc * 0.4); c2.moveTo(Wc * 0.635, Hc * 0.25); c2.lineTo(Wc * 0.905, Hc * 0.25); c2.stroke(); c2.fillStyle = 'rgba(90,50,30,0.25)'; for (let i = 0; i < 6; i++) c2.fillRect(0, Hc * 0.62 + i * Hc * 0.07, Wc, 2); c2.fillStyle = '#d95b43'; c2.beginPath(); c2.arc(Wc * 0.14, Hc * 0.26, Wc * 0.05, 0, TAU); c2.fill(); c2.fillStyle = '#3a2a22'; c2.fillRect(Wc * 0.137, Hc * 0.3, Wc * 0.006, Hc * 0.14); }
-    if (bg === 'dark') { const sg = c2.createLinearGradient(Wc / 2, 0, Wc / 2, Hc); sg.addColorStop(0, 'rgba(255,240,200,0.28)'); sg.addColorStop(1, 'rgba(255,240,200,0)'); c2.fillStyle = sg; c2.beginPath(); c2.moveTo(Wc * 0.42, 0); c2.lineTo(Wc * 0.58, 0); c2.lineTo(Wc * 0.86, Hc); c2.lineTo(Wc * 0.14, Hc); c2.closePath(); c2.fill(); }
-    if (bg === 'gold') { for (let i = 0; i < 46; i++) { c2.fillStyle = ['#ff6b6b', '#ffd97a', '#7fd1ff', '#9be58f', '#fff'][i % 5]; c2.save(); c2.translate((i * 71) % Wc, (i * 43) % (Hc * 0.8)); c2.rotate(i * 1.3); c2.fillRect(-4, -2, 8, 4); c2.restore(); } }
+  // The cast is laid out in screen space. Behind it, paint a 640 x 300
+  // landscape and crop at the sides for single-character career cards.
+  function castSetting(c,sp) {
+    const bg=sp.bg||'hall', accent=sp.accent||'#315575';
+    const {width,height}=c.canvas, sx=Math.max(width/640,height/300),sy=height/300;
+    const aspect=sy/sx,solo=sp.figs?.length===1;
+    c.save();c.translate(width*.5-320*sx,0);c.scale(sx,sy);
+    c.lineJoin=c.lineCap='round';
+    // Keep the scenery fixed across redraws without advancing game randomness.
+    let seed=5519;
+    const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
+    const box=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
+    const oval=(x,y,w,h,col,angle=0)=>{
+      c.beginPath();c.ellipse(x,y,w,h,angle,0,TAU);c.fillStyle=col;c.fill();
+    };
+    const path=(col,lw,...pts)=>{
+      c.beginPath();c.moveTo(pts[0],pts[1]);
+      for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
+      if(lw){c.strokeStyle=col;c.lineWidth=lw;c.stroke();}
+      else{c.closePath();c.fillStyle=col;c.fill();}
+    };
+    const grad=(a,b,...colors)=>{
+      const g=c.createLinearGradient(0,a,0,b);
+      colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color));return g;
+    };
+    const glow=(x,y,r,col)=>{
+      const g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,col);g.addColorStop(1,'#ffcf8500');
+      box(x-r,y-r,r*2,r*2,g);
+    };
+    const sides=fn=>{
+      for(let k=0;k<2;k++){
+        c.save();if(k){c.translate(640,0);c.scale(-1,1);}
+        fn(k);c.restore();
+      }
+    };
+    function lantern(x,y,s){
+      c.save();c.translate(x,y);c.scale(s*aspect,s);
+      box(-1.5,-140,3,117,'#241627');glow(0,0,66,'#ffa34c92');
+      oval(0,0,18,26,'#491d2a');
+      oval(0,-1,16,24,grad(-25,23,'#da4730','#ffb44b','#ffdd87','#c12b29'));
+      for(let j=-16;j<=16;j+=5)box(-14,j,28,1.4,'#a541285f');
+      for(const j of [-26,21]){
+        box(-10,j,20,5,'#321e29');box(-8,j,16,1.2,'#ffd082');
+      }
+      oval(-7,-6,3,9,'#fffbd666');box(-1,26,2,6,'#672332');
+      path('#ec5841',0,0,30,-4,41,4,41);c.restore();
     }
-    const figs = sp.figs || [], n = figs.length, u = Math.min(Hc * 0.165, Wc / (n * 4.2 + 0.5));
-    const floor=Hc-(figs.some(f=>f.label)?.86*u:.4*u);
-    figs.forEach((f,i)=>{
-      const x=f.x!=null ? f.x*Wc : Wc*(i+1)/(n+1);
+    function crest(x,y,r,col){
+      c.save();c.translate(x,y);c.scale(aspect,1);c.translate(-x,-y);
+      for(let j=0;j<5;j++){
+        const t=TAU*j/5-Math.PI/2;
+        oval(x+r*.62*Math.cos(t),y+r*.62*Math.sin(t),r*.37,r*.214,col,t);
+      }
+      oval(x,y,r*.17,r*.17,col);
+      c.restore();
+    }
+    function roof(x,y,w,shade,light){
+      path(shade,0,x-w,y-9,x-w*.58,y-12,x-w*.21,y-23,x,y-33,x+w*.21,y-23,x+w*.58,y-12,x+w,y-9,x+w*.87,y,x,y+3,x-w*.87,y);
+      path(light,2.3,x-w,y-9,x-w*.65,y-5,x+w*.65,y-5,x+w,y-9);
+      for(let k=-6;k<=6;k++)path(light,1.2,x+k*w/8,y-6,x+k*w/8+1,y-2);
+    }
+    const twilight=bg==='lamplight', midnight=bg==='night', clinic=bg==='clinic', dojo=bg==='dojo';
+    const leaves=({spring:['#764058','#d47883','#ffc6b8'],summer:['#21494c','#498061','#9cb864'],
+      autumn:['#813435','#ce5b32','#ffb538'],winter:['#3b5269','#7d96a4','#fff3db']})[sp.season]||
+      (bg==='shrine'?['#76344a','#dc7381','#ffcebb']:['#315454','#608653','#bfd578']);
+    function bough(x,y,s){
+      c.save();c.translate(x,y);c.scale(s,s);
+      path('#422c38',12,-10,117,9,73,53,53,89,21);
+      path('#422c38',6,24,67,69,65,107,43,149,44);
+      path('#422c38',4,81,58,123,62);
+      const colors=midnight||twilight?['#1a273e','#273452','#424061']:leaves;
+      for(const [bx,by,r] of [[25,56,48],[63,30,39],[95,45,23],[133,32,20],[14,89,21]]){
+        oval(bx,by,r,r*.62,colors[0]);
+        for(let i=0;i<33;i++){
+          const v=rand(),a=rand()*TAU;
+          oval(bx+Math.sin(a)*r*v,by+Math.cos(a)*r*.52*v-6,r*(.13+rand()*.23),r*.18,colors[i<19?1:2],a*.67);
+        }
+      }
+      c.restore();
+    }
+    function vista(){
+      const deep=midnight||twilight;
+      const sky=midnight?['#121c3e','#395897','#ff9376']:twilight?['#35315d','#a45078','#ffba6c']:['#62aaca','#bbdeda','#ffeead'];
+      box(0,0,640,192,grad(0,178,...sky));
+      if(deep)for(let i=0;i<46;i++)oval(rand()*640,rand()*95,rand()+.5,.86,'#fff3cfb5');
+      const sunX=midnight?(solo?447:395):twilight?339:dojo?288:351, sunY=midnight?51:twilight?109:76;
+      const radius=midnight?28:32;
+      glow(sunX,sunY,104,'#ffebac94');oval(sunX,sunY,radius*aspect,radius,deep?'#fff3cc':'#ffecac');
+      for(let i=0;i<11;i++){
+        const x=rand()*635,y=22+rand()*82;
+        oval(x,y,32+rand()*37,2.4,deep?'#ffdbd43b':'#fff8d786');
+        oval(x+17,y+4,31,1.6,'#fdf4db6d');
+      }
+      const far=deep?'#5b5281':'#6f9ca2',near=deep?'#273254':'#4c7c78';
+      path(far,0,0,138,100,116,175,133,240,120,290,94,319,70,334,70,364,94,432,127,524,111,640,108,640,196,0,196);
+      path(deep?'#ffe0bba1':'#fff4d2',0,281,99,319,70,334,70,370,97,343,85,347,93,331,84,325,91,320,81,306,96,307,87);
+      for(let i=0;i<19;i++){
+        const x=rand()*665;
+        oval(x,157-rand()*16,29+rand()*73,16+rand()*19,near);
+      }
+      if(midnight){
+        for(let i=0;i<9;i++){
+          const x=i*85-13,y=122+rand()*27;
+          box(x-42,y,86,58,'#1c243e');roof(x,y,53,'#152039','#605878');
+          for(let j=0;j<7;j++)box(x-32+j*10,y+10,6,13,rand()<.42?'#e39b64':'#353450');
+        }
+        c.save();if(solo)c.translate(-87,0);
+        for(let j=0;j<3;j++){
+          box(263,129-23*j,30,33,'#18213d');
+          roof(278,126-23*j,62-j*9,'#151e39','#706285');
+        }
+        box(276,27,3,38,'#151e39');c.restore();
+      }
+    }
+    function planks(y,night){
+      box(0,y,640,300-y,grad(y,300,...(night?['#422738','#884b43','#392436']:['#ad6339','#e49f59','#8c482b'])));
+      for(let j=0;j<11;j++){
+        const x=40+j*56;
+        path('#33172470',2.4,x,y,320+(x-320)*1.5,301);
+        path('#ffd58754',1.4,x+3,y,323+(x-320)*1.5,301);
+      }
+      for(let j=0;j<90;j++){
+        const x=rand()*640,b=y+rand()*(300-y);
+        path('#3e162528',1.2,x,b,x+(x-320)*.038,b+8);
+      }
+    }
+    function clay(y,w,gold){
+      oval(320,y+14,w,76,'#36193193');
+      oval(320,y+8,w,75,'#9c592e');
+      oval(320,y,w,75,grad(y-75,y+75,gold?'#ca753c':'#b67742',gold?'#ffe6a1':'#f3c689','#d59b5f'));
+      for(let i=0;i<185;i++)oval(320+(rand()-.5)*w*1.65,y-49+rand()*87,rand()*2+.42,.8,i%2?'#87472538':'#fff1b953');
+      for(let i=0;i<2;i++){
+        c.beginPath();c.ellipse(320,y,w*.9,58,0,0,TAU);c.strokeStyle=i?'#ffe2a1':'#a86a36';c.lineWidth=i?3:7;c.stroke();
+      }
+      for(let i=0;i<48;i++){
+        const t=TAU*i/48;
+        path('#88502a',1.45,320+(w*.9-5)*Math.cos(t),y+54*Math.sin(t),320+(w*.9+5)*Math.cos(t),y+62*Math.sin(t));
+      }
+    }
+    function room(){
+      vista();
+      sides(()=>bough(145,37,.85));
+      const wood=twilight?'#452539':'#723c29',grain=twilight?'#925242':'#ce8042';
+      const wall=twilight?'#6b3740':dojo?'#ad6130':'#bb7540';
+      const pane=twilight?['#90534e','#ffb562','#c87946']:['#e5b268','#fff1b0','#ffd286'];
+      const inset=dojo?228:191;
+      sides(()=>{
+        box(0,0,inset,196,wall);
+        box(46,22,inset-54,148,wood);
+        box(52,27,inset-65,137,grad(24,168,...pane));
+        for(let x=70;x<inset-15;x+=20)box(x,26,2.8,140,wood+'a1');
+        for(let y=36;y<160;y+=23)box(52,y,inset-63,2.8,wood+'ab');
+        for(const x of [17,inset-7]){
+          box(x-3,0,21,198,'#361a2496');box(x,0,13,198,wood);
+          box(x+1,0,3,194,grain);box(x+8,0,1.8,198,'#31152273');
+        }
+      });
+      box(inset+6,143,640-inset*2-12,48,wood);
+      for(let x=inset+8;x<629-inset;x+=12)box(x,144,2,51,grain);
+      box(inset+4,140,632-2*inset,6,grain);
+      box(0,174,640,27,wood);box(0,176,640,3,grain);
+      planks(193,twilight);
+      box(0,0,640,25,grad(0,25,'#311d26',wood,'#4b2222'));
+      box(0,21,640,3,grain);
+      if(dojo){
+        path('#fff0b141',0,234,136,390,135,309,300,0,300);
+        clay(242,336,false);
+        // A rope-bound practice post, neatly stacked towels and a water pail.
+        oval(60,220,51,10,'#41212380');
+        box(39,0,37,218,'#532424');box(42,0,30,218,'#985333');box(44,0,6,214,'#cc8050');
+        for(let i=0;i<11;i++){
+          const y=75+i*5;
+          path('#6e3d28',7,38,y,55,y+5,77,y+3);
+          path('#d59c59',5,38,y-1,55,y+4,77,y+2);
+          path('#ffe6a4',1,38,y-2,55,y+3,77,y+1);
+        }
+        for(let i=0;i<3;i++){
+          const y=190-i*10;
+          box(548+i*3,y,61,12,'#4d2728');box(550+i*3,y,57,9,i===1?accent:'#fff0c3');
+          box(555+i*3,y+1,46,2,'#fff5c978');
+        }
+        box(538,201,89,9,wood);box(545,210,9,14,wood);box(608,210,9,14,wood);
+        oval(102,219,22,5,'#5129235d');box(86,194,32,24,'#905132');
+        oval(102,194,17,5,'#eabc79');oval(102,194,14,3.5,'#614447');
+        path('#ffe7ba',4,86,202,105,205,118,203);path('#562f29',3,111,193,124,166);
+        // Wooden rank tablets flanking the open doors.
+        sides(()=>{
+          for(let i=0;i<7;i++){
+            const x=86+i*17;
+            box(x-1,24,15,39,'#47242483');box(x,22,13,37,'#f2c378');
+            box(x,22,13,5,accent);box(x+5,32,2,20,'#8a4f2b');
+          }
+        });
+      }else{
+        // Home has a woven floor, a low tea table and a paper lantern.
+        box(0,211,640,90,grad(208,300,twilight?'#b67a4a':'#e8bc6f',twilight?'#704237':'#b88947'));
+        for(let y=213;y<=300;y+=3)box(0,y,640,1.2,'#4d2e2c38');
+        box(0,210,640,5,'#303e3a');
+        sides(()=>path('#304040',6,123,212,51,301));
+        box(14,197,108,10,wood);box(13,196,110,3,grain);
+        box(24,205,9,23,wood);box(104,205,9,23,wood);
+        oval(62,184,21,14,'#263c49');oval(62,175,14,3,'#56757a');oval(62,172,4,3,'#284451');
+        path('#263c49',6,46,184,36,178,30,177);
+        c.strokeStyle='#263c49';c.lineWidth=4;c.beginPath();c.arc(63,177,15,Math.PI,TAU);c.stroke();
+        for(const x of [94,110]){
+          box(x-6,186,12,10,'#f8e5b6');oval(x,186,6,2.5,'#976133');box(x-6,191,12,2,accent);
+        }
+        box(550,202,62,9,'#4a2426');
+        for(let i=0;i<3;i++){
+          const y=199-12*i;
+          oval(579,y,33,9,i%2?'#d48750':accent);oval(579,y-4,28,5,'#ffdda83d');
+        }
+        lantern(566,62,1.35);
+        if(twilight){glow(563,87,162,'#ff9e38bc');glow(73,144,116,'#ffb45c70');}
+        else path('#fff8af47',0,242,141,390,141,545,300,205,300);
+      }
+    }
+    function outdoor(){
+      vista();
+      sides(()=>{
+        bough(0,-11,1.09);
+        bough(-31,33,.79);
+      });
+      if(midnight){
+        box(0,174,640,126,grad(174,300,'#293151','#534661','#1e2841'));
+        for(let j=0;j<65;j++){
+          const x=rand()*640;
+          box(x,180+rand()*120,rand()*53+5,rand()*2+1,x>233&&x<391?'#ffa69a8a':'#b5d5fd33');
+        }
+        for(let x=0;x<=640;x+=66)box(x,157,9,51,'#321e32');
+        box(0,168,640,7,'#753745');box(0,167,640,2,'#c36651');
+        planks(208,true);
+        sides(()=>{
+          box(49,0,15,222,'#281d31');box(61,0,4,221,'#9e5347');
+          box(57,18,52,8,'#271e30');
+          lantern(98,71,1.24);
+          glow(97,100,82,'#ff753a61');
+        });
+      }else{
+        box(0,152,640,148,grad(152,300,'#9e7a69','#b2987a','#eec683'));
+        for(let y=164;y<211;y+=11){box(163,y,314,6,'#775348');box(164,y,310,1.6,'#ffdf9a');}
+        sides(()=>{
+          box(0,128,167,79,'#435b55');box(13,157,151,8,'#cc6640');box(17,168,148,4,'#973f2c');
+          for(let x=17;x<165;x+=18)box(x,151,7,48,'#ae482e');
+          // A stone lantern at each end of the shrine path.
+          box(51,145,20,67,'#565451');box(59,151,11,61,'#83786c');
+          box(34,199,55,13,'#4c4242');box(39,192,45,10,'#948775');
+          box(40,114,43,41,'#565451');box(47,121,28,26,'#f9cc75');
+          box(59,116,4,36,'#805742');box(45,132,33,4,'#805742');
+          roof(61,117,41,'#4d5354','#bab198');oval(61,87,7,10,'#51565b');
+          box(34,150,54,7,'#aaa28e');
+          box(134,36,25,167,'#8a2426');box(136,33,15,168,'#dd4625');
+          box(138,33,4,168,'#fd8b43');box(131,170,30,36,'#402c34');
+          box(130,46,34,11,'#6d2226');
+        });
+        path('#a0322a',0,79,18,162,32,478,32,561,18,541,39,469,50,171,50,99,39);
+        path('#282532',10,75,16,158,30,482,30,565,16);
+        path('#e15d2a',7,103,37,174,45,466,45,537,37);
+        box(109,63,422,11,'#8b2227');box(109,62,422,7,'#d2472c');
+        box(304,33,32,36,'#ffd079');box(307,36,26,30,'#152e40');crest(320,51,10,'#eac37d');
+        c.beginPath();c.moveTo(149,77);c.quadraticCurveTo(320,125,491,77);c.strokeStyle='#eabc76';c.lineWidth=5;c.stroke();
+        for(let j=-3;j<=3;j++){
+          const x=320+j*39,y=101-j*j*1.27;
+          path('#fff2cf',4,x,y,x-4,y+8,x+4,y+9,x,y+17);
+        }
+        clay(264,361,false);
+        for(let j=0;j<48;j++)oval(640*rand(),300*rand(),4,2,leaves[2],rand()*TAU);
+      }
+    }
+    function medical(){
+      vista();
+      sides(()=>{
+        box(0,0,145,215,'#aac6c1');box(145,0,7,206,'#e4eaeb');
+        box(226,0,8,143,'#ecf3e9');box(144,61,176,7,'#f4edde');
+        box(0,152,320,78,'#c0d6cd');box(0,149,320,8,'#5c8b8a');
+        for(let x=139;x<218;x+=16)box(x,0,17,177,grad(0,174,'#a3ccd3','#e1f8ee','#98b8be'));
+        for(let x=139;x<220;x+=16)box(x,0,6,179,'#40748252');
+      });
+      box(0,207,640,93,grad(207,300,'#92b0ad','#e9eddd'));
+      box(0,203,640,6,'#637473');box(19,43,99,86,'#598689');box(24,48,89,76,'#e9f3e7');
+      box(61,62,16,49,'#c64747');box(44,79,50,16,'#c64747');
+      box(522,112,100,96,'#799c99');
+      for(let j=0;j<3;j++){box(525,115+j*30,94,27,'#e6eee3');box(554,121+j*30,35,5,'#669ba0');}
+      for(let j=0;j<4;j++){
+        const x=533+j*20;
+        box(x,90-j*3,14,20+j*3,j%2?'#7d4d3c':'#e9f1d7');box(x-1,83-j*3,16,8,accent);
+      }
+    }
+    function arena(){
+      const gold=bg==='gold',dark=bg==='dark',duel=bg==='duel';
+      const banner=gold?'#af4029':dark?'#332844':accent;
+      box(0,0,640,300,grad(0,300,'#100f29',gold?'#913e29':'#423652','#2b2035'));
+      // Tiered boxes give the public hall an audience even on the small card.
+      for(let row=0;row<3;row++){
+        const top=61+row*44;
+        box(0,top-8,640,40,'#27192f');box(0,top+31,640,8,'#66303d');
+        for(let i=0;i<24;i++){
+          const x=28*i-6+rand()*7,y=top+rand()*8;
+          oval(x,y+18,15,12,['#534058','#354669','#804b51','#484766'][i%4]);
+          oval(x,y,10*aspect,10,'#19192f');oval(x,y+3,9*aspect,8,rand()<.42?'#ae7363':'#c88a6b');
+          oval(x,y-3,9*aspect,4,'#1a1b2c');
+          for(const s of [-1,1])oval(x+3.8*s*aspect,y+3,1.3*aspect,1.4,'#21182a');
+        }
+      }
+      box(0,0,640,194,dark?'#13132ac4':'#15143348');
+      for(let i=0;i<8;i++){
+        const x=80*i+40;
+        path('#291b36',0,x-42,0,x+42,0,x+41,41,x,54,x-41,41);
+        path(banner,0,x-39,0,x+39,0,x+38,38,x,49,x-38,38);
+        path('#fac67f',2,x-38,34,x,45,x+38,34);
+        crest(x,21,13,'#ffdf90');
+      }
+      box(0,0,640,8,'#25182b');box(0,7,640,2,'#b0713d');
+      for(const x of [78,236,404,562])lantern(x,65,.81);
+      if(duel||gold){
+        if(duel){
+          path('#942729bf',0,0,0,391,0,249,300,0,300);
+          path('#15386fb8',0,391,0,640,0,640,300,249,300);
+        }else box(0,0,640,300,'#e685283e');
+        for(let i=0;i<32;i++){
+          const a=i*TAU/32;
+          path(gold?'#ffc75c61':'#ffecca25',0,320,138,320+480*Math.cos(a),138+480*Math.sin(a),320+480*Math.cos(a+.067),138+480*Math.sin(a+.067));
+        }
+        glow(320,140,176,gold?'#fff4a8':'#ffbf71c2');
+        if(duel){
+          path('#ffc565',0,366,0,307,115,341,103,252,256,311,123,282,137);
+          path('#fff4ac',0,352,23,301,118,331,109,275,212,314,118,290,127);
+        }else{
+          // Move the trophy beside a solo champion and between two speakers.
+          c.save();c.translate(solo?480:320,0);c.scale(aspect,1);c.translate(-320,0);
+          glow(320,100,80,'#fff08bb8');
+          oval(320,161,40,6,'#682321');
+          box(300,143,40,17,'#53212a');box(309,147,22,8,'#ffe085');
+          for(const side of [-1,1]){
+            c.strokeStyle='#ffdb6f';c.lineWidth=5;c.beginPath();c.arc(320+side*26,99,16,0,TAU);c.stroke();
+          }
+          path(grad(83,143,'#fff3bb','#e99921','#ffe989'),0,287,83,353,83,344,112,324,125,324,136,341,141,299,141,316,136,316,125,296,112);
+          box(286,82,68,5,'#ffedb5');crest(320,101,11,'#ffefa7');c.restore();
+        }
+      }
+      box(0,181,640,119,dark?'#17122a':'#713636');
+      clay(249,365,gold);
+      if(dark)box(0,0,640,300,'#110f29a3');
+      for(const x of (dark?[320]:[116,524])){
+        path(grad(0,270,dark?'#ffedbf69':'#ffdfae3a','#fff7df03'),0,x-27,0,x+27,0,x+172,276,x-172,276);
+      }
+      if(gold)for(let i=0;i<68;i++){
+        c.save();c.translate(rand()*640,rand()*226);c.rotate(rand()*TAU);
+        box(-5,-2,10,4,['#ffdc76','#fff4b6','#d53734','#8dd6d0'][i%4]);c.restore();
+      }
+    }
+    if(dojo||twilight||bg==='home')room();
+    else if(midnight||bg==='shrine')outdoor();
+    else if(clinic)medical();
+    else arena();
+    // Minute paper flecks and ink in the corners sit beneath the actors.
+    for(let j=0;j<470;j++)box(rand()*640,rand()*300,rand()*3+.42,1.25,j%2?'#ffedb31e':'#130e2311');
+    const edge=c.createRadialGradient(320,155,90,320,155,357);
+    edge.addColorStop(0,'#33102a00');edge.addColorStop(.73,'#230d231b');edge.addColorStop(1,'#100d296b');
+    box(0,0,640,300,edge);c.restore();
+  }
+
+  function drawCast(cv2) {
+    let sp; try { sp=JSON.parse(decodeURIComponent(cv2.getAttribute('data-spec'))); } catch(e) { return; }
+    const c=cv2.getContext('2d'),Wc=cv2.width,Hc=cv2.height;
+    if(sp.bg!=='poster')castSetting(c,sp);
+    const figs=sp.figs||[],n=figs.length;
+    if(!n)return;
+    const u=Math.min(Hc*.17,Wc/(n*4.2+.5)), labels=figs.some(f=>f.label);
+    const font=Math.max(13,Math.min(Wc*.041,Hc*.132)), ribbon=font*1.42;
+    const floor=Hc-(labels?ribbon+Hc*.055:.392*u);
+    const people=figs.map((f,i)=>({f,x:(f.x??(i+1)/(n+1))*Wc})).sort((a,b)=>a.x-b.x);
+    for(const {x,f} of people){
+      const size=u*(f.sc||1);
+      c.save();c.translate(x,floor-.025*size);c.scale(1,.166);
+      const shade=c.createRadialGradient(0,0,0,0,0,1.97*size);
+      shade.addColorStop(0,'#1b112595');shade.addColorStop(.58,'#26132564');shade.addColorStop(1,'#240e1f00');
+      c.fillStyle=shade;c.fillRect(-2*size,-2*size,4*size,4*size);c.restore();
+    }
+    for(const {x,f} of people){
       const o=f.you?{...f,skin:undefined,belt:undefined,trait:undefined}:f;
-      portrait(c2,x,floor-2.01*u,u,look(),o);
-      if(!f.label)return;
-      c2.font='700 '+Math.round(u*.42)+'px "Zen Maru Gothic", system-ui, sans-serif';
-      c2.textAlign='center';
-      const tw=c2.measureText(f.label).width+u*.5;
-      c2.fillStyle='rgba(20,20,28,0.8)';
-      c2.fillRect(x-tw/2,Hc-u*.75,tw,u*.62);
-      c2.fillStyle='#fff';c2.fillText(f.label,x,Hc-u*.3);
-    });
-    { const vg = c2.createRadialGradient(Wc * 0.38, Hc * 0.3, Wc * 0.12, Wc / 2, Hc / 2, Wc * 0.78); vg.addColorStop(0, 'rgba(255,244,214,0.16)'); vg.addColorStop(0.5, 'rgba(20,10,30,0)'); vg.addColorStop(1, 'rgba(20,10,30,0.46)'); c2.fillStyle = vg; c2.fillRect(0, 0, Wc, Hc); } // one warm light from the upper left, the corners falling into shadow
+      portrait(c,x,floor-2.01*u,u,look(),o);
+    }
+    if(!labels)return;
+    if(!cv2.hasAttribute('aria-label')&&!cv2.hasAttribute('aria-hidden')){
+      cv2.setAttribute('role','img');
+      cv2.setAttribute('aria-label',people.map(({f})=>f.label).filter(Boolean).join(', '));
+    }
+    c.save();c.font='700 '+font+'px "Zen Maru Gothic", system-ui, sans-serif';
+    c.textAlign='center';c.textBaseline='middle';
+    for(let i=0;i<n;i++){
+      const {x,f}=people[i];if(!f.label)continue;
+      const l=i?(people[i-1].x+x)*.5:0,r=i<n-1?(people[i+1].x+x)*.5:Wc;
+      const pad=font*.76,w=Math.min(r-l-font*.46,c.measureText(f.label).width+pad*2);
+      if(w<=0)continue;
+      const cx=clamp(x,l+w/2+font*.1,r-w/2-font*.1),cy=Hc-ribbon*.5-Hc*.025;
+      c.save();c.translate(cx,cy);c.beginPath();
+      c.moveTo(-w/2,0);c.lineTo(-w/2+font*.26,-ribbon/2);c.lineTo(w/2-font*.26,-ribbon/2);
+      c.lineTo(w/2,0);c.lineTo(w/2-font*.26,ribbon/2);c.lineTo(-w/2+font*.26,ribbon/2);c.closePath();
+      c.fillStyle='#101a2bf5';c.fill();c.strokeStyle='#edc27b';c.lineWidth=font*.055;c.stroke();
+      c.fillStyle='#fff5dc';
+      c.fillText(f.label,0,font*.02,Math.max(w*.48,w-2*pad));c.restore();
+    }
+    c.restore();
   }
   /* ring-name builder: first part + second part, cycle or randomize, or type your own */
   const NB_A = ['Mikan', 'Mochi', 'Kuri', 'Yuzu', 'Goma', 'Momo', 'Kaki', 'Anko', 'Soba', 'Miso', 'Ume', 'Nori', 'Kinako', 'Matcha', 'Tofu', 'Azuki', 'Negi', 'Dango', 'Taiyaki', 'Waka', 'Taka', 'Koto', 'Asa', 'Haru', 'Kiri', 'Hoku', 'Tochi', 'Kita', 'Oni', 'Tama', 'Hana', 'Kumo', 'Tora', 'Shiro', 'Kuro', 'Gin', 'Kin', 'Yuki', 'Hoshi', 'Tetsu'];
@@ -3750,8 +4503,106 @@ function boot() {
     P.launchT=E.launchT=-2; E.str=1;
     acc=0; stall=0;
   }
+  // Stable mornings use live controls and the same 120 Hz physics as a bout.
+  // Keep the score on the drill, never on the wrestler or the network state.
+  function morningStart(kind, scores) {
+    sk=null; phase='bout'; banner=null; acc=stall=0; guide=pend=null;
+    skipBtn.textContent='Finish set';
+    const i=scores.length;
+    g.trial={kind,i,scores,limit:kind==='feet'?4:6,delay:[1.6,.95,2.1][i],distance:0};
+    g.tachi=1; P.x=kind==='feet'?-1.82:-.45; E.x=P.x+P.rad+E.rad;
+    P.launched=E.launched=true; P.launchT=E.launchT=-2;
+    step(g,0);
+  }
+  function morningEnd() {
+    const scores=g.trial.scores;
+    phase='result'; g=null; ptr.clear(); skipBtn.hidden=pauseBtn.hidden=true;
+    career.result(false,null,scores);
+  }
+  function morningTick(t,dt) {
+    if (t.outcome) {
+      t.wait-=dt;
+      if (t.wait>0) return;
+      if (t.scores.length===3) return morningEnd();
+      cb.o.scores=t.scores;
+      startBout(true);
+      return;
+    }
+    if (t.kind==='feet') {
+      // The last partner steps in without driving before the actual burst.
+      E.pushing=g.t>=t.delay;
+      const fake=t.i===2 && g.t>.82 && g.t<1.09;
+      E.sx=E.pushing?E.nx:fake?-.6:0; E.sy=E.pushing?E.ny:0;
+    } else if (t.kind==='teppo') {
+      if (t.i===1) E.sx=-.26;
+      if (t.i===2 && !t.sent && g.t>=1.65) {
+        // Commit high enough for a tired recruit to interrupt the shove.
+        E.sx=-.79;
+        t.sent=cmd(g,E,P,{t:'shove',charge:1});
+      }
+    } else if (t.kind==='push' && P.pushing) E.sx=-.05*Math.max(1,t.i);
+  }
+  function scoreMorning(t) {
+    if (t.outcome) return;
+    const i=t.i, push=kt('PUSH'), left=padOn?'X':kbd?'Q':'L HAND', right=padOn?'B':kbd?'E':'R HAND';
+    const has=(key,w)=>g.ev.some(e=>e.t===key&&e.w===w);
+    let pass=false, miss=false, tip, win, coach;
+    if (t.kind==='teppo') {
+      const ready=P.jab && g.t-P.jabT<TUNE.jabWin;
+      if (!i) {
+        pass=has('hit',E)&&P.last.act==='thrust';
+        tip='Tap '+push+' once at close range'; win='Clean strike'; coach='Get closer, then tap '+push;
+      } else if (i===1) {
+        pass=has('onetwo',P);
+        tip=ready?(P.thrustCD>0?'Wait a beat…':'Tap '+push+' again now'):'Tap '+push+' twice, a beat apart';
+        win='One-two'; coach='Pause briefly between taps';
+      } else {
+        pass=has('stuffed',E)&&P.last.act==='thrust';
+        miss=!!t.sent&&!E.wind;
+        tip=E.wind?'Tap '+push+' now!':'Wait for the red wind-up';
+        win='Shove stopped'; coach='Tap '+push+' as he loads up';
+      }
+      t.gold=!!E.wind || (i===1 && ready && !P.thrustCD);
+    } else if (t.kind==='belt') {
+      // Pull-downs and throws also set pullT. Only credit a real belt tug.
+      if(g.ev.some(e=>e.t==='tech' && e.w===P && e.name==='tug')) t.tugAt=P.pullT;
+      const n=ins(P), tugged=t.tugAt!=null && t.tugAt===P.pullT && g.t-t.tugAt<1.25;
+      pass=i===0?n>0:i===1?n===2:tugged&&E.kz?.src==='bump'&&E.kz.t>=P.pullT;
+      tip=!i?'Tap '+left+' for an inside grip':n<2?'Take both grips · '+left+' + '+right:
+        tugged?'Tap '+kt('BUMP')+' now!':'Tap '+right+' again to tug';
+      win=['Inside grip','Double inside','Tug into bump'][i];
+      coach=i===2?'Tug, then bump with both grips':'Let him come close before reaching';
+      t.gold=i===2&&tugged;
+    } else if (t.kind==='feet') {
+      if (P.plantReady) t.gold=true;
+      pass=E.kz?.src==='reversal';
+      const moved=hyp(P.sx,P.sy)>=.2||P.pushing;
+      miss=P.plantT===-1||(!t.gold&&moved);
+      tip=P.plantReady?(padOn?'Left stick right now':kbd?'Press D now':'Slide right now'):
+        i===2?'Ignore the fake · wait for gold':'Release all controls until gold';
+      win='Drive reversed'; coach=!t.gold&&moved?'Too early · wait for gold':moved?'Step straight into him':'Step on the gold signal';
+    } else {
+      const goal=[.32,.55,.36*P.stMax][i], low=P.sx>=.25&&P.sx<=.66&&P.h<.3;
+      const valid=P.wasPush && (i===0 || (i===1 ? P.sx>.25 : low));
+      if (valid) t.distance+=i ? Math.max(0,E.x-(t.lastX??E.x)) : g.t-(t.lastT??g.t);
+      t.lastX=E.x; t.lastT=g.t;
+      pass=t.distance>=goal;
+      miss=i===2 && P.st<P.stMax-.22;
+      const move=padOn?'stick →':kbd?'D':'slide →', light=padOn?'LT + stick →':kbd?'Z + D':'half stick →';
+      tip='Hold '+push+(i?' then '+(i===1?move:light):'')+' · '+Math.min(100,Math.floor(100*t.distance/goal))+'%';
+      win=['First drive','Steady advance','Low and efficient'][i];
+      coach=i===2?'Keep hips low to save stamina':'Hold the push before stepping';
+      t.gold=!!valid;
+    }
+    t.tip=tip;
+    if (!pass && !miss && P.loseT==null && E.loseT==null && g.t<t.limit) return;
+    t.scores.push(!!pass);
+    t.outcome=pass?win:coach; t.wait=1.6;
+    if(pass) sfx.ki();
+  }
   function trialTick(dt) {
     const run=g.trial;
+    if (run.kind) return morningTick(run,dt);
     if(run.outcome) {
       run.wait-=dt;
       if(run.wait>0) return;
@@ -3771,6 +4622,7 @@ function boot() {
   }
   function scoreTrial() {
     const t=g.trial;
+    if (t.kind) return scoreMorning(t);
     if(t.outcome) return;
     if(P.plantReady) t.sawGold=true;
     const won=E.kz?.src==='reversal';
@@ -3926,11 +4778,12 @@ function boot() {
     panel.innerHTML = `<h2>Paused</h2><div class="btns"><button data-a="resume" class="primary">Resume</button><button data-a="snd2">Sound: ${save.snd === false ? 'off' : 'on'}</button><button data-a="quitbout">${real ? 'Forfeit this bout<small>It counts as a loss.</small>' : 'Leave'}</button></div>`; panel.hidden = false; skipBtn.hidden = true; });
   function quitBout() {
     paused = false; ptr.clear(); skipBtn.hidden = true;
+    if (g?.trial?.kind) return morningEnd();
     if (mode === 'career') { phase = 'result'; career.result(false, null, cb && cb.used); return; }
     if (mode === 'basho') { save.l++; save.day++; store(); g = null; if (save.day > 15) toSummary(); else toCard(); return; }
     toTitle();
   }
-  skipBtn.addEventListener('click', () => { if (net.role) { netLeave(); g = null; skipBtn.hidden = true; mode = 'quick'; toTitle(); return; } if (phase === 'ritual') endRitual(0.5); else if (mode === 'practice') { skipBtn.hidden = true; lesson = null; toTitle(); } else if (cb && cb.o.drill) { skipBtn.hidden = true; phase = 'result'; ptr.clear(); career.result(false, null, cb.used); } });
+  skipBtn.addEventListener('click', () => { if (g?.trial?.kind) return morningEnd(); if (net.role) { netLeave(); g = null; skipBtn.hidden = true; mode = 'quick'; toTitle(); return; } if (phase === 'ritual') endRitual(0.5); else if (mode === 'practice') { skipBtn.hidden = true; lesson = null; toTitle(); } else if (cb && cb.o.drill) { skipBtn.hidden = true; phase = 'result'; ptr.clear(); career.result(false, null, cb.used); } });
 
   /* bout flow */
   function startBout(rematch) {
@@ -3951,6 +4804,7 @@ function boot() {
     if (cb) { cb.used = 0; cb.evidence = new Set(); if (!cb.o.term && cb.o.drill !== '_') g.drillId = cb.o.drill; if (cb.o.drill) { skipBtn.textContent = 'End drill'; skipBtn.hidden = false; } }
     GY.x = 0; GY.y = -1.5;
     { const sp2 = mode === 'practice' || (cb && cb.o.spar); VEN = sp2 ? -1 : cb && cb.o.basho != null ? cb.o.basho : mode === 'basho' ? (save.bv || 0) % 6 : Math.floor(Math.random() * 6); BOUT = sp2 ? { div: 0, n: 9, kensho: 0 } : cb ? { div: cb.o.div != null ? cb.o.div : 6, n: cb.o.n != null ? cb.o.n : 1, kensho: cb.o.kensho || 0, boss: !!f.boss } : mode === 'basho' ? { div: 6, n: foeIdx >= 11 ? -2 : 1, kensho: 2 + Math.floor(foeIdx / 2) + (foeIdx >= 12 ? 6 : 0) } : { div: 6, n: 1, kensho: Math.floor(Math.random() * 5) }; gyRobe = ['#3c5a8c', '#6b2a2a', '#2f5a45', '#5a4a7a', '#8a6a2a', '#2a4a6a', '#7a3a5a'][Math.floor(Math.random() * 7)]; }
+    if (cb?.o.morning) return morningStart(cb.o.morning,cb.o.scores||[]);
     const goRit = () => {
     if (save.ritual && !rematch && mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar)) { phase = 'ritual'; rit = { i: 0, steps: ['shiko', 'shiko', 'salt', 'clap'], q: [], v: 0, hold: false, wait: 0, downs: [] }; skipBtn.textContent = 'Skip ritual'; skipBtn.hidden = false; say(f.name, 'approaches the ring', 1.6); sfx.clack(); }
     else { phase = 'walk'; walkT = 0; }
@@ -6427,6 +7281,21 @@ function boot() {
       text(cb && cb.o.label ? cb.o.label : mode === 'basho' ? 'Day ' + Math.min(15, save.day) + ' of 15' : 'Mochi Basho', DEV.cx, STRIP.y + 38, 13, 'rgba(255,255,255,0.75)', 'center', false); text(P.name + '  ·  ' + E.name, DEV.cx, STRIP.y + 58, 11, 'rgba(255,255,255,0.45)', 'center', false); return; }
     if (g?.trial) {
       const t=g.trial, i=t.scores.length+(t.outcome?0:1);
+      if (t.kind) {
+        const ok=t.scores[t.i], col=t.outcome?(ok?'#9be58f':'#ffad92'):t.gold?'#ffd97a':'#fff';
+        const label={teppo:'PALMS',belt:'BELT',feet:'FOOTWORK',push:'DRIVE'}[t.kind];
+        const detail=t.outcome?(ok?'Clean':'Missed'):Math.max(0,Math.ceil((t.limit-g.t)/pace()))+'s';
+        text(label+'   '+(t.i+1)+'/3   ·   '+detail,gx,gy-11,11,'#ffd97a');
+        const tip=t.outcome||t.tip||'Ready';
+        text(tip,gx,gy+10,Math.min(15,(STRIP.w-20)/(.62*tip.length)),col);
+        for(let k=0;k<3;k++) {
+          const width=Math.min(58,STRIP.w/4), x=gx+(k-1)*(width+5)-width/2;
+          ctx.fillStyle=t.scores[k]===true?'#9be58f':t.scores[k]===false?'#ffad92':'#405467';
+          ctx.fillRect(x,gy+22,width,4);
+          if (!t.outcome&&t.i===k) { ctx.fillStyle='#ffd97a'; ctx.fillRect(x,gy+22,width*(1-g.t/t.limit),4); }
+        }
+        return;
+      }
       text('STRAW REVERSAL   '+i+' / 5',gx,gy-4,11,'#ffd97a');
       text(t.outcome||(P.plantReady?(padOn?'Left stick right now':kbd?'Press D now':'Slide right now'):'Let go of all controls'),gx,gy+18,14,
         t.outcome==='Reversed'?'#9be58f':P.plantReady?'#ffd97a':'#fff');

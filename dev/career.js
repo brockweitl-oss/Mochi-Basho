@@ -194,6 +194,7 @@ function mkCareer(api) {
     if (k === 'boss') return { skin: '#e2b48c', belt: '#26262b', trait: 'none', shp: { belly: 1.08, chest: 1.2, leg: 1.12 }, eyes: 0, brows: 3, blush: 0, sek: true, mood: mood === 'grin' ? 'neutral' : mood, label: c.boss.name };
     if (k === 'master') return { kimono: '#2b3a5c', grey: 1, skin: '#e9c3a0', trait: 'none', shp: { belly: 1.3, chest: 0.95, leg: 0.9 }, eyes: 1, brows: 2, blush: 0, mood, label: stb().boss };
     if (k === 'senior') return { skin: '#f1c8a0', belt: '#26262b', trait: 'none', shp: { belly: 1.2, chest: 1, leg: 1.02 }, eyes: 0, brows: 1, mood, label: capS(stb().senior) };
+    if (k === 'junior') return { skin:'#d9a06c', belt:'#273957', trait:'leaf', eyes:3, brows:1, sc:.84, mood, label:'Kohaku' };
     return null;
   }
   function moodOf(line) { return /(hate|mine\b|do not smile|frame it|stay out|fluke|still mine|beginner|stop smiling|furious|idiot|in ink)/i.test(line) ? 'angry' : /(sorry|took you long|better now|proud|good\.|welcome|thank)/i.test(line) ? 'grin' : /(lost|alone|quiet|could never|knees)/i.test(line) ? 'sad' : 'neutral'; }
@@ -207,13 +208,14 @@ function mkCareer(api) {
   function boon(k, L) { const s = c.s; if (k === 'all') for (const x in s) s[x] = Math.min(100, s[x] + 1.5); else if (k === 'heal') { fatg(-30); heal(2, L || []); } else if (k === 'study') { const u = SK.filter(k => !c.sk[k[0]] && !requirements(k).length && (c.skp[k[0]] || 0) < k[4]-1); if (u.length) { const k = u.find(k => k[0] === notebook().focus) || u[0]; c.skp[k[0]] = Math.min(k[4]-1,(c.skp[k[0]] || 0)+2); return k[1] + ': study brought you to ' + c.skp[k[0]] + '/' + k[4] + ' marks. Finish it on the clay.'; } s.tec = Math.min(100, s.tec + 4); return 'Your study went into Technique (up to +4).'; } else s[k] = Math.min(100, s[k] + 4); return BOONS[k][1] + '.'; }
   function xp(n, q) { c.xp += n; while (c.xp >= need()) { c.xp -= need(); c.lvl++; if (mute) { boon('all'); continue; } const ks = Object.keys(BOONS).sort(() => Math.random() - 0.5).slice(0, 3); (q || (c.q = c.q || [])).push({ ch: 'lvl', e: 'Level up', h: 'Level ' + c.lvl, t: 'Something has changed in the way you move. The seniors have noticed. Choose what grew.', o: ks.map(k => BOONS[k][0] + ' · ' + BOONS[k][1]), d: ks }); } }
   const epithet = () => { const k = c.kw, tot = k.push + k.belt + k.throw + k.pull + k.trip; if (tot < 6) return null; const top = Object.keys(k).sort((a, b) => k[b] - k[a])[0]; return k[top] / tot >= 0.4 ? top : null; };
-  const cast = k => k === 'rival' ? { n: c.rival.name, c: c.rival.color } : k === 'boss' ? { n: c.boss.name, c: '#b23a2e' } : k === 'master' ? { n: stb().boss, c: '#444' } : k === 'senior' ? { n: capS(stb().senior), c: '#6b6b6b' } : { n: c.name, c: stb().color };
+  const cast = k => k === 'rival' ? { n: c.rival.name, c: c.rival.color } : k === 'boss' ? { n: c.boss.name, c: '#b23a2e' } : k === 'master' ? { n: stb().boss, c: '#444' } : k === 'senior' ? { n: capS(stb().senior), c: '#6b6b6b' } : k === 'junior' ? { n:'Kohaku', c:'#246850' } : { n: c.name, c: stb().color };
   const artOf = (e0, h) => { const x = (e0 + ' ' + h).toLowerCase(); return /level/.test(x) ? 'burst' : /prodigy|new name/.test(x) ? 'boss' : /clinic|bad news|injur/.test(x) ? 'clinic' : /rival|playoff/.test(x) ? 'duel' : /champion|goal met|envelope/.test(x) ? 'cup' : /night|slump|alone/.test(x) ? 'night' : /shrine|home|letter|mother|new year/.test(x) ? (/(shrine|new year)/.test(x) ? 'shrine' : 'home') : /promotion|ranking|demotion|moving|holding|warning|restored|papers/.test(x) ? 'sheet' : /stable|graduation|senior|recruit|salary|farewell|junior|invitation|spotlight/.test(x) ? 'gate' : 'hall'; };
   const art = (e0, h) => { try { return sceneArt(artOf(e0, h), c ? stb().color : '#f08a24', c ? c.rival.color : '#2f6fb0'); } catch (e) { return ''; } };
   const face = col => `<svg viewBox="-12 -14 24 24" width="20" height="20" style="vertical-align:-5px;margin-right:4px"><circle cx="0" cy="0" r="9" fill="#f3c9a0" stroke="${col}" stroke-width="2.5"/><path d="M-8 -5 q8 -10 16 0 l-3 -6 q-6 -3 -12 5z" fill="#1d1a1f"/><circle cx="-3" cy="1" r="1.2" fill="#1d1a1f"/><circle cx="3" cy="1" r="1.2" fill="#1d1a1f"/></svg>`;
   const fmt = t => String(t).split('¶').map(p => { const m = /^@(\w+):([\s\S]*)$/.exec(p); if (!m) return `<p class="nar">${p}</p>`; const w = cast(m[1]); return `<div class="bub${m[1] === 'you' ? ' me' : ''}"><b style="color:${w.c}">${face(w.c)}${w.n}</b>${m[2]}</div>`; }).join('');
   // story decisions: each returns what happened
   const CHO = {
+    junior: juniorChoice,
     dinner: i => {
       if (i === 0) {
         const cost = Math.min(c.coins, 4);
@@ -239,6 +241,112 @@ function mkCareer(api) {
     rboss: i => i === 0 ? (c.arc.resp--, c.s.pow = Math.min(100, c.s.pow + 3), fatg(10), ['The rival', 'Train harder', `If he wants to learn from the prodigy, fine. You will learn from the practice pole, at four in the morning, every morning.¶Power +3.`]) : (c.arc.resp++, c.s.tec = Math.min(100, c.s.tec + 3), ['The rival', 'Ask him what he learned', `@rival:You actually want to know?¶@you:Tell me or do not.¶@rival:...He reads your hips, not your hands. Everyone watches hands.¶Technique +3.`]),
     invite: i => i === 0 ? (c.s.tec = Math.min(100, c.s.tec + 4), c.appr = Math.max(0, c.appr - 10), c.arc.boss = 1, ['The invitation', 'His ring', `He throws you eleven times in a row and never once changes expression. On the twelfth you feel, for half a second, how he does it.¶@boss:Again next month. If you are still around.¶Technique +4. Your own stablemaster is furious.`]) : (c.appr = Math.min(100, c.appr + 6), c.s.bal = Math.min(100, c.s.bal + 1), c.arc.boss = -1, ['The invitation', 'No', `@you:I will learn how to beat you somewhere you are not watching.¶@boss:...Fine.¶It is the first time anyone has seen him surprised.`])
   };
+  // Kohaku's notebook. The choice itself lives in the ordinary saved queue.
+  // Only the answer advances his story, once per completed tournament.
+  function juniorChapter(q) {
+    if (mute || c.stable === 'own') return;
+    const j = c.junior;
+    if (!j && c.rank.d < 3 && !c.fl.rjun) return;
+    if (j && (j.legacy != null || j.turn >= c.hist.length)) return;
+    const page = j ? (j.role == null ? 1 : 2) : 0;
+    const ask = (h,t,o) => q.push({ch:'junior', page, e:'Kohaku · The red pencil · '+(page+1)+'/3', h, t, o});
+    if (!page) {
+      const first = c.fl.rjun ? 'The boy who took over your broom has worn it down to a stump.' :
+        'A boy arrives with one bag. They give him the broom you used to carry.';
+      return ask('The last footprint',first+' Kohaku sweeps the entire ring except for one print. He kneels beside it with a red pencil.¶@junior:I drew yours first. My heel lands a whole thumb too far back.¶@you:Your legs are shorter than mine.¶@junior:Then whose feet am I supposed to copy?¶Your first afternoon together before each tournament earns extra training.',
+        ['Mark out a shorter step · Balance','Give him the pencil and watch his next bout · Technique']);
+    }
+    if (page===1) {
+      const result = j.method ? 'His notebook has seven red arrows. Six tell you which way his opponent stepped. The seventh points off the page.' :
+        'Kohaku has been taking short steps. This morning you find a long red stride drawn over your marks.';
+      return ask('The seventh bout',result+(j.visits ?
+          '¶@junior:Remember when you let me try it my way? I did it again today.' :
+          '¶@junior:I kept waiting after lunch. In the end I took the broom out and worked it out myself.')+
+        '¶He went wide, caught his man turning and finished 4–3. Now the other recruits want his help. He has an hour before kitchen duty.¶@junior:Where would you spend it?',
+        ['Let him lead the drills · Extra Stamina on your first joint afternoon','Send him to the stands · Opening notes before tournament bouts']);
+    }
+    const where = j.role ? 'Kohaku has filled three books from his perch in the cheap seats. A girl at the next school meet recognises his handwriting.' :
+      'You hear a dozen bare feet stop on the same beat. Kohaku hands the broom to the smallest boy and asks him to set the next pace.';
+    const personal = j.visits>=2 ? '¶Your name and his are on the cover. “We wrote this together.” He has saved a page for your next stable.' :
+      '¶His name is on the cover. There is an empty page at the back for the next boy through the gate.';
+    ask('A page for the next boy',where+personal+
+      '¶@junior:When you have a place of your own, what do you want me to send you?¶'+
+      (j.visits>=2 ? 'Two shared afternoons earned a dedication and 5 extra coins from the first printing. ' : '')+
+      'Your answer will follow you into retirement.',
+      ['Send the footwork lessons · Balance +2 now, +3 for every new recruit','Send names from the school meets · Technique +2 now, four prospects to choose from']);
+  }
+  function juniorChoice(i,e) {
+    if (mute || c.stable==='own' || (i!==0 && i!==1)) return;
+    let j=c.junior;
+    const page=j ? (j.role==null ? 1 : 2) : 0;
+    if (page!==e.page || (j && (j.legacy!=null || j.turn>=c.hist.length))) return;
+    if (!page) {
+      c.fl.rjun=1;
+      j=c.junior={method:i,visits:0,turn:c.hist.length};
+      return ['Kohaku','Two sets of feet', (i ?
+        '@junior:You promised you would watch. You never said I had to win.¶He draws the first step of the boy who beats him. Underneath he leaves a space for his reply.' :
+        'You put your big toe in the clay and draw a line a thumb behind it. He steps into the mark.¶@junior:Good. Now stand still while I draw yours.')+
+        '¶Choose <b>Coach Kohaku</b> in the afternoon. Meet twice before the next two tournaments end to earn a dedication and 5 coins. His story continues either way.'];
+    }
+    j.turn=c.hist.length;
+    if (page===1) {
+      j.role=i;
+      return ['Kohaku',i?'Seat thirty-one':'First in line',i ?
+        'He finds a seat level with the clay. A scrap of paper slips under your door before breakfast.¶@junior:I can see their feet from here.¶His opening notes will appear on tournament bout cards.' :
+        'The boys line up by height. You stand at the back.¶@junior:You too. I saw you skip the last lap.¶The first shared afternoon before each tournament also improves Stamina.'];
+    }
+    j.legacy=i; j.visitsAtPrint=j.visits;
+    const stat=i?'tec':'bal';
+    c.s[stat]=Math.min(100,c.s[stat]+2);
+    if(j.visits>=2)c.coins+=5;
+    return ['Kohaku',i?'A fourth ticket':'The first page', (i ?
+      'He slips a fourth ticket into a bundle of three.¶@junior:That last boy? He lost. He was the only one who went back to watch the final.' :
+      'He has drawn your first lesson on the inside cover. The footprints are different sizes.¶@junior:Let them draw their own.')+
+      '¶'+(i?'Technique':'Balance')+' +2'+(j.visits>=2?' · +5 coins':'')+'¶'+juniorGift(j)];
+  }
+  const juniorGift = j => j.legacy===1 ? 'Kohaku will send four prospects each time your stable scouts.' :
+    'Kohaku’s footwork lessons give every new recruit at your stable +3 Balance.';
+  const juniorStat = j => j.method ? 'Technique' : 'Balance';
+  function juniorStatus() {
+    const j=c.junior;
+    if(!j)return '';
+    const note=j.legacy!=null?(j.visitsAtPrint>=2?'Signed copy':'Finished notebook'):j.role==null?'The last footprint':j.role?'Notes from seat thirty-one':'Leading drills';
+    return '<div class="btns"><button data-a="c:junior">Kohaku · The red pencil<small>'+note+' · '+j.visits+' shared afternoons</small></button></div>';
+  }
+  function juniorJournal() {
+    const j=c.junior;
+    if(!j || c.q?.length || c.t)return hub();
+    const lines=[j.method?'He kept a record of his opponents’ first steps.':'You shortened the stride to fit his legs.'];
+    if(j.role!=null)lines.push(j.role?'He watches from seat thirty-one and sends you opening notes.':'He leads the recruits through their morning drills.');
+    if(j.legacy!=null)lines.push(juniorGift(j));
+    const next=j.legacy!=null ? (j.visitsAtPrint>=2?'He wrote both names on the cover.':'He left room for the next boy.') :
+      'His next page arrives after the tournament. Shared afternoons toward a dedication and 5 coins · '+Math.min(j.visits,2)+'/2.';
+    show('<div class="manga">'+castArt('@junior:Thank you.¶@you:Good.','Junior','')+
+      '<p class="chap">Kohaku · '+lines.length+'/3</p><h2 class="mtitle">The red pencil</h2>'+
+      lines.map(line=>'<p class="nar">'+line+'</p>').join('')+'</div><p class="small">'+next+'</p><div class="btns"><button data-a="c:tab:people">Back to the stable</button></div>');
+  }
+  function juniorCoach(lines) {
+    const j=c.junior;
+    if(!j || mute){lines.push('You coach the recruits through belt drills.');return;}
+    j.visits++;
+    if(j.last===c.hist.length){lines.push('Kohaku puts the pencil away. You drill until supper.');return;}
+    j.last=c.hist.length;
+    const extra=gain(j.method?'tec':'bal',1);
+    lines.push('Kohaku '+(j.method?'shows you the first step he drew.':'paces out two sets of footprints.')+
+      ' '+juniorStat(j)+' +'+f1(extra)+'.'+(j.role===0?' Stamina +'+f1(gain('sta',1))+'.':''));
+  }
+  function juniorRead(f) {
+    if(c.junior?.role!==1)return '';
+    const notes={
+      belt:'He starts low about half the time. Guard your belt first.',
+      pusher:'About four starts in ten open with a thrust. Stay square.',
+      tech:'He steps aside about once in five. Leave room to turn.',
+      giant:'About three starts in ten use a forearm charge. Keep your footing.'
+    };
+    const note=notes[f.arche];
+    const hand=f.pref ? ' He favours his '+(f.pref==='l'?'left':'right')+' hand.' : '';
+    return note ? '<p class="small"><b>Kohaku’s pencil</b> · '+note+hand+'</p>' : '';
+  }
   const capS = t => t.charAt(0).toUpperCase() + t.slice(1);
   function own() { const D = dj(), top = Object.keys(D.master.s).sort((a, b) => D.master.s[b] - D.master.s[a])[0], m = {}; m[top] = 1.3; if (D.fac.ring) for (const k of ['pow', 'tec', 'bal', 'sta']) m[k] = (m[k] || 1) * 1.15; if (D.fac.pot) m.kg = 1.3; return { name: D.name, style: ({ pow: 'pusher', tec: 'belt', bal: 'tech', sta: 'giant' })[top], color: D.color, boss: 'Stablemaster ' + D.master.name, senior: 'the stablemaster', m, start: {}, own: true }; }
   const stb = () => c.stable === 'own' ? own() : STABLES[c.stable];
@@ -277,9 +385,12 @@ function mkCareer(api) {
   }
 
   /* growth and wear */
-  function gain(st, base) {
+  function expectedGain(st, base) {
     const m = (stb().m[st] || 1) * (0.85 + 0.3 * c.appr / 100) * (c.inj ? 0.5 : 1) * (c.fat > 75 ? 0.7 : 1);
-    const g = base * (1 - c.s[st] / 115) * m; c.s[st] = Math.min(100, c.s[st] + g); return g;
+    return Math.min(100-c.s[st], base * (1 - c.s[st] / 115) * m);
+  }
+  function gain(st, base) {
+    const g = expectedGain(st, base); c.s[st] += g; return g;
   }
   const PART = { knee: 'Knee', shoulder: 'Shoulder', back: 'Lower back' }, HURT = { knee: 'balance', shoulder: 'power', back: 'technique' };
   function hurt(lines, why) {
@@ -524,6 +635,129 @@ function mkCareer(api) {
     }
     keep(); shrinePage();
   }
+  // The Gatepost is a voluntary three-tournament story. Only the player's
+  // commitments and the finished issues are saved, never markup or callbacks.
+  function careerScene(bg,figs,height=248,month=c.bi){
+    const season=['winter','spring','spring','summer','autumn','autumn'][month];
+    const spec=encodeURIComponent(JSON.stringify({bg,figs,season,accent:stb().color}));
+    return `<canvas class="cast" width="640" height="${height}" data-spec="${spec}"></canvas>`;
+  }
+  const beats=[
+    [
+      {title:'The first sound in the street',task:'Teppo pole or footwork',keys:['teppo','feet'],bg:'dojo',with:'you',
+       reply:'Send a rubbing of the worn practice floor',reward:'Balance +1',stat:'bal',
+       copy:'The bakery opens at five. The stable beats it by forty minutes. Look closely at this print and you can see where a hundred pairs of heels have worn the boards smooth.'},
+      {title:'Who ties the knot?',task:'Belt drills or a technique lesson',keys:['belt','lesson'],bg:'lamplight',with:'senior',
+       reply:'Ask your senior to show you the folds',reward:'Technique +1',stat:'tec',
+       copy:'There are six little arrows in the margin of the diagram. The last points to a second pair of hands. Even the strongest wrestler needs help getting dressed.'}
+    ],[
+      {title:'Two names on the same towel',task:'Spar or visit your rival’s stable',keys:['spar','degeiko'],bg:'duel',with:'rival',
+       reply:'Ask for another photo after practice',reward:'Rival respect +1',
+       copy:'They stood a whole arm’s length apart until the photographer asked them to hold up their old school towel. Then each grabbed the wrong end.'},
+      {title:'The empty ring',task:'Light stretching or an afternoon of rest',keys:['light'],rest:true,bg:'night',with:'you',
+       reply:'Keep the photo private. Write about a day off',reward:'Fatigue −8',
+       copy:'On a rest day the ring is swept just as carefully. Someone still turns up early to open the windows. We promised to leave his name out.'}
+    ],[
+      {title:'Save a seat at the back',task:'Pushing rounds or Teppo pole',keys:['push','teppo'],bg:'hall',with:'master',
+       reply:'Run a paid column for the market stalls',reward:'Earn 2 coins each tournament',
+       copy:'The fishmonger paid for the ink. The florist paid for the paper. Their names should have filled the back page. Both asked us to print the fixture list instead.'},
+      {title:'A ring drawn in chalk',task:'Belt drills or footwork',keys:['belt','feet'],bg:'shrine',with:'senior',
+       reply:'Give the back page to the school club',reward:'Belt drills and footwork cost 3 less fatigue',
+       copy:'The children needed a circle, a piece of chalk and the whole lunch break. By the bell, half the playground knew how to bow.'}
+    ]
+  ];
+  const issueCount=()=>c.paper?.issues.length||0;
+  const paperRequest=()=>c.paper?.request;
+  const paperBeat=()=>beats[issueCount()]?.[paperRequest()?.pick];
+  const canPrint=()=>!!c.paper?.issues[2]?.met;
+  const paperHeading=()=>['A stamp from home','The picture he kept','The last blank page','Bound in blue'][issueCount()];
+  function paperNote(){
+    const beat=paperBeat();
+    if(beat)return paperRequest().met?'Story filed · Read it after the tournament':c.wk>4?'The train has left · Fumi will write this issue':beat.task+' before the tournament';
+    if(issueCount()===3)return canPrint()?beats[2][c.paper.issues[2].pick].reward:'Three issues · Read the closing letter';
+    return c.wk>4?'The next letter arrives after the tournament':'A letter from Fumi · Choose a story';
+  }
+  function paperLink(){
+    return `<button class="post-link" data-a="c:paper"><span class="post-seal" aria-hidden="true">〒</span><span><b>${paperHeading()}</b><small>${paperNote()}</small></span></button>`;
+  }
+  function paperWeek(m,a,L){
+    const r=paperRequest(), beat=paperBeat();
+    if(mute||!r||!beat||r.met||c.t)return;
+    if(!beat.keys.includes(m)&&!(beat.rest&&a==='rest'))return;
+    r.met=true;
+    L.push(`<b>The Gatepost</b> · Your envelope is on the evening train. “${beat.title}” will run after the tournament.`);
+  }
+  function paperEdition(h,q){
+    if(mute)return;
+    if(canPrint()){
+      if(c.paper.issues[2].pick===0)c.coins+=2;
+      return;
+    }
+    const r=paperRequest(), b=paperBeat(), i=issueCount();
+    if(!r||!b)return;
+    c.paper.issues.push({pick:r.pick,met:r.met,y:h.y,b:h.b,w:h.w,l:h.l,d:h.d});
+    delete c.paper.request;
+    if(r.met){
+      if(b.stat)c.s[b.stat]=Math.min(100,c.s[b.stat]+1);
+      else if(i===1){if(r.pick===0)c.arc.resp=(c.arc.resp||0)+1;else fatg(-8);}
+      else if(!r.pick)c.coins+=2;
+    }
+    const ending=r.met?b.copy:'The train left without your envelope. Fumi filled the gap with the score and a hand-drawn map from the station to your stable.';
+    q.push(['The Gatepost · No. '+(i+1),r.met?b.title:'Stop the press',ending+'¶'+
+      (r.met?'<b>'+b.reward+'.</b> ':'')+(i===2?'A parcel is waiting for you in the record book.':'Fumi’s reply is waiting at the stable.')]);
+  }
+  function paperPage(view){
+    if(c.t||c.q?.length)return hub();
+    const count=issueCount(), previous=c.paper?.issues[count-1];
+    const archive=c.paper?.issues.map((it,i)=>`<button data-a="c:paper:read:${i}"${view===i?' aria-current="page"':''}>No. ${i+1} · ${BASHO[it.b][1]}</button>`).join('')||'';
+    const item=c.paper?.issues[view];
+    const back='<button data-a="c:hub">Back to the stable</button>';
+    const mast=`<header class="paper-mast"><span>Hometown sports</span><b>The Gatepost</b><span>${item?'No. '+(view+1):'Letters'}</span></header>`;
+    if(item){
+      const b=beats[view][item.pick], other=castFig(b.with,'grin');
+      const figs=[castFig('you',item.w>=item.l?'grin':'neutral')];
+      if(item.met&&b.with!=='you')figs.push(other);
+      return show(`<article class="edition">${mast}<p class="dateline">${BASHO[item.b][2]} · ${BASHO[item.b][1]}, Year ${item.y}</p>
+        <h2>${item.met?b.title:'From the station to the stable'}</h2>
+        ${careerScene(item.met?b.bg:'night',figs,264,item.b)}
+        <b class="byline">${c.name} · ${DIV[item.d].name} · ${item.w}–${item.l}</b>
+        <p>${item.met?b.copy:'Turn at the florist. Walk past the shuttered bathhouse. At the smell of broth, look up. That wooden sign is the place our correspondent now calls home.'}</p>
+        <p class="paper-tail">${item.met?b.reward:'Late dispatch · Fumi wrote this issue'}</p></article>
+        <nav class="editions">${archive}</nav><div class="btns"><button data-a="c:paper">Fumi’s letters</button>${back}</div>`);
+    }
+    const complete=count===3, filed=paperRequest()?.met;
+    let letter;
+    if(!count){
+      letter=`On Saturdays your old classmate Fumi runs her dad’s print shop. She sends you a blank front page.¶“I have three issues to save the press, ${c.name}. What do you do before the rest of us get up?”`;
+    }else if(count===1){
+      const first=!previous.met?'Your map got two readers lost. They came back to complain and bought a second copy.':previous.pick===0?'The baker pinned your rubbing up beside the clock. He opens ten minutes earlier now.':'I had to print your knot diagram twice. The school club cut the first one up to practise on.';
+      letter=`“${first}”¶Out falls a picture of you and ${c.rival.name} after the shrine meet, both of you crying. On the back, in his handwriting, “Please don’t run this one.”`;
+    }else if(count===2){
+      letter=`${previous.met?(previous.pick?'Your rival phones to thank you for keeping the photograph out of the paper.':'Your rival wants six prints of the new photograph. He insists five are for his mother.'):'Fumi returned the old photo in a fresh envelope.'}¶“One issue left. The market can pay for the back page. The school club wants it too, but all they can offer is a dozen pairs of legs to deliver the paper.”`;
+    }else{
+      const kept=c.paper.issues.filter(it=>it.met).length;
+      letter=`Fumi has sewn three issues together with blue thread. ${kept===3?'The covers are crooked. Inside, every column carries your name.':kept?'She has added the date of every late train in red pencil.':'There’s a map on every page. Fumi calls it her first atlas.'}¶${!canPrint()&&kept===2?'“Dad put the press up for sale. By lunch, the subscribers from the first two issues had bought it back for us. We owe them a fourth issue.”':!canPrint()?'“Dad sold the press on Monday. I’ve taken the Saturday job at the city paper. You still owe me a story.”':previous.pick?'“We ran out of papers three streets from school. Dad ordered another drum of ink. On Saturdays the children help sweep your practice ring.”':'“The fishmonger bought a year of adverts. Dad took the sale sign down. Your first fee is tucked inside.”'}`;
+    }
+    const beat=paperBeat();
+    const buttons=complete?'':beat?`<button class="primary" data-a="c:${c.wk>4||filed?'hub':'plan'}">${filed||c.wk>4?'Back to the stable':'Plan this week'}</button>`:
+      c.wk>4?'<p class="small">Choose your assignment once the tournament ends.</p>':beats[count].map((b,i)=>`<button data-a="c:paper:pick:${count}:${i}">${b.reply}<small>${b.task} · ${b.reward}</small></button>`).join('');
+    show(`<article class="edition letter">${mast}<p class="dateline">${complete?'The collected edition':'Letter '+(count+1)+' of 3 · '+BASHO[c.bi][1]}</p>
+      <h2>${paperHeading()}</h2>${careerScene(count===1?'night':'lamplight',[{...castFig('you','neutral'),label:''}],208)}
+      ${letter.split('¶').map(p=>'<p>'+p+'</p>').join('')}
+      ${complete||beat?`<p class="paper-tail">${paperNote()}</p>`:'<p class="paper-tail">Do the task before the tournament to earn the reward. Miss it and Fumi fills in.</p>'}</article>
+      <div class="btns press-choices">${buttons}</div><nav class="editions">${archive}</nav>
+      ${beat&&(filed||c.wk>4)?'':'<div class="btns">'+back+'</div>'}`);
+  }
+  function paperAct(a){
+    if(c.t||c.q?.length)return hub();
+    const [,kind,num,pick]=a.split(':');
+    if(kind==='pick'&&!paperRequest()&&c.wk<=4&&String(issueCount())===num&&issueCount()<3&&/^[01]$/.test(pick)){
+      c.paper ||= {issues:[]};
+      c.paper.request={pick:+pick,met:false};
+      keep();
+    }
+    return paperPage(kind==='read'&&/^[012]$/.test(num)?+num:-1);
+  }
   function hub() {
     sync(); if (!c) return dj() ? prospects() : intro(); if (c.q && c.q.length) return nextStory(); if (c.school != null && c.school < SCHOOL.length) return schoolCard(); if (c.t) return tourCard();
     const ready = c.wk > 4, T = (k, n) => `<button data-a="c:tab:${k}" class="${tab === k ? 'on' : ''}">${n}</button>`, act = ACTS[actOf(c.rank)];
@@ -536,7 +770,9 @@ function mkCareer(api) {
     <div class="next"><b style="flex-shrink:0">${ready ? 'Tournament time' : `Week ${c.wk} of 4`}</b><span>${BASHO[c.bi][2]} · ${BASHO[c.bi][1]} · Year ${c.year}</span></div>
     <div class="btns">${ready ? `<button data-a="c:enter" class="primary big">Enter the tournament</button>` : `<button data-a="c:plan" class="primary big">Plan this week</button>`}</div>
     ${c.stable !== 'own' && (!c.shrine || c.shrine.stage !== 'done' || tab === 'record') ? `<div class="btns"><button style="margin-top:9px" data-a="c:shrine">The Fourth Final<small>${shrineObjective()}</small></button></div>` : ''}
+    ${(tab==='train'&&issueCount()<3&&(!ready||paperRequest()))||tab==='record' ? paperLink() : ''}
     <div class="tabs">${T('train', 'Train')}${T('wrestler', 'Wrestler')}${T('people', 'Rivals')}${T('record', 'Record')}</div>
+    ${tab==='people'?juniorStatus():''}
     <div class="btns">${body}<button data-a="title">Save and quit to title</button></div>`);
   }
   function trophies() {
@@ -596,6 +832,9 @@ function mkCareer(api) {
     <p><b>Fatigue</b> Hard training piles it up. Walk into a tournament tired and you start every bout short of breath, and injuries come easier.</p>
     <p><b>Injuries</b> A hurt knee costs balance, a shoulder costs power, a back costs technique. Rest and the clinic heal faster. You can fight hurt and risk making it worse, or sit out. Every bout you miss counts as a loss.</p>
     <p><b>Chores and your senior</b> Below Juryo, chores keep the stablemaster happy, and a happy stablemaster means better coaching. Attending your senior earns lessons.</p>
+    <p><b>Morning drills</b> Pick a stat exercise and choose Play 3 rounds before choosing an afternoon. Each success adds 10% to the regular gain. Quick train skips the rounds.</p>
+    <p><b>Mentoring</b> From Sandanme, look for Kohaku’s notebook under Rivals. Coach him in the afternoon to earn a dedication. The first session each tournament gives an extra lesson.</p>
+    <p><b>The Gatepost</b> Answer a letter at the stable. Complete a marked activity before your next tournament. Open Record to reread the papers.</p>
     <p><b>Techniques</b> You start with the basics and one move from your stable. Take a technique lesson in the morning to drill a new move. Land it in the drill for double progress. Locked moves do nothing in a real bout.</p>
     <p><b>Coins</b> Spend them under Home and savings: an apartment, a kitchen, a treatment room, and in the top division an elder share. With the share, a yokozuna can retire, open his own stable and raise new wrestlers.</p>
     <p><b>Rising</b> A winning record moves you up, a losing record moves you down. Ozeki needs about 33 wins over three tournaments in the junior champion ranks. Yokozuna needs two championships in a row as ozeki, or close to it.</p>
@@ -608,24 +847,88 @@ function mkCareer(api) {
   }
 
   /* the week */
+  const afterWork = {chores:5, attend:4, fans:3, mentor:3, eat:-8, rest:-22, clinic:-14};
+  const nightlyRest = () => (c.home.apt ? 10 : 6) + (c.items?.sandals ? 1 : 0);
+  const missesDuty = a => !sek() && a !== 'chores' && a !== 'attend' && !(a === 'mentor' && c.junior);
+  function assignment(key) {
+    const task=paperBeat();
+    if (!task || paperRequest().met || !(task.keys.includes(key)||key==='rest'&&task.rest)) return '';
+    return '<em>〒 The Gatepost</em>';
+  }
   function planM() {
     const active = c.shrine && c.shrine.stage === 'build' && !shrineReady() && projects[c.shrine.route];
-    show(`<p class="eyebrow">Week ${c.wk} · Morning practice</p><h2>What do you work on?</h2>${c.inj ? `<p class="small">You are injured. Hard training gives half the gain and can make it worse.</p>` : ''}<div class="btns">${MORN.filter(m => m.k !== 'degeiko' || !(c.rival.out > 0)).map(m => `<button data-a="c:m:${m.k}">${m.n}<small>${active && active.keys.includes(m.k) ? '<b>The Fourth Final · ' + c.shrine.work + '/2</b><br>' : ''}${m.d} Fatigue ${morningFatigue(m) > 0 ? '+' : ''}${morningFatigue(m)}</small></button>`).join('')}<button data-a="c:hub">Back</button></div>`);
+    const briefs={spar:'All stats · Win for more',degeiko:'All stats · Respect +1',lesson:'Learn a move',light:'Recover without risk'};
+    const cards=MORN.filter(m => m.k !== 'degeiko' || !(c.rival.out > 0)).map(m=>{
+      const cost=morningFatigue(m), note=m.st?STN[m.st]+' +'+f1(expectedGain(m.st,3.2)):briefs[m.k];
+      const label=({feet:'Footwork',spar:'Sparring',degeiko:'Visit your rival'})[m.k]||m.n;
+      return `<button data-a="c:m:${m.k}">${label}<small>${note}</small><span class="cost${cost<0?' ease':''}">Fatigue ${cost>0?'+':''}${cost}</span>${assignment(m.k)}${active&&active.keys.includes(m.k)?'<em>The Fourth Final · '+c.shrine.work+'/2</em>':''}</button>`;
+    }).join('');
+    show(`<p class="eyebrow">Week ${c.wk} of 4 · ${stb().name} stable</p><h2>Morning practice</h2>
+      ${careerScene('dojo',[castFig('you'),castFig('senior')],196)}
+      <div class="condition"><b>Fatigue ${Math.round(c.fat)}/100</b><span>${c.inj?'Injured · Half gains':c.fat>75?'Tired · Reduced gains':'Play drills for up to +30%'}</span></div>
+      ${c.inj?'<p class="small">Hard practice can make your injury worse.</p>':''}
+      <div class="btns practices">${cards}</div><div class="btns"><button data-a="c:hub">Back</button></div>`);
   }
   function aftOpts() {
     const o = [];
-    if (!sek()) { o.push(['chores', 'Chores', 'Scrub the baths, do the laundry, take your turn in the kitchen. The stablemaster notices.']); o.push(['attend', `Attend ${stb().senior}`, 'Carry his bag, run his errands, listen. Builds your bond and earns advice.']); }
-    else { o.push(['fans', 'Supporters\' dinner', 'Shake hands and pose for photos. Coins and a full stomach.']); o.push(['mentor', 'Coach the juniors', 'Teach the recruits. The stablemaster approves, and teaching sharpens you.']); }
-    o.push(['eat', 'Second helping and a nap', 'Eat until it hurts, then sleep. Weight up, fatigue down a little.']);
-    o.push(['rest', 'Rest', 'Stay off your feet. Fatigue down a lot, injuries heal faster.']);
-    if (c.coins >= 3 || free()) o.push(['clinic', free() ? 'Clinic' : 'Clinic · 3 coins', 'Treatment and massage. Injuries heal much faster, fatigue down.']);
+    if (!sek()) { o.push(['chores', 'Chores', 'Scrub the baths and take a kitchen shift. Approval +6.']); o.push(['attend', `Attend ${stb().senior}`, `Carry his bag and learn on the walk home. Bond +${c.appr>60?2:1} · Approval +1.`]); }
+    else o.push(['fans', "Supporters' dinner", 'Sign autographs over dinner. Coins +5 · Weight +0.8 kg.']);
+    if (c.junior) {
+      const j=c.junior;
+      const perk=j.last===c.hist.length?'Extra lesson complete this tournament.':
+        'Extra '+juniorStat(j)+(j.role===0?' and Stamina':'')+' this afternoon.';
+      o.push(['mentor','Coach Kohaku','Approval +4 and a little Technique. '+perk]);
+    } else if (sek()) o.push(['mentor','Coach the juniors','Teach the recruits. The stablemaster approves, and teaching sharpens you.']);
+    o.push(['eat', 'Second helping and a nap', 'A second bowl of stew to put on weight.']);
+    o.push(['rest', 'Rest', `Rest your legs. Heal ${c.home.treat?'two extra weeks':'an extra week'}.`]);
+    if (c.coins >= 3 || free()) o.push(['clinic', free() ? 'Clinic' : 'Clinic · 3 coins', 'Treatment and massage. Heal two extra weeks.']);
     return o;
   }
   const free = () => !!(c.stable === 'own' && dj().fac.clinic);
   function planA() {
-    show(`<p class="eyebrow">Week ${c.wk} · Afternoon</p><h2>And after the meal?</h2><div class="btns">${aftOpts().map(o => `<button data-a="c:a:${o[0]}">${o[1]}<small>${o[2]}</small></button>`).join('')}<button data-a="c:plan">Back</button></div>`);
+    const m=MORN.find(x=>x.k===c.plan.m), mid=clamp(c.fat+morningFatigue(m),0,100);
+    const rows=aftOpts().map(([key,name,desc])=>{
+      const end=clamp(clamp(mid+afterWork[key],0,100)-nightlyRest(),0,100);
+      return `<button data-a="c:a:${key}"><span class="forecast">Fatigue ${Math.round(end)}</span>${name}<small>${desc}${missesDuty(key)?' Approval −5.':''}</small>${assignment(key)}</button>`;
+    }).join('');
+    show(`<p class="eyebrow">Week ${c.wk} · Afternoon</p><h2>After the meal</h2>
+      ${trainingSwitch(m.k)||'<p class="small"><b>'+m.n+'</b> · '+m.d+'</p>'}
+      <div class="condition"><b>Fatigue ${Math.round(c.fat)} → ${Math.round(mid)}</b><span>After morning practice</span></div>
+      <p class="small">End-of-week estimates include sleep. Events can change them.</p>
+      <div class="btns afternoons">${rows}<button data-a="c:plan">Change morning</button></div>`);
+  }
+  const morningWork = {
+    teppo: 'Strike cleanly, find a two-hit rhythm, then interrupt a shove.',
+    belt: 'Take the inside grip, win both hands, then turn a tug into a bump.',
+    feet: 'Reverse three drives at the straw. Watch for a false start.',
+    push: 'Drive a partner back, keep your hips low and save your breath.'
+  };
+  function trainingSwitch(m) {
+    if (!morningWork[m]) return '';
+    const play = !!c.plan.play, best = c.morningBest?.[m];
+    return `<div class="help drill-choice"><b>${MORN.find(x=>x.k===m).n}${best != null ? ' · Best '+best+'/3' : ''}</b>
+      <p>${morningWork[m]} Each success adds 10% to your gain. Both options cost the same fatigue.</p>
+      <div class="btns" style="display:grid;grid-template-columns:1fr 1fr">
+        <button data-a="c:train:play" aria-pressed="${play}" class="${play?'primary':''}">${play?'✓ ':''}Play 3 rounds</button>
+        <button data-a="c:train:quick" aria-pressed="${!play}" class="${play?'':'primary'}">${play?'':'✓ '}Quick train</button>
+      </div><p class="small" style="margin-top:8px">Choose your afternoon below to begin.</p></div>`;
+  }
+  function morningGain(m, lines) {
+    const rounds = c.pend?.type === 'morning', score = rounds ? c.pend.score : 0;
+    const delta = gain(m.st, 3.2 * (1 + score * .1));
+    lines.push(m.n + ' · ' + STN[m.st] + ' +' + f1(delta) + '.');
+    if (!rounds) return;
+    const best = c.morningBest || (c.morningBest = {});
+    best[m.k] = Math.max(score, best[m.k] || 0);
+    lines.push(`<b>${score}/3 rounds · Best ${best[m.k]}/3</b> ${score ? 'Your gain includes a '+score*10+'% bonus.' : 'You still earned the usual gain.'}`);
   }
   function runWeek() {
+    if (c.plan.play && morningWork[c.plan.m]) {
+      const m = MORN.find(x => x.k === c.plan.m);
+      c.pend = { type: 'morning' }; keep();
+      return api.bout(pcfg(), { name: 'Practice partner', arche: 'dummy', mass: Math.round(c.kg) + (m.k === 'push' ? 12 : 0), skill: .3, str: .85, color: '#407183', skin: '#f3c9a0', pref: 'r' },
+        bopt({ spar: true, drill: '_', morning: m.k, label: m.n }));
+    }
     if (c.plan.m === 'degeiko') { c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), rivalCfg(), bopt({ spar: true, label: 'At ' + c.rival.name + '\'s stable' })); }
     if (c.plan.m === 'spar') { const e = genFoe(lv(c.rank) + rr(-0.02, 0.05)); e.name = pick(['Tetsu', 'Gonta', 'Kabu', 'Daizu', 'Hoshi']) + pick(NAME_B); c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), e, bopt({ spar: true, label: 'Practice bout' })); }
     if (c.plan.m === 'lesson') {
@@ -703,11 +1006,13 @@ function mkCareer(api) {
     }).join('');
     show(`<p class="eyebrow">${c.name} · Level ${c.lvl} · ${c.xp}/${need()} XP</p><h2>Technique notebook</h2><p class="small">Choose a move to study. In sparring or a tournament, apply any of its discipline’s three skills for one mark per bout, even in defeat. Weekly drills teach the move directly.</p>${panels}${book.focus ? '<p class="small">For your focus · '+paths.find(p=>p.moves.includes(book.focus)).trials.map(x=>x[1]).join(' / ')+'.</p>' : ''}${book.last.length ? '<div class="help"><b>Last entry</b><p>'+book.last.join('. ')+'.</p></div>' : ''}<div class="btns">${termButton()}<button data-a="c:hub">Back to stable</button></div>`);
   }
-  const morningFatigue = m => m.f - (legacy() === 0 && (m.k === 'spar' || m.k === 'degeiko') ? 4 : 0);
+  const morningFatigue = m => m.f
+    - (canPrint() && c.paper.issues[2].pick===1 && ['feet','belt'].includes(m.k) ? 3 : 0)
+    - (legacy() === 0 && (m.k === 'spar' || m.k === 'degeiko') ? 4 : 0);
   function doWeek(spar, used, evidence) {
     const L = [], m = MORN.find(x => x.k === c.plan.m), a = c.plan.a, hard = m.k !== 'light';
     if (m.k === 'spar' || m.k === 'degeiko') learnFromBout(evidence,L);
-    if (m.st) { const g = gain(m.st, 3.2); L.push(`${m.n}: ${({ pow: 'Power', tec: 'Technique', bal: 'Balance', sta: 'Stamina' })[m.st]} +${f1(g)}.`); }
+    if (m.st) morningGain(m, L);
     else if (m.k === 'spar') { const b = spar ? 1.5 : 0.8; for (const k of ['pow', 'tec', 'bal', 'sta']) gain(k, b); gain('tec', 0.8); L.push(spar ? 'You won the practice bout. Every stat rose, technique most.' : 'You lost the practice bout. You still learned from it.'); }
     else if (m.k === 'degeiko') { const b = spar ? 1.7 : 1.1; for (const k of ['pow', 'tec', 'bal', 'sta']) gain(k, b); gain('tec', 1); c.arc.resp = (c.arc.resp || 0) + 1; c.dg = (c.dg || 0) + 1;
       L.push(spar ? `You beat ${c.rival.name} in his own ring. Nobody in his stable says a word. Every stat rose.` : `${c.rival.name} put you down in front of his stablemates, then pulled you up by the arm. Every stat rose.`);
@@ -715,23 +1020,25 @@ function mkCareer(api) {
     else if (m.k === 'lesson') { const k = SK.find(x => x[0] === c.plan.k), pts = used ? 2 + (stb().own ? 1 : 0) : 0; c.skp[k[0]] = (c.skp[k[0]] || 0) + pts; gain('tec', 1.2);
       if (used && c.skp[k[0]] >= k[4]) { c.sk[k[0]] = 1; L.push(`<b>Unlocked: ${k[1]}.</b> ${k[2]}. ${k[3]}`); } else L.push(`${k[1]}: ${used ? 'you landed it in the drill.' : 'you did not land it this time.'} Progress ${c.skp[k[0]]} of ${k[4]}.`); }
     else L.push('An easy morning. Your body thanks you.');
+    paperWeek(m.k,a,L);
     shrineWeek(m.k,L);
     fatg(morningFatigue(m)); if (hard) c.kg -= 0.3;
     if (hard) { const p = (c.inj ? 0.22 : 0.02 + Math.max(0, c.fat - 55) * 0.004) * (1 + Math.max(0, (c.age || 15) - 30) * 0.1); if (Math.random() < p) hurt(L, 'in practice'); }
-    if (a === 'chores') { c.appr = Math.min(100, c.appr + 6); fatg(5); L.push('Chores done properly. The stablemaster nods.'); }
+    fatg(afterWork[a]);
+    if (a === 'chores') { c.appr = Math.min(100, c.appr + 6); L.push('Chores done properly. The stablemaster nods.'); }
     else if (a === 'attend') {
-      c.bond += c.appr > 60 ? 2 : 1; fatg(4); gain('tec', 0.6); c.appr = Math.min(100, c.appr + 1); L.push(`You attend ${stb().senior} all afternoon.`);
+      c.bond += c.appr > 60 ? 2 : 1; gain('tec', 0.6); c.appr = Math.min(100, c.appr + 1); L.push(`You attend ${stb().senior} all afternoon.`);
       while (c.les < LESSONS.length && c.bond >= LESSONS[c.les][0]) { const l = LESSONS[c.les++]; for (const k in l[3]) c.s[k] = Math.min(100, c.s[k] + l[3][k]); L.push(`<b>Lesson: ${l[1]}.</b> "${l[2]}"`); }
     }
-    else if (a === 'fans') { c.coins += 5; c.kg += 0.8; fatg(3); L.push('The supporters are generous. +5 coins.'); }
-    else if (a === 'mentor') { c.appr = Math.min(100, c.appr + 4); gain('tec', 0.9); fatg(3); L.push('You coach the recruits through belt drills.'); }
-    else if (a === 'eat') { const k = 1.6 * (stb().m.kg || 1) * (c.home.kitchen ? 1.4 : 1) * clamp((185 - c.kg) / 60, 0.15, 1); c.kg += k; fatg(-8); L.push(`Three bowls and a long nap. +${f1(k)} kg.`); }
-    else if (a === 'rest') { fatg(-22); heal(c.home.treat ? 2 : 1, L); L.push('A quiet afternoon off your feet.'); }
-    else if (a === 'clinic') { if (!free()) c.coins -= 3; fatg(-14); heal(2, L); L.push('The clinic works on you for an hour.'); }
-    if (!sek() && a !== 'chores' && a !== 'attend') { c.appr = Math.max(0, c.appr - 5); L.push('You skipped your chores. It was noticed.'); }
-    heal(1, L); fatg((c.home.apt ? -10 : -6) - (c.items && c.items.sandals ? 1 : 0)); { const a = c.age || 15, grow = a < 18 ? 0.8 : a < 21 ? 0.55 : a < 25 ? 0.25 : 0.05; if (c.kg < 150) c.kg += grow * (stb().m.kg ? 1.15 : 1); } c.kg = clamp(c.kg, 65, 200); c.coins += pay();
+    else if (a === 'fans') { c.coins += 5; c.kg += 0.8; L.push('The supporters are generous. +5 coins.'); }
+    else if (a === 'mentor') { c.appr = Math.min(100, c.appr + 4); gain('tec', 0.9); juniorCoach(L); }
+    else if (a === 'eat') { const k = 1.6 * (stb().m.kg || 1) * (c.home.kitchen ? 1.4 : 1) * clamp((185 - c.kg) / 60, 0.15, 1); c.kg += k; L.push(`Three bowls and a long nap. +${f1(k)} kg.`); }
+    else if (a === 'rest') { heal(c.home.treat ? 2 : 1, L); L.push('A quiet afternoon off your feet.'); }
+    else if (a === 'clinic') { if (!free()) c.coins -= 3; heal(2, L); L.push('The clinic works on you for an hour.'); }
+    if (missesDuty(a)) { c.appr = Math.max(0, c.appr - 5); L.push('You skipped your chores. It was noticed.'); }
+    heal(1, L); fatg(-nightlyRest()); { const a = c.age || 15, grow = a < 18 ? 0.8 : a < 21 ? 0.55 : a < 25 ? 0.25 : 0.05; if (c.kg < 150) c.kg += grow * (stb().m.kg ? 1.15 : 1); } c.kg = clamp(c.kg, 65, 200); c.coins += pay();
     xp(m.k === 'light' ? 3 : m.k === 'spar' ? (spar ? 14 : 9) : 8); const ev = weekEvent(); c.wk++; c.plan = null; c.pend = null; keep();
-    show(`<p class="eyebrow">Week report</p><h2>${m.n}</h2><div class="help">${L.map(x => `<p>${x}</p>`).join('')}${ev ? `<p class="evt">${ev.t}</p>` : ''}</div>${statBlock()}<div class="btns">${ev && ev.o ? ev.o.map((o, i) => `<button data-a="c:ev${i}" class="${i ? '' : 'primary'}">${o}</button>`).join('') : `<button data-a="c:hub" class="primary">Continue</button>`}</div>`);
+    show(`<p class="eyebrow">Week report</p><h2>${m.n}</h2>${careerScene(a==='clinic'?'clinic':a==='rest'?'lamplight':'home',[castFig('you',c.inj?'neutral':'grin'),...(['attend','mentor','chores'].includes(a)?[castFig(a==='mentor'&&c.junior?'junior':a==='chores'?'master':'senior')]:[])],192)}<div class="help">${L.map(x => `<p>${x}</p>`).join('')}${ev ? `<p class="evt">${ev.t}</p>` : ''}</div>${statBlock()}<div class="btns">${ev && ev.o ? ev.o.map((o, i) => `<button data-a="c:ev${i}" class="${i ? '' : 'primary'}">${o}</button>`).join('') : `<button data-a="c:hub" class="primary">Continue</button>`}</div>`);
   }
   const EVENTS = [
     { t: () => `${stb().senior} catches you in the kitchen at midnight with a bowl of rice.`, o: ['Offer him half', 'Say it is for the cat'], f: [() => { c.bond += 2; c.kg += 0.5; return 'He laughs and sits down. Bond +2.'; }, () => { c.kg += 1; c.appr = Math.max(0, c.appr - 3); return 'There is no cat. He tells the stablemaster.'; }] },
@@ -788,6 +1095,7 @@ function mkCareer(api) {
 ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[c.inj.part]} · ${c.inj.weeks} wk</span>` : ''}${c.fat > 65 ? `<span class="bad">Fatigue ${Math.round(c.fat)}</span>` : ''}</div>` : ''}
     <p class="match-stakes">${t.w === Math.floor(t.n / 2) ? 'Win today for a winning record.' : t.l === Math.floor(t.n / 2) ? 'A loss today seals a losing record.' : f.rival ? `Rivalry record · you ${c.rv[0]}–${c.rv[1]}` : f.boss ? `Against the prodigy · you ${c.bv[0]}–${c.bv[1]}` : f.rec ? `${f.name} enters at ${f.rec[0]}–${f.rec[1]}.` : STYLE[f.arche]}</p>
     <p class="small">${SCOUT[f.arche] || STYLE[f.arche]}</p>
+    ${juniorRead(f)}
     <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button></div>
     ${c.shrine && c.shrine.stage === 'promise' ? `<p class="small"><b>The Fourth Final</b> · ${shrineObjective()}</p>` : ''}
     <details class="bout-detail"><summary>Form &amp; scouting</summary>
@@ -846,6 +1154,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   function wrap() {
     const t = c.t, old = c.rank, d = old.d, q = [], st = stb();
     const h = { y: c.year, b: c.bi, d: old.d, n: old.n, w: t.w, l: t.l, yu: t.yu }; c.hist.push(h);
+    paperEdition(h,q);
     const wasKad = c.fl.kadoban, nr = banzuke(old, t.w, t.l); c.rank = { d: nr.d, n: nr.n };
     const prize = t.yu === 1 ? (d < 5 ? 10 : d === 5 ? 25 : 60) : 0; c.coins += prize;
     if (t.yu === 1) { S().unl = S().unl || {}; S().unl.cup = 1; grant('yusho'); if (d === 6) grant('topcup'); }
@@ -902,7 +1211,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
       if (nr.d === 5 && d === 4 && once('sal')) q.push({ ch: 'salary', e: 'First salary', h: 'Real money', t: `For the first time in your life somebody hands you an envelope with your name on it for doing sumo.`, o: ['Send it home', 'Feed the whole stable', 'Save it'] });
       if (c.bi === 5 && once('ny')) q.push({ ch: 'newyear', e: 'New Year', h: 'The stable shuts for three days', t: `The last tournament of the year is done. There is a party tonight.`, o: ['Go to the party', 'Train alone'] });
       if (nr.d === 6 && d === 5 && once('mom')) q.push({ ch: 'mother', e: 'The top division', h: 'Somebody in the crowd', t: `@senior:Your mother wrote to the stable. She has a ticket for your first day. She said not to tell you.¶@senior:So I am telling you.`, o: ['Look for her', 'Do not look'] });
-      if (nr.d >= 3 && once('jun')) q.push(['A new recruit', 'Somebody below you', `A boy arrives with one bag. He is given the broom that used to be yours. He watches everything you do and copies it badly.¶@you:Hips lower. No. Lower.¶It is very strange to be somebody's senior.`]);
+      juniorChapter(q);
       if (nr.d >= 5 && c.year >= 2 && stb().senior !== 'the stablemaster' && once('bye')) { c.s.bal = Math.min(100, c.s.bal + 2); c.s.tec = Math.min(100, c.s.tec + 2); q.push(['Farewell', `${capS(stb().senior)} retires`, `His knees have been finished for a year and everybody knew it except him.¶@senior:Fifteen years and I never got where you are standing now. Do not waste it.¶He leaves his practice belt folded on your bedding. You never see him put it there.¶Balance +2. Technique +2.`]); }
       if (t.goal) { const G = t.goal, ok = G.k === 'wins' ? t.w >= G.n : G.k === 'rival' ? t.gr === 1 : (t.gk && t.gk[G.c] > 0); if (ok) { c.coins += 5; c.appr = Math.min(100, c.appr + 6); q.push(['Goal met', 'The stablemaster nods', `@master:${G.k === 'rival' ? 'You beat him. Good. Do it again.' : G.k === 'wins' ? 'That is what I asked for. Next time I ask for more.' : 'So you can do it when you try.'}¶+5 coins. XP +40.`]); xp(40, q); } else { c.appr = Math.max(0, c.appr - 3); q.push(['The stablemaster', 'Goal missed', `@master:${G.k === 'rival' ? 'He is in your head. Get him out.' : 'I asked for one thing.'}`]); } }
       // the top division's special prizes and gold stars
@@ -968,19 +1277,22 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     S().dojo = { master: { name: c.name, s: c.s, basho: c.hist.length, yu, wins: c.hist.reduce((a, h) => a + h.w, 0) }, name: c.name, color: stb().color, fac: {}, home: c.home, bench: [], year: c.year, bi: c.bi, coins: c.coins, pros: null, gen: 0, rival: c.rival, rv: c.rv }; grant('dojo');
     if (c.shrine && c.shrine.stage === 'done') S().dojo.legacy = c.shrine.legacy;
     const farewell = c.arc.resp > 0 ? 'He smooths the loose hair down with his palm, the way a big brother might.' : 'He holds the scissors for a long time. “Now who am I supposed to beat?”';
-    const legacyLine = dj().legacy == null ? '' : '<p class="small"><b>' + legacies[dj().legacy].name + '</b> · ' + legacies[dj().legacy].effect + '</p>';
+    if (c.junior?.legacy!=null) dj().junior={legacy:c.junior.legacy};
+    const gift=dj().junior ? '<p class="small">'+juniorGift(dj().junior)+'</p>' : '';
+    const legacyLine = gift + (dj().legacy == null ? '' : '<p class="small"><b>' + legacies[dj().legacy].name + '</b> · ' + legacies[dj().legacy].effect + '</p>');
     c = null; S().career = null; api.store();
     show(`<div class="manga">${shrinePrint(5)}<p class="chap">Retirement · ${dj().master.basho} tournaments</p><h2 class="mtitle">The last cut</h2><p class="nar">${dj().rival.name} takes a small snip from your topknot. ${farewell} Your stablemaster makes the last cut.</p><p class="nar">On a quiet street a month later, you hang a new sign. <b>${dj().name} stable.</b> The ring is ready. The dormitory is empty.</p></div>${legacyLine}<div class="btns"><button data-a="c:pros" class="primary">Go scouting</button></div>`);
   }
   function prospects() {
-    const D = dj(); if (!D.pros) { D.pros = []; while (D.pros.length < 3) { const b = Math.floor(Math.random() * BUILDS.length); if (!D.pros.some(x => x.b === b)) D.pros.push({ name: genName(), b }); } api.store(); }
+    const D = dj(); if (!D.pros) { D.pros = []; while (D.pros.length < (D.junior?.legacy===1?4:3)) { const b = Math.floor(Math.random() * BUILDS.length); if (!D.pros.some(x => x.b === b)) D.pros.push({ name: genName(), b }); } api.store(); }
     const cost = c ? 30 : 0, coins = c ? c.coins : D.coins;
-    show(`<p class="eyebrow">${D.name} stable · scouting</p><h2>Three boys, one bed</h2><p class="small">Each starts unranked in maezumo and trains in your stable. They inherit a little of what you knew.${cost ? ` Scouting costs ${cost} coins. You have ${coins}.` : ''}</p><div class="btns">${D.pros.map((x, i) => `<button ${coins >= cost ? `data-a="c:pr${i}"` : 'disabled'}>${x.name}<small>${BUILDS[x.b][0]}</small></button>`).join('')}${c ? '<button data-a="c:dojo" class="primary">Back</button>' : ''}</div>`);
+    show(`<p class="eyebrow">${D.name} stable · scouting</p><h2>${D.pros.length===4?'Four':'Three'} boys, one bed</h2><p class="small">${D.junior?juniorGift(D.junior)+' ':''}Each starts unranked in maezumo and trains in your stable. They inherit a little of what you knew.${cost ? ` Scouting costs ${cost} coins. You have ${coins}.` : ''}</p><div class="btns">${D.pros.map((x, i) => `<button ${coins >= cost ? `data-a="c:pr${i}"` : 'disabled'}>${x.name}<small>${BUILDS[x.b][0]}</small></button>`).join('')}${c ? '<button data-a="c:dojo" class="primary">Back</button>' : ''}</div>`);
   }
   function recruit(i) {
     const D = dj(), x = D.pros[i]; if (!x) return prospects(); const st0 = c ? null : 1, me = c;
     const prev = c; c = { stable: 'own' }; const w = fresh(x.name, 'own', own()); c = prev;
     for (const k in D.master.s) w.s[k] += Math.round(D.master.s[k] * 0.08); const b = BUILDS[x.b][1]; for (const k in b) { if (k === 'kg') w.kg += b.kg; else w.s[k] += b[k]; }
+    if(D.junior?.legacy===0) w.s.bal=Math.min(100,w.s.bal+3);
     w.wk = 1; D.pros = null; D.gen++; if (D.rival) w.rival = { name: genName(), arche: D.rival.arche, color: D.rival.color, trait: pick(TRAITS), stable: D.rival.stable, heir: D.rival.name };
     if (me) { me.coins -= 30; w.year = me.year; w.bi = me.bi; w.coins = 0; D.bench.push(w); keep(); return stable(); }
     w.year = D.year; w.bi = D.bi; w.coins = D.coins; D.coins = 0; c = w;
@@ -990,6 +1302,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     const D = dj(), canSw = c.wk === 1 && !c.t, cap2 = D.fac.dorm ? 4 : 2, n = 1 + D.bench.length;
     show(`<p class="eyebrow">Stablemaster ${D.master.name} · ${c.coins} coins</p><h2>${D.name} stable</h2><p class="small">Former yokozuna · ${D.master.yu} championship${D.master.yu === 1 ? '' : 's'} · ${D.master.wins} career wins</p>
     ${D.legacy != null ? `<p class="small"><b>${legacies[D.legacy].name}</b> · ${legacies[D.legacy].effect}</p>` : ''}
+    ${D.junior ? '<p class="small">'+juniorGift(D.junior)+'</p>' : ''}
     <div class="book one"><div class="got"><b>${c.name} · you are playing him</b><span>${rankName(c.rank)}${c.last ? ' · last: ' + c.last : ''}</span></div>${D.bench.map(w => `<div class="got"><b>${w.name}</b><span>${rankName(w.rank)}${w.last ? ' · last: ' + w.last : ''}</span></div>`).join('')}</div>
     <div class="btns">${D.bench.map((w, i) => `<button ${canSw ? `data-a="c:sw${i}"` : 'disabled'}>Play as ${w.name}<small>${canSw ? 'The others train and fight on their own.' : 'Only in week 1, before training starts.'}</small></button>`).join('')}
     <button ${n < cap2 && canSw && c.coins >= 30 ? 'data-a="c:pros"' : 'disabled'}>Scout a recruit · 30 coins<small>${n >= cap2 ? 'The dormitory is full.' : canSw ? `${n} of ${cap2} beds taken.` : 'Only in week 1.'}</small></button>
@@ -1028,6 +1341,8 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   function act(a) {
     sync();
     if (c && c.pend && c.pend.type === 'term') { c.pend = null; keep(); } // a term bout that was interrupted never counts
+    // A reload before the report discards the unfinished set and leaves the week unspent.
+    if (c?.pend?.type === 'morning') { c.pend = c.plan = null; keep(); }
     if (a === 'open') return hub(); if (a === 'prol') return prologue(); if (a === 'prolskip') return afterPrologue(null); if (a === 'pick') { if (!draft) return intro(); return pickStable(); } if (a === 'names') return pickName();
     if (c && a === 'school' && c.school != null && c.school < SCHOOL.length) { const L = SCHOOL[c.school]; c.pend = { type: 'school' }; keep(); return api.bout(pcfg(), L.real ? { name: 'Junior stablemate', arche: 'pusher', mass: Math.round(c.kg + 4), skill: 0.14, str: 0.72, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' } : { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, school: 1, drill: L.drill || '_', goal: L.goal, dummy: L.dummy, label: L.n, how: L.h })); }
     if (c && a === 'schoolskip' && c.school != null) { c.school = SCHOOL.length; keep(); return hub(); }
@@ -1038,6 +1353,8 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'pros') { if (!dj()) return hub(); return prospects(); }
     if (a.slice(0, 2) === 'pr' && dj()) return recruit(+a.slice(2));
     if (!c) return hub();
+    if (a === 'junior') return juniorJournal();
+    if (a==='paper'||a.startsWith('paper:')) return paperAct(a);
     if (a === 'shrine' || a.startsWith('shrine:')) return shrineAct(a.slice(7));
     if (a === 'term' || a.startsWith('term:') || a.startsWith('termgo:')) { if (!termOpen()) return hub(); const [k, i] = a.split(':'); return i == null ? termCard() : k === 'term' ? termLesson(+i) : termStart(+i); }
     if (a.startsWith('folio:')) { const [, from, slot] = a.split(':'); return wrestlerProfile(from, Number(slot)); }
@@ -1050,13 +1367,17 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'hub') return hub(); if (a === 'story') return nextStory(); if (a.slice(0, 2) === 'ch') return choose(+a.slice(2)); if (a === 'tips') return tips(); if (a === 'hist') return hist();
     if (a === 'wipe') return show(`<h2>Retire ${c.name}?</h2><p class="lede">${dj() ? 'He leaves the stable for good.' : 'This ends the career for good and starts a new story.'}</p><div class="btns"><button data-a="c:wipe2">Yes, retire</button><button data-a="c:hub" class="primary">No, keep going</button></div>`);
     if (a === 'wipe2') { const D = dj(); if (D && D.bench.length) { const w = D.bench.shift(); w.coins = c.coins; c = w; keep(); return hub(); } if (D) { D.coins = c.coins; D.year = c.year; D.bi = c.bi; } c = null; S().career = null; api.store(); return hub(); }
+    if (a === 'train:play' || a === 'train:quick') {
+      if (!c.plan || !morningWork[c.plan.m]) return planM();
+      c.plan.play = a === 'train:play'; return planA();
+    }
     if (a === 'plan') { if (c.wk > 4) return hub(); return planM(); }
     if (a.startsWith('focus:')) {
       const k = skill(a.slice(6)); if (k && !c.sk[k[0]] && !requirements(k).length) { notebook().focus = k[0]; keep(); } return moves();
     }
     if (a === 'm:lesson') return lessonPick(); if (a.slice(0, 2) === 'k:') { const k = SK.find(x => x[0] === a.slice(2)); if (!k || c.sk[k[0]] || requirements(k).length) return lessonPick(); c.plan = { m: 'lesson', k: k[0] }; return planA(); }
     if (a.slice(0, 2) === 'm:') { c.plan = { m: a.slice(2) }; return planA(); }
-    if (a.slice(0, 2) === 'a:') { if (!c.plan) return planM(); c.plan.a = a.slice(2); return runWeek(); }
+    if (a.slice(0, 2) === 'a:') { if (!c.plan || !aftOpts().some(o=>o[0]===a.slice(2))) return planM(); c.plan.a = a.slice(2); return runWeek(); }
     if (a === 'ev0' || a === 'ev1') return evPick(+a.slice(2));
     if (a === 'enter') { if (c.wk <= 4) return hub(); return enter(); }
     if (!c.t) return hub();
@@ -1070,6 +1391,11 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   }
   function result(win, kim, used, evidence) {
     sync(); if (!c && draft && draft.pend) return afterPrologue(!!win); if (!c || !c.pend) return hub(); const ty = c.pend.type;
+    if (ty === 'morning') {
+      if (!c.plan?.a || !morningWork[c.plan.m]) { c.pend = c.plan = null; keep(); return hub(); }
+      c.pend.score = Array.isArray(used) ? used.slice(0,3).filter(x => x === true).length : 0;
+      return doWeek(null);
+    }
     if (ty === 'shrine') return shrineResult(win, kim);
     if (ty === 'term') return termDone(used); if (ty === 'school') return schoolDone(win, used);if (ty === 'drill') return doWeek(null, used); if (ty === 'spar') return doWeek(win, false, evidence); if (ty === 'playoff') { const notes = [], q = c.t.xq = c.t.xq || []; learnFromBout(evidence, notes, q); if (notes.length) q.push(['Playoff', 'On the clay', notes.join('¶')]); return playoffDone(win); } if (ty === 'bout') return afterBout(win, kim, false, evidence); return hub();
   }
