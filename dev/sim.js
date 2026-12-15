@@ -631,9 +631,19 @@ function tug(g, w, o, k) { // a short jerk on the belt: brings his weight forwar
 function surge(g, w, o, k) { // a driving step on the belt that turns him toward that hand
   const hd = hand(w, k); if (!can(w) || !hd.g || w.thrustCD > 0 || o.state !== 'stand') return false;
   if (grips(w) === 2) return thrust(g, w, o);
-  const sv = sideVec(w, k), hf = clamp(1 + 0.8 * (o.h - w.h), 0.5, 1.6), J = 1.0 * w.str * (0.55 + 0.45 * w.st) * hf * MH(w, o);
+  // As with a belly bump, commit the full step even if the grip can't carry it.
+  const set = gripReady(w, k) && clinch(w, o) && !w.oneLeg && !w.legOut && !w.stepT;
+  const transfer = set ? 1 : 0.65 * leverage(w, k);
+  const sv = sideVec(w, k), hf = clamp(1 + 0.8 * (o.h - w.h), 0.5, 1.6), J = w.str * (0.55 + 0.45 * w.st) * hf * MH(w, o) * transfer;
   w.thrustCD = 0.45; w.wt = Math.min(1, w.wt + 0.12); w.st = Math.max(0, w.st - 0.025); w.vx += w.nx * 2.0 + sv.x * 0.5; w.vy += w.ny * 2.0 + sv.y * 0.5;
-  push2(o, w.nx * J, w.ny * J); o.vx += w.nx * 0.8 - sv.x * 0.5; o.vy += w.ny * 0.8 - sv.y * 0.5; o.slip = 0.35; stuff(g, o); o.kz = { d: 'side', t: g.t, src: 'step' }; mark(g, w, 'gaburi'); g.ev.push({ t: 'hit', w: o, v: J }); return true;
+  push2(o, w.nx * J, w.ny * J);
+  o.vx += (w.nx * 0.8 - sv.x * 0.5) * transfer;
+  o.vy += (w.ny * 0.8 - sv.y * 0.5) * transfer;
+  if (set) {
+    o.slip = 0.35; stuff(g, o);
+    o.kz = { d: 'side', t: g.t, src: 'step', n0: recoveryInput(o,'side') };
+  }
+  mark(g, w, 'gaburi', { transfer }); g.ev.push({ t: 'hit', w: o, v: J, transfer }); return true;
 }
 function shoot(g, w, o, k) { // dive for the inside grip: fast and low, but your weight goes with it
   const hd = hand(w, k); if (!can(w) || hd.g || hd.cd > 0 || w.d > w.rad + o.rad + 0.7 || o.state !== 'stand') return false;

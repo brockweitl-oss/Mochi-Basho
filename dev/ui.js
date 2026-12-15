@@ -164,9 +164,16 @@ function boot() {
       SCR.w = DEV.w - 2 * mx; SCR.x = DEV.x + mx; SCR.y = SAFE.t + (phone ? 12 : 18);
       SCR.h = Math.round(clamp(H - SAFE.b - SCR.y - 18 - 84 - 6 - deckNeed, Math.min(SCR.w * 0.85, (H - SAFE.t - SAFE.b) * 0.42), SCR.w * 1.32));
       STRIP.x = SCR.x; STRIP.w = SCR.w; STRIP.y = SCR.y + SCR.h + 18; STRIP.h = 84;
-      if (vsLayout) { const sd = clamp((H - 260) / 2, 170, 250); SCR.x = DEV.x + 14; SCR.w = DEV.w - 28; SCR.y = sd; SCR.h = H - 2 * sd; STRIP.x = SCR.x; STRIP.w = SCR.w; STRIP.y = SCR.y + SCR.h + 4; STRIP.h = 30; }
+      if (vsLayout) {
+        const sd = Math.min(Math.floor(H*.31),clamp((H - 260) / 2, 170, 250));
+        SCR.x = DEV.x + 14; SCR.w = DEV.w - 28; SCR.y = sd; SCR.h = H - 2 * sd;
+        STRIP.x = SCR.x; STRIP.w = SCR.w; STRIP.y = SCR.y + SCR.h + 4; STRIP.h = H<500?18:30;
+      }
       DECK.y = STRIP.y + STRIP.h + 6; DECK.h = Math.max(150, H - SAFE.b - 8 - DECK.y);
-      if (vsLayout) r = Math.min(40, DEV.w * 0.1, DECK.h * 0.2);
+      if (vsLayout) {
+        DECK.h=Math.max(1,H-SAFE.b-4-DECK.y);
+        r = Math.min(40, DEV.w * 0.1, DECK.h * 0.18);
+      }
       bcx = DEV.x + DEV.w * (L ? 0.27 : 0.73);
       bcy = vsLayout ? DECK.y + DECK.h * 0.55 : Math.max(DECK.y + r * 2.5 + 8, DECK.y + DECK.h - r * 2.45 - 14); // low, where the thumbs rest
       STK.r = Math.min(54, DEV.w * 0.14, DECK.h * 0.26); STK.x = DEV.x + DEV.w * (L ? 0.75 : 0.25); STK.y = bcy;
@@ -1674,8 +1681,9 @@ function boot() {
       else if (net.role === 'guest') { net.guestReady = true; netAct({ a: 'a', b: net.gbid }); updateRematchButton(false, true); }
     }
     else if (a === 'versus' || a === 'vsagain') { mode = 'versus'; if (a === 'versus') { foeIdx = Math.floor(Math.random() * 15); qseed = 1 + Math.floor(Math.random() * 1e5); } startBout(false); }
-    else if (a === 'effects' || a === 'menutext') {
+    else if (a === 'effects' || a === 'menutext' || a === 'models') {
       if (a === 'effects') save.effects = ({full:'reduced',reduced:'system'})[save.effects] || 'full';
+      else if (a === 'models') save.models=save.models==='classic'?'auto':'classic';
       else save.largeMenu = !save.largeMenu;
       const scroll = panel.scrollTop; store(); toSettings(); panel.scrollTop = scroll;
       const changed = panel.querySelector('[data-a="' + a + '"]'); if (changed) changed.focus({preventScroll:true});
@@ -1958,6 +1966,7 @@ function boot() {
     show(`<div class="menu-settings"><h2>Settings</h2><h3 class="menu-section">Presentation</h3><div class="btns">
     ${row('snd','Sound effects',save.snd === false ? 'Off' : 'On')}${row('mus','Music',save.mus === false ? 'Off' : 'On')}
     ${row('effects','Impact effects',({reduced:'Reduced',full:'Full'})[save.effects] || 'Device setting','Camera shake, flashes and impact particles')}
+    ${row('models','Bout wrestlers',save.models==='classic'?'Illustrated':'3D · Auto','Uses illustrated wrestlers when 3D is unavailable')}
     ${row('menutext','Menu reading size',save.largeMenu ? 'Larger' : 'Standard','Menu descriptions and help text')}
     ${row('rit2','Pre-bout ritual',save.ritual ? 'On' : 'Off','Leg stomps, salt and the clap')}</div>
     <h3 class="menu-section">Wrestling</h3><div class="btns">${row('pref2','Favourite grip',prefTxt(save.pref))}
@@ -1983,7 +1992,7 @@ function boot() {
     <p><b>Risk</b> Heavy moves wind up, and a ring closes in at your feet. A thrust lands during the wind-up and you are stuffed. A heavy move that does not even make him step leaves you OPEN for a moment, and everything hits harder on an open man.</p>
     <p><b>Read him</b> His status shows under his name: reaching, pushing, leaning in, braced, THROW coming. A red ! and a closing red ring mean a heavy move is on the way: jab him or brace. Gold arms and an I mark an inside grip, blue and an O an outside grip. ▼ low marks the lower hips. A long red arrow at his feet means pull now.</p>
     <p><b>Everything has a counter</b><br><i>He thrusts.</i> Sidestep and he stumbles past. Pull him down when he leans. Swat the arm or catch it. Best of all, get his belt: a thruster held by the belt is half as strong.<br><i>He reaches for your belt.</i> Thrust and the hand is knocked away. Hold a HAND to pin that arm against you (ottsuke). A steady push under his arms keeps him off too.<br><i>He has one grip.</i> Thrusts and a shove cut it. A quick side or back step wrenches at it. Catch the arm that is inside for the armlock throw.<br><i>He has both hands inside (moro-zashi).</i> You cannot reach his belt over the top. Hold PUSH to clamp his arms and squeeze the grip apart, or tap your outside hand to switch it inside. Switching takes the hand off the belt for a moment, so do it when he is not driving.<br><i>He pulls or sidesteps.</i> Do not over-lean, and a grip on his belt keeps you with him. A pull on a man who is not leaning leaves the puller stood up and OPEN.<br><i>He drives you to the edge.</i> Sink your hips and brace on the bales, then throw or twist as he pushes.<br><i>A throw is coming.</i> Sink and brace, jab him out of the wind-up, or throw at the same instant. Trips only bite on a man already off balance.<br>Big men hit harder but tire and turn slower. Small men recover and turn faster.</p>
-    <p><b>Force outs</b> Both hands on and drive. Tap BUMP to surge. One hand on plus hold PUSH is the upper-arm force out. Hold PUSH with both on to crush him at the edge.</p>
+    <p><b>Force outs</b> With one hand on the belt, get close, plant both feet and wait for the grip bar to turn green. Tap SURGE to interrupt a drive and turn him. Tap early and you commit your weight with little force. With both hands on, tap BUMP to rock him back or hold it to crush him at the edge.</p>
     <p><b>Rare finishes</b> All 82 official techniques are in. Stay low under a man leaning over you and swipe a hand away for a backward body drop. Press TRIP the instant he throws for a toe-pick counter. Throw the instant he throws to turn it on him.</p>
     <p><b>The charge</b><br>You start a full stride apart, so the charge has a real run-up and the collision carries weight: win it and you keep the momentum. Before you release, drag the RIGHT thumb to choose your hands: up for a face slap (stuns and turns him, but your arm is high and it misses a low charge), sideways for a two-handed thrust (hits hardest and stands him up, but no belt for a moment and a low or grabbing man gets under it), down to go straight for the belt (weaker hit, hands already reaching). No drag is chest to chest.<br>Hold both thumbs down. When all four fists are down, release. Too early is a false start. Before you release, drag the left thumb: toward him to charge all-out, away for a forearm charge that stands him up, up or down to sidestep. All-out drives through a forearm. A sidestep beats all-out. A plain charge catches a sidestep. Bring more weight and lower hips through the first hit and you win the charge: he is knocked upright and his hands are slow.</p>
     <p><b>Your save</b><br>Your career is stored on this device and backed up to a second slot every minute. To move it to another phone or keep a copy: <button data-a="backup">Copy my save</button></p><p><input id="rsv" placeholder="Paste a save here" style="width:100%"> <button data-a="restore">Restore from pasted save</button></p><p><button data-a="autorestore">Restore the automatic backup</button></p>
@@ -2422,10 +2431,11 @@ function boot() {
       if (e.t === 'clash') { hitStop = 0.07; shake = Math.min(14, 4 + e.v * 2); sfx.thud(1.2); buzz(50); puff((P.x + E.x) / 2, (P.y + E.y) / 2, 12); ring((P.x + E.x) / 2, (P.y + E.y) / 2); fx.push({ k: 'burst', x: (P.x + E.x) / 2, y: (P.y + E.y) / 2, z: 0.9, vx: 0, vy: 0, vz: 0, life: 0.3, still: 1 }); excite = 1; flash = 0.5; }
       else if (e.t === 'tachi') { const L = w === P ? E : P; hitStop = Math.max(hitStop, 0.09 + 0.05 * e.v); shake = Math.max(shake, 10 + 6 * e.v); flash = 0.7; sfx.taiko(1); sfx.gasp(); excite = 1; L.sqv = (L.sqv || 0) + 5; L.vrx = w.nx * 12; L.vhx = w.nx * 14; L.vhy = -5; for (let i = 0; i < 14; i++) fx.push({ k: 'sweat', x: L.x, y: L.y, z: 1.3, vx: w.nx * 2.5 + (Math.random() - 0.5) * 3, vy: w.ny * 2.5 + (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.6 }); ring(L.x, L.y); floatTxt(w, w === P ? 'You won the charge!' : 'He won the charge', '#ffd97a'); if (w !== P) buzz(60); }
       else if (e.t === 'kachi') { const L = w === P ? E : P; sfx.thud(1.3); shake = Math.max(shake, 9); L.vhy = -9 * e.v; L.vhx = w.nx * 6; for (let i = 0; i < 6; i++) fx.push({ k: 'star', x: L.x, y: L.y, z: 1.5, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 2, vz: 1.5 + Math.random() * 2, life: 0.45 }); floatTxt(w, 'Forearm!', '#ffd97a'); }
-      else if (e.t === 'hit') { sfx.slap(); shake = Math.max(shake, 3 + e.v); if (e.v > 2.6) { hitStop = Math.max(hitStop, 0.05); for (let i = 0; i < 5; i++) fx.push({ k: 'star', x: w.x, y: w.y, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.4 }); } fx.push({ k: 'star', x: w.x, y: w.y, z: 1.0, vx: (Math.random() - 0.5) * 2, vy: 0, vz: 1.5, life: 0.35 }); const o = w === P ? E : P; w.sqv = (w.sqv || 0) + Math.min(5, 1.5 + e.v); w.vrx = o.nx * 7; w.vry = o.ny * 5; w.vhx = o.nx * 9; w.vhy = o.ny * 6 - 3; if (e.v > 1.6) fx.push({ k: 'rip', x: w.x, y: w.y, z: 0.95, vx: 0, vy: 0, vz: 0, life: 0.28, still: 1, r: w.rad }); for (let i = 0, n9 = 3 + Math.min(9, Math.floor(e.v * 2.2)); i < n9; i++) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.4, vx: o.nx * 1.5 + (Math.random() - 0.5) * 1.5, vy: o.ny * 1.5 + (Math.random() - 0.5), vz: 1 + Math.random(), life: 0.5 }); if (w === P) buzz(15); }
+      else if (e.t === 'hit') { const power=e.transfer??1; sfx.slap(); shake = Math.max(shake, 3*power + e.v); if (e.v > 2.6) { hitStop = Math.max(hitStop, 0.05); for (let i = 0; i < 5; i++) fx.push({ k: 'star', x: w.x, y: w.y, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.4 }); } fx.push({ k: 'star', x: w.x, y: w.y, z: 1.0, vx: (Math.random() - 0.5) * 2, vy: 0, vz: 1.5, life: 0.35 }); const o = w === P ? E : P; w.sqv = (w.sqv || 0) + Math.min(5, 1.5*power + e.v); w.vrx = o.nx * 7*power; w.vry = o.ny * 5*power; w.vhx = o.nx * 9*power; w.vhy = (o.ny * 6 - 3)*power; if (e.v > 1.6) fx.push({ k: 'rip', x: w.x, y: w.y, z: 0.95, vx: 0, vy: 0, vz: 0, life: 0.28, still: 1, r: w.rad }); for (let i = 0, n9 = 3 + Math.min(9, Math.floor(e.v * 2.2)); i < n9; i++) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.4, vx: o.nx * 1.5 + (Math.random() - 0.5) * 1.5, vy: o.ny * 1.5 + (Math.random() - 0.5), vz: 1 + Math.random(), life: 0.5 }); if (w === P) buzz(15); }
       else if (e.t === 'tech') { if (e.name !== 'thrust' && e.name !== 'tug' && e.name !== 'blocked' && e.name !== 'counter') w.sqv = (w.sqv || 0) - 3.4; else if (e.name === 'thrust') w.sqv = (w.sqv || 0) - 1.2;
         const n = e.name, o = w === P ? E : P, sgn = w.nx >= 0 ? 1 : -1;
-        if (n !== 'thrust') { floatTxt(w, LABEL[n] || cap(n) + '!'); sfx.whoosh(); }
+        if(n==='gaburi'&&w.last?.transfer<1)floatTxt(w,'Weak surge','#ffe190');
+        else if (n !== 'thrust') { floatTxt(w, LABEL[n] || cap(n) + '!'); sfx.whoosh(); }
         if (NAGE[n] || n === 'tsukaminage') w.anim = { k: 'throw', t0: time, s: -sgn }; else if (/zori$/.test(n)) w.anim = { k: 'sori', t0: time, s: sgn };
         else if (PULLS[n] || n === 'slap' || n === 'sokubiotoshi') w.anim = { k: 'pull', t0: time, s: sgn }; else if (n === 'thrust' || n === 'shove' || n === 'gaburi') w.anim = { k: 'lunge', t0: time, s: sgn };
       }
@@ -3139,7 +3149,7 @@ function boot() {
     // belly and body spring after a hit
     w.sqv = (w.sqv || 0) + (-220 * (w.sq || 0) - 13 * (w.sqv || 0)) * Math.min(dt, 0.03); w.sq = clamp((w.sq || 0) + w.sqv * Math.min(dt, 0.03), -0.22, 0.22);
   }
-  function footPt(w, o, k) {
+  function footPt(w, o, k, world=false) {
     const f = w.pose.footW(k), s = k === 'r' ? 1 : -1;
     if (w.leg > 0 && s === w.legSide) { f.z += 0.8 * w.leg; f.x += w.pose.rx * s * 0.25 * w.leg; f.y += w.pose.ry * s * 0.25 * w.leg; }
     if (w.lifted > 0) f.z += 0.32 + Math.sin(time * 20 + s) * 0.05;
@@ -3152,6 +3162,7 @@ function boot() {
       f.y = lerp(f.y,to.y,a) + w.pose.ry*s*curl;
       f.z += (target === 'thigh' ? .42 : target === 'hook' ? .18 : .065)*arc;
     } else if (!stroke && w.kickT > 0 && k === w.kickK && o) { const e = Math.sin(Math.PI * (1 - w.kickT / 0.3)), t = o.pose.footW(OTH[k]); f.x = lerp(f.x, t.x, e); f.y = lerp(f.y, t.y, e); f.z += 0.1 * e; }
+    if(world)return f;
     const pt = proj(f.x, f.y, f.z);
     return w.state === 'stand' && !w.outT ? bodyPoint(pt, w.pose, true) : pt;
   }
@@ -4190,9 +4201,9 @@ function boot() {
       palm(b,.239*br,p.fx,col,gc,press ? .84 : open,press ? -.18 : roll);
     }});
   }
-  function drawGripHands(w, o) {
+  function drawGripHands(w, o, rendered=false) {
     // Draw the hands over both belts. Match each palm's angle, size and lighting to drawArms.
-    if (!w.tb && w.state==='stand' && (w.hl.g || w.hr.g)) {
+    if (!rendered && !w.tb && w.state==='stand' && (w.hl.g || w.hr.g)) {
       const p=w.pose;
       xf(w,()=>{
         for(const k of ['l','r']){
@@ -4212,8 +4223,8 @@ function boot() {
       for(const k of ['l','r']){
         const hd=hand(owner,k);
         if(!hd.g)continue;
-        const p=owner.pose, h=bodyPoint(handPt(owner,owner===w?o:w,k),p);
-        badges.push({x:h.x,h,stemY:h.y+.213*p.br,y:h.y+.27*p.br+r+2,inside:hd.pos==='in'});
+        const p=owner.pose, h=rendered?p.palms[k]:bodyPoint(handPt(owner,owner===w?o:w,k),p);
+        badges.push({x:h.x,h,stemY:h.y+.213*p.br,y:h.y+.27*p.br+r+2,inside:hd.pos==='in',br:p.br});
       }
     }
     badges.sort((a,b)=>a.x-b.x);
@@ -4224,6 +4235,7 @@ function boot() {
       const group=badges.slice(i,end), middle=(group[0].x+group[group.length-1].x)*.5;
       const first=clamp(middle-gap*(group.length-1)*.5,r+2,W-r-2-gap*(group.length-1));
       const y=Math.min(H-r-2,Math.max(...group.map(b=>b.y)));
+      if(rendered)for(const b of group)b.stemY=Math.max(b.stemY,y-r-b.br*.29);
       group.forEach((b,j)=>{b.x=first+j*gap;b.y=y;});
       i=end;
     }
@@ -4421,6 +4433,485 @@ function boot() {
     });
   }
   // Pose both wrestlers before solving hand contacts against the other's belt.
+  // The studio's turned surfaces, rigged in ring coordinates. One transparent
+  // layer inside the broadcast canvas keeps clips, camera and FX in sync.
+  let fightLayer;
+  function makeFightLayer() {
+    if (typeof WebGLRenderingContext === 'undefined') return null;
+    const layer=document.createElement('canvas');
+    const gl=layer.getContext('webgl',{alpha:true,depth:true,antialias:true});
+    const inst=gl?.getExtension('ANGLE_instanced_arrays');
+    if(!inst)return null;
+    layer.addEventListener('webglcontextlost',e=>e.preventDefault());
+    layer.addEventListener('webglcontextrestored',()=>{fightLayer=undefined;});
+    const program=gl.createProgram();
+    function compile(kind,src){
+      const sh=gl.createShader(kind);
+      gl.shaderSource(sh,src);gl.compileShader(sh);
+      if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(program,sh);gl.deleteShader(sh);
+    }
+    compile(gl.VERTEX_SHADER,`
+      attribute vec3 pos,normal,center,X,Y,Z,rgb;
+      attribute float motif;
+      uniform vec2 size;
+      uniform float outline;
+      varying vec3 n,col,local;
+      varying float pattern;
+      void main(){
+        vec3 p=center+mat3(X,Y,Z)*pos;
+        // Inverse transpose, including mirrored and sheared joints.
+        vec3 a=cross(Y,Z);
+        n=normalize(mat3(a,cross(Z,X),cross(X,Y))*normal*sign(dot(X,a)));
+        p.xy+=n.xy*outline;
+        p.z-=outline*32.;
+        gl_Position=vec4(p.x*2./size.x-1.,1.-p.y*2./size.y,-p.z/4096.,1.);
+        col=rgb; local=pos; pattern=motif;
+      }`);
+    compile(gl.FRAGMENT_SHADER,`
+      precision mediump float;
+      uniform highp float outline;
+      varying vec3 n,col,local;
+      varying float pattern;
+      void main(){
+        if(outline>0.){gl_FragColor=vec4(.18,.107,.139,1.);return;}
+        vec3 N=normalize(n),L=normalize(vec3(-.48,-.78,.68));
+        float key=dot(N,L);
+        vec3 base=col;
+        if(pattern>0.){
+          float u=atan(local.x,local.z)*3.1831;
+          float v=local.y;
+          float d=abs(v)-.23;
+          if(pattern<1.5){
+            float wave=length(vec2(fract(u)-.5,(v+.36)*.48));
+            d=min(abs(wave-.44),abs(wave-.25))-.051;
+          }else if(pattern<2.5){
+            d=abs(abs(fract(u)-.5)+abs(v)*.49-.39)-.07;
+          }
+          base=mix(base,vec3(1.,.86,.54),1.-smoothstep(-.02,.045,d));
+        }
+        float rim=pow(1.-clamp(N.z,0.,1.),3.);
+        base*=mix(vec3(.58,.43,.48),vec3(1.06,1.02,.98),.6*smoothstep(-.54,.36,key)+.4*max(0.,key));
+        base+=.19*rim*vec3(1.,.74,.44)*max(0.,N.x+.24);
+        base+=vec3(.11,.09,.067)*pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),22.);
+        gl_FragColor=vec4(mix(vec3(.18,.09,.105),base,.66+.34*smoothstep(.01,.26,N.z)),1.);
+      }`);
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+    const size=gl.getUniformLocation(program,'size'),outline=gl.getUniformLocation(program,'outline');
+    const vertices=[],indices=[],groups=[];
+    // Profile entries are height, width and thickness. Share one index buffer
+    // for skin, cloth and the two levels of detail used by smaller features.
+    function lathe(profile,slices,capacity){
+      const start=indices.length;
+      profile.forEach(([h,w,d],j)=>{
+        const [lo,x0,z0]=profile[Math.max(0,j-1)], [hi,x1,z1]=profile[Math.min(profile.length-1,j+1)];
+        for(let i=0;i<slices;i++){
+          const a=TAU*i/slices,x=Math.sin(a),z=Math.cos(a);
+          const k=vertices.length/6, next=i===slices-1?k-i:k+1;
+          vertices.push(w*x,h,d*z,x*d*(hi-lo),-x*x*d*(x1-x0)-z*z*w*(z1-z0),z*w*(hi-lo));
+          if(j)indices.push(k-slices,next-slices,k,k,next-slices,next);
+        }
+      });
+      const group={start,count:indices.length-start,data:new Float32Array(capacity*16),used:0};
+      groups.push(group);return group;
+    }
+    function sphere(n,capacity){
+      return lathe(Array.from({length:n+1},(_,i)=>{
+        const a=(i/n-.5)*(Math.PI-.001);
+        return [Math.sin(a),Math.cos(a),Math.cos(a)];
+      }),2*n,capacity);
+    }
+    const fine=sphere(14,384),small=sphere(7,384);
+    const trunk=lathe([[-.34,.45,.48],[-.21,.81,.80],[0,.91,.92],[.21,.997,1],[.39,1,1.02],
+      [.55,.966,.95],[.73,.974,.87],[.89,.97,.79],[1,.862,.72],[1.12,.64,.59],[1.22,.32,.41]],36,2);
+    const band=lathe([[-1,.86,.86],[-.95,.982,.982],[-.8,1,1],[.8,1,1],[.96,.99,.99],[1,.88,.88]],40,32);
+    const buffer=gl.createBuffer();
+    function field(name,n,stride,offset,divisor){
+      const loc=gl.getAttribLocation(program,name);
+      gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,n,gl.FLOAT,false,stride*4,offset*4);
+      inst.vertexAttribDivisorANGLE(loc,divisor);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+    field('pos',3,6,0,0);field('normal',3,6,3,0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    ['center','X','Y','Z','rgb','motif'].forEach((name,i)=>field(name,i===5?1:3,16,3*i,1));
+    const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s];
+    const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mix=(a,b,t)=>add(a,mul(sub(b,a),t));
+    const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.sqrt(dot(a,a)),unit=a=>mul(a,1/(len(a)||1));
+    const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const colors=new Map();
+    function mesh(group,c,x,y,z,color,motif=0){
+      let rgb=colors.get(color);
+      if(!rgb){
+        const hex=typeof color==='number'?color:parseInt(color.slice(1),16);
+        rgb=String(color).startsWith('rgb')?color.match(/\d+/g).map(n=>n/255):[16,8,0].map(k=>((hex>>k)&255)/255);
+        colors.set(color,rgb);
+      }
+      const t=group.data,i=group.used;
+      t.set(c,i);t.set(x,i+3);t.set(y,i+6);t.set(z,i+9);t.set(rgb,i+12);t[i+15]=motif;group.used+=16;
+    }
+    function orb(c,x,y,z,color){
+      mesh(Math.max(dot(x,x),dot(y,y),dot(z,z))>225?fine:small,c,x,y,z,color);
+    }
+    function ball(c,r,color){orb(c,[r,0,0],[0,r,0],[0,0,r],color);}
+    function basis(axis){
+      const x=unit(cross(axis,Math.abs(axis[0])<.8?[1,0,0]:[0,1,0]));
+      return [x,cross(axis,x)];
+    }
+    function segment(a,b,r,color){
+      const d=sub(b,a),v=unit(d),[x,z]=basis(v);
+      if(len(d)<.01)return ball(a,r,color);
+      orb(mix(a,b,.5),mul(x,r),mul(v,len(d)*.5+.64*r),mul(z,r),color);
+    }
+
+    function modelHead(w,at,r,front,right,up) {
+      if (!(r>0)) return;
+      const [,width,height,cheek,jaw]=faceCuts[variant(w.faceCut)];
+      const [,shine,crown,hair,rim]=hairTones[w.grey?3:variant(w.hairTone)];
+      const skin=w.skin||'#f9d0af', ink=0x2b1825, tr=w.trait;
+      const X=mul(right,r*width), Y=mul(up,r*height), Z=mul(front,r*.96);
+      const vec=(x,y,z)=>add(add(mul(X,x),mul(Y,y)),mul(Z,z));
+      // All offsets and radii are in skull space, including during a throw.
+      function oval(x,y,z,a,b,c,color,angle=0) {
+        const cs=Math.cos(angle),sn=Math.sin(angle);
+        orb(add(at,vec(x,y,z)),vec(a*cs,a*sn,0),vec(-b*sn,b*cs,0),mul(Z,c),color);
+      }
+      // Tangent frame at a point on the face. Keep the outer eye and cheek
+      // wrapped around the silhouette when the wrestler turns into profile.
+      function patch(x,y,lift,a,b,c,color,angle=0) {
+        const h=Math.sqrt(1-y*y), z=Math.sqrt(h*h-x*x);
+        const u=vec(z/h,0,-x/h), v=vec(-x*y/h,h,-y*z/h), n=vec(x,y,z);
+        const cs=Math.cos(angle),sn=Math.sin(angle);
+        orb(add(at,mul(n,1+lift)),add(mul(u,a*cs),mul(v,a*sn)),
+          add(mul(v,b*cs),mul(u,-b*sn)),mul(n,c),color);
+      }
+      const other=w===P?E:P, standing=w.state==='stand', falling=w.state==='fall';
+      const landed=falling&&w.fallT>=((w.fallKind==='flip'||w.fallKind==='over')?FLIP_T:.32);
+      const focus=standing&&other&&['bout','shikiri','replay'].includes(phase);
+      const hit=focus&&other.state==='stand'&&other.pose?.stroke;
+      const contact=hit&&hit.shoulder>.72&&['both','nape','chin','chest'].includes(hit.profile.target)
+        &&hyp(w.x-other.x,w.y-other.y)<1.42;
+      const hurt=standing&&(contact||w.stagger>0||w.lifted>0||w.open>0);
+      const air=(falling&&!landed)||(focus&&w.outT&&time-w.outT<.58);
+      const effort=standing&&(w.armT>0||w.kickT>0||w.pose?.stroke?.drive>.18||w.wind||w.pushing||
+        (focus&&other.state==='fall'&&other.fallT<.48)||(w.mode&&g&&g.t-w.modeT<.12));
+      const joy=w.happy||w.mood==='grin', sad=downcast(w), fierce=!joy&&!sad&&(w.eyes===2||w.mood==='angry');
+      const still=reducedEffects(), tired=focus?clamp(w.tired||0,0,1):0;
+      const blink=still||air||effort?0:Math.max(0,1-Math.abs((time+.71*(w.side||0)+3.83)%3.83-2.33)/.104);
+      const shut=landed||hurt||blink>.76||w.eyes===1||(w.happy&&time-w.happyT<.82);
+      const brow=w.brows??w.shp?.brow, sparkle=w.eyes===3;
+      const panda=tr==='panda', mask=panda||tr==='tanuki';
+
+      oval(0,0,0,1,1,1,skin);
+      oval(0,-.30,-.12,.93*cheek,.69+.05*jaw,.81,skin);
+      oval(0,.30,-.11,1.042,.805,.961,hair);
+      oval(0,-.025,-.42,.956,.944,.677,rim);
+      if(tr==='band'||tr==='nori') oval(0,.54,0,.957,.128,.94,tr==='band'?0xfff5df:0x173c33);
+      for(const s of [-1,1]) {
+        oval(s*.99,-.104,-.038,.204,.244,.152,skin,-s*.18);
+        oval(s*1.04,-.104,.077,.118,.145,.056,0xc97459,-s*.18);
+        oval(s*1.014,-.16,.116,.081,.07,.043,skin);
+        oval(s*.885,.304,.206,.142,.342,.24,hair,s*.19);
+        oval(s*.54,.872,.24,.075,.204,.113,crown,s*.58);
+        if(tr==='rabbit') {
+          oval(s*.762,1.002,-.068,.161,.52,.14,0xffebd7,-s*.21);
+          oval(s*.762,1.012,.033,.089,.386,.067,0xff94a3,-s*.21);
+        } else if(tr==='cat'||tr==='fox') {
+          oval(s*.77,.872,-.02,.219,.362,.157,tr==='fox'?0xe7782b:0xffe9c7,-s*.32);
+          oval(s*.774,.892,.098,.109,.203,.067,tr==='fox'?0x8d4127:0xf9989c,-s*.32);
+        } else if(mask||tr==='bear') {
+          oval(s*.774,.78,-.124,.283,.285,.18,panda?0x281d30:0x804329);
+          oval(s*.774,.795,.013,.167,.17,.071,panda?0x795f74:0xed9966);
+        }
+        if(mask) patch(s*.467,.052,.002,panda?.248:.297,panda?.276:.206,.04,
+          panda?0x70566a:0xa25f39,s*(panda?.61:-.28));
+        const x=s*.431, y=sad?.022:.064, lift=mask?.048:.012;
+        if(shut) {
+          const bend=joy||hurt?-.35:.26;
+          for(const i of [-1,1]) patch(x+.069*i,y,lift,.093,.038,.029,ink,i*bend);
+        } else {
+          const wide=sparkle?1.13:1;
+          const open=(air?1.13:effort?.65:fierce?.78:joy?.85:1-.18*tired)*(1-blink);
+          patch(x,y,lift,.148*wide,.178*wide*open,.073,ink,fierce?s*.22:0);
+          const glint=(sparkle?.056:.045)*Math.min(1,open*1.55);
+          patch(x-.037,y+.053*open,lift+.065,glint,glint,.023,0xfffbed);
+          if(sparkle) patch(x+.054,y-.048*open,lift+.062,.03,.03,.021,0xffdc89);
+        }
+        if(!landed&&(brow||sad||fierce)) {
+          const tilt=sad?-.37:joy||air?-.13:fierce||brow===3?.36:effort?.23:.09;
+          patch(s*.443,air||hurt||mask?.39:effort?.292:.336,.019,.169,
+            brow===2?.06:brow===3?.048:.035,.032,ink,s*tilt);
+        }
+        if(w.blush!==0) {
+          patch(s*.615,-.204,.002,effort?.233:.207,.096,.031,effort?0xf06e63:0xf88d82);
+          patch(s*.592,-.176,.03,.052,.019,.012,0xffc2aa);
+        }
+        if(tr==='powder'||tr==='boss') patch(s*.62,-.218,.035,.188,.076,.021,0xfff2db);
+        if(w.mark===1) {
+          for(const [dx,dy] of [[-.066,.022],[.021,-.045],[.068,.038]])
+            patch(s*(.618+dx),-.22+dy,.052,.025,.025,.017,0x713726);
+        } else if(w.mark===2) {
+          for(const i of [-1,1]) patch(s*.637,-.217+i*.049,.052,.12,.023,.018,0xb03938,s*.21);
+        } else if(w.mark===3&&s===1) patch(.55,-.3,.034,.043,.043,.029,ink);
+        if(tr==='cat'||tr==='fox')
+          for(const i of [-1,1]) patch(s*.713,-.253+i*.054,.044,.135,.018,.016,ink,s*i*.21);
+      }
+      patch(0,-.138,.004,.121,.078,.092,skin);
+      patch(-.03,-.11,.091,.038,.019,.012,0xffe3be);
+      if(joy) {
+        patch(0,-.424,.013,.189,.122,.04,0x672538);
+        patch(0,-.475,.045,.116,.05,.019,0xff8b92);
+      } else if(air||hurt||(!effort&&!sad&&!landed&&tired>.16)) {
+        const breath=still?0:Math.sin(time*8.5+(w.side||0));
+        patch(0,-.421,.014,.094,hurt?.063:air?.119:.042+tired*(.058+.034*breath),.034,0x682a38);
+      } else {
+        const bend=landed||sad||w.mood==='angry'?-.32:effort?.035:focus?.245:.35;
+        for(const i of [-1,1]) patch(i*.078,-.417,.012,.109,effort?.042:.034,.025,ink,i*bend);
+      }
+
+      // Anchor the tie to the crown. Only the folded end and its charm trail a hit.
+      const fan=w.hair===1, high=w.hair===2, back=high?-.14:fan?-.24:-.31;
+      const rebound=falling?Math.sin(w.fallT*17)*Math.exp(-w.fallT*3):0;
+      const snap=still?0:falling?.12*rebound:clamp(((w.lagx||0)-(w.vhx||0))*.51/r,-.145,.145);
+      const bob=still?0:falling?.11*rebound:clamp((w.sqv||0)*.033-(w.plantLoad||0)*.071,-.11,.11);
+      const dx=snap*right[0], dz=snap*front[0], top=1.234+bob*.63;
+      oval(0,1.044,back,.238,.235,.233,hair);
+      oval(0,1.138,back,.256,.068,.256,0xf8b74e);
+      const z=back+dz+(high?0:fan?.108:.262);
+      if(fan) {
+        for(let i=-3;i<=3;i++)
+          oval(dx+.131*i,top+.094-.012*i*i,z,.132,.239,.184,i%2?rim:hair,-i*.235);
+      } else if(high) {
+        oval(dx,top+.167,z,.342,.304,.325,hair);
+        oval(dx-.096,top+.34,z+.244,.138,.04,.051,shine,.29);
+      } else {
+        oval(dx,top,z-.087,.335,.167,.411,hair);
+        for(let i=-2;i<=2;i++) oval(dx+i*.134,top,z+.167,.102,.143,.225,i%2?rim:hair);
+      }
+      const tip=top+(high?.464:fan?.326:.155);
+      if(tr==='mikan'||tr==='yuzu'||tr==='peach') {
+        oval(dx,tip+.148,z,.253,.218,.235,tr==='peach'?0xff94ad:tr==='yuzu'?0xffdd31:0xff9416);
+        oval(dx-.084,tip+.237,z+.194,.058,.029,.022,0xfff5c6,.42);
+        oval(dx+.107,tip+.377,z,.161,.069,.091,0x53b769,.49);
+      } else if(tr==='dango') {
+        oval(dx,tip+.09,z,.452,.021,.021,0xc38647);
+        for(let i=-1;i<=1;i++) oval(dx+i*.255,tip+.09,z,.144,.15,.146,[0xff99b7,0xfff6cd,0x98d476][i+1]);
+      } else if(tr==='leaf'||tr==='stem') {
+        for(const i of [-1,1]) oval(dx+.119*i,tip+.092,z,.206,.104,.104,i>0?0x60be68:0x378751,i*.65);
+      }
+    }
+
+    // Camera coordinates are screen pixels, with positive Z toward the seats.
+    const up=[0,-.866,.5],ground=[0,.5,.866];
+    const axis=(x,y,z=0)=>[x,.5*y-.866*z,.866*y+.5*z];
+    const off=(c,x,a,y,b,z,d)=>add(add(c,mul(x,a)),add(mul(y,b),mul(z,d)));
+    function rig(w,o){
+      const p=w.pose,r=p.br,f=p.fall,z0=(w.y-camy)*S*.866;
+      const width=waistScale(w), chest=(w.shp?.chest||1)*(w.wide||1);
+      const breadth=(width*.63+chest*.37);
+      if(f){
+        const at=v=>[f.X(v),f.Y(v),z0+r*(v[1]*.866+v[2]*.5)];
+        const front=axis(...f.fw),side=axis(...f.rt),top=axis(...f.upv);
+        return {w,p,r,at,width,breadth,front,side,top,bf:front,bs:side,
+          belt:mix(at(f.hoops[0]),at(f.hoops[16]),.5),shoulder:at(f.chest),
+          head:at(f.items.find(it=>it.tag==='H').q),depth:.78*r*width};
+      }
+      const front=axis(p.fx,p.fy),side=axis(p.rx,p.ry),bf=axis(p.hipX,p.hipY),bs=axis(-p.hipY,p.hipX);
+      const anchor=(x,y,dy)=>{
+        const pt=bodyPoint({x,y},p);
+        return [pt.x,pt.y,z0+dy*.866+(p.b.y-pt.y+.5*dy)*.577];
+      };
+      const lean=(w.ly||0)*S*1.6;
+      let belt=anchor(p.cx,p.cy+.46*r,lean*.72);
+      let shoulder=anchor(p.cx,p.cy-.48*r*p.sqy,lean);
+      let head=anchor(p.hx,p.hy,lean+p.fy*.18*r);
+      if(o.state==='fall'&&!p.carry){
+        const follow=finFollow(finProfile(o.fallKind,o.fallTech),o.fallT),dir=o.pose.b.x>=p.b.x?1:-1;
+        const tip=(q,k)=>add(q,[dir*r*(follow.step+k*follow.ang),r*follow.dip,0]);
+        belt=tip(belt,.15); shoulder=tip(shoulder,.85);head=tip(head,1.24);
+      }
+      return {w,p,r,width,breadth:breadth*p.sqx,front,side,bf,bs,belt,shoulder,head,depth:.755*r*width*p.sqx};
+    }
+    function settlePair(a,b){
+      if(a.at||b.at)return;
+      const v=unit(axis(a.w.x-b.w.x,a.w.y-b.w.y));
+      // Squash against a shared contact plane, then let the planted lower
+      // body take up the remaining displacement. The sim never reads this.
+      const gap=dot(sub(a.belt,b.belt),v),total=a.depth+b.depth;
+      const compression=clamp((total-gap)/total,0,.13);
+      a.depth*=1-compression;b.depth*=1-compression;
+      function separate(key,d){
+        const push=Math.max(0,d-dot(sub(a[key],b[key]),v));
+        const share=b.w.mass/(a.w.mass+b.w.mass);
+        a[key]=add(a[key],mul(v,push*share));
+        b[key]=add(b[key],mul(v,-push*(1-share)));
+      }
+      separate('belt',a.depth+b.depth);
+      separate('shoulder',.87*(a.depth+b.depth));
+      separate('head',(a.r+b.r)*.535);
+    }
+    function body(m){
+      const {w,p,r,width,breadth,front,side,top,belt,bf,bs,depth,head,shoulder}=m;
+      const skin=w.skin,cloth=w.color,spine=sub(shoulder,belt),u=top||unit(spine);
+      const normal=top||unit(mix(up,u,.42)), across=unit(mix(side,bs,.45));
+      const face=top?front:unit(cross(across,u));
+      mesh(trunk,belt,mul(across,breadth*r*.96),spine,mul(face,depth),skin);
+      const neck=mix(head,shoulder,.49);
+      segment(shoulder,neck,.48*r,skin);
+      ball(neck,.41*r,skin);
+      // Wrapped mawashi, back knot, front panel and individual sagari.
+      const place=(x,y,z)=>off(belt,bs,r*x,normal,r*y,bf,depth*z);
+      const clothW=.98*width*r;
+      mesh(band,belt,mul(bs,clothW),mul(normal,.188*r),mul(bf,1.055*depth),cloth,w.pattern||0);
+      for(const s of [-1,1]){
+        mesh(band,place(0,s*.16,0),mul(bs,clothW*1.008),mul(normal,.026*r),mul(bf,1.06*depth),s<0?w.colD:w.colL);
+        orb(place(.125*s,0,-1.035),mul(bs,.186*r),mul(normal,.114*r),mul(bf,.13*r),cloth);
+      }
+      orb(place(0,-.215,.46),mul(bs,.31*r),mul(normal,.33*r),mul(bf,.52*r),cloth);
+      if(w.sek)for(let i=-3;i<=3;i++){
+        const swing=Math.sin(time*6+i*.3+w.side)*clamp(hyp(w.vx,w.vy)*.029,0,.12);
+        segment(place(i*.069,-.06,1.06),place(i*.105+swing,-.51+Math.abs(i)*.026,1.11+swing),.023*r,i%2?cloth:0xf5bf62);
+      }
+      // Lift the gaze into the opponent, even when the shoulders dip.
+      const look=top?front:unit(add(front,mul(ground,.57*Math.abs(p.fx))));
+      const headUp=top||unit(add(mix(up,u,.28),mul(look,-.20)));
+      const eyeAxis=top?mul(side,-1):unit(cross(look,headUp));
+      modelHead(w,head,r*RIKISHI_HEAD,unit(cross(headUp,eyeAxis)),eyeAxis,headUp);
+    }
+    function leg(m,a,j,b,toe,s){
+      const {w,r,top}=m,t=r*.393*(w.shp?.leg||1);
+      segment(a,j,t*1.065,w.skin);ball(j,t*.82,w.skin);
+      segment(j,b,t*.748,w.skin);ball(b,.198*r,w.skin);
+      const across=unit(cross(toe,top||up)),vertical=unit(cross(across,toe));
+      const heel=add(b,mul(vertical,-.065*r));
+      orb(add(heel,mul(toe,.109*r)),mul(across,.276*r),mul(vertical,.164*r),mul(toe,.422*r),w.skin);
+      for(let i=-2;i<=2;i++){
+        const tip=off(heel,across,i*s*.091*r,vertical,-.042*r,toe,(.436-.016*i)*r);
+        orb(tip,mul(across,r*.064),mul(vertical,(.092-i*.006)*r),mul(toe,(.131-i*.008)*r),w.skin);
+      }
+    }
+    function arm(m,a,j,b,open,s,grip){
+      const {w,r,side,front}=m,t=r*.289*(.74+.26*(w.shp?.chest||1));
+      const v=unit(sub(b,j)),[x,z]=basis(v);
+      segment(add(a,mul(unit(sub(a,j)),.43*t)),j,t*1.097,w.skin);
+      ball(j,.874*t,w.skin);segment(j,b,.87*t,w.skin);
+      if(w.wraps!==0&&len(sub(b,j))>.26*r){
+        const cloth=grip?(grip==='in'?0xffcc54:0x56a4fc):w.wraps===3?w.color:w.wraps===2?0x25344a:0xfff0d7;
+        mesh(band,add(b,mul(v,-.237*r)),mul(x,.239*r),mul(v,.103*r),mul(z,.239*r),cloth);
+      }
+      const lateral=unit(cross(v,Math.abs(dot(v,side))>.91?front:side)),palm=unit(cross(lateral,v));
+      orb(b,mul(lateral,.213*r),mul(v,.22*r),mul(palm,.165*r),w.skin);
+      for(let i=0;i<4;i++){
+        const finger=off(b,lateral,(i-1.5)*r*.089,v,(.135+.104*open)*r,palm,-.051*r*s);
+        orb(finger,mul(lateral,.061*r),mul(v,(.112+.08*open)*r),mul(palm,.093*r),w.skin);
+      }
+      ball(off(b,lateral,-s*.164*r,v,.006*r,palm,-s*.072*r),.104*r,w.skin);
+    }
+    // A two-link solve keeps wrists on a moving belt while elbows swing
+    // around the ribs. Project the bend direction perpendicular to the limb.
+    function joint(a,b,pole,length){
+      const d=sub(b,a),n=unit(d),bend=unit(sub(pole,mul(n,dot(pole,n))));
+      return add(mix(a,b,.5),mul(bend,Math.sqrt(Math.max(0,length*length-dot(d,d)*.25))));
+    }
+    function limbs(m,o){
+      const {w,p,r,front,side,belt,bs,shoulder,at}=m;
+      if(at){
+        for(const {cap:c} of p.fall.items){
+          if(!c)continue;
+          if(c.leg)leg(m,at(c.a),at(c.j),at(c.b),unit(axis(...c.toe)),c.s);
+          else arm(m,at(c.a),at(c.j),at(c.b),c.open,c.s);
+        }
+        return;
+      }
+      p.palms={};
+      for(const k of ['l','r']){
+        const s=k==='r'?1:-1,hd=hand(w,k),f=footPt(w,o.w,k,true);
+        const foot=proj(f.x,f.y,f.z);
+        const hip=add(belt,mul(bs,s*.481*r));
+        const ankle=add([foot.x,foot.y,(f.y-camy)*S*.866+(f.z||0)*S*.5],mul(up,.202*r));
+        const toe=unit(add(m.bf,mul(bs,s*.34)));
+        const knee=joint(hip,ankle,add(toe,mul(bs,s*.56)),.748*r);
+        leg(m,hip,knee,ankle,toe,s);
+        const sh=add(shoulder,mul(side,s*.817*r*m.breadth));
+        const hand2=bodyPoint(handPt(w,o.w,k),p);
+        let wrist=[hand2.x,hand2.y,sh[2]+r*(.64*front[2]+.15*side[2]*s-.25)];
+        let open=w.launched?.51:0;
+        if(p.carry&&o.at){
+          const working=k===p.carry.side,sign=p.carry.side==='r'?1:-1;
+          const cap=o.p.fall.items.find(it=>it.cap&&!it.cap.leg&&it.cap.s===-sign).cap;
+          const rim=o.p.fall.hoops[sign===1?29:3];
+          wrist[2]=lerp(wrist[2],o.at(working===p.carry.shoulder?(working?cap.j:cap.a):rim)[2],p.carry.hold);
+        }else if(!o.at&&w.launched&&!w.outT&&!w.happy){
+          const target=p.stroke?.profile.target,inside=hd.pos==='in'||!hd.g;
+          const grip=off(o.belt,o.bs,-s*o.r*o.width*(inside?.79:1.07),o.bf,o.depth*(inside?.782:.14),up,.012*o.r);
+          if(hd.g||hd.reach>0||hd.mk>0){
+            if(hd.mk>0&&!hd.g){
+              // Keep the hand on the same side of the belt during makikae.
+              const turn=clamp(1-hd.mk/.45,0,1), arc=Math.sin(Math.PI*turn);
+              wrist=off(mix(add(o.belt,mul(o.bs,-s*o.r*o.width)),grip,turn),
+                o.bs,-s*.21*arc*r,o.front,.24*arc*r,up,-.25*arc*r);
+            }else wrist=mix(wrist,grip,hd.g?1:clamp((hd.reach||0)/.34,0,1));
+            open=hd.g?0:.7;
+          }else if(p.stroke||w.armT>0||w.ott?.[k]||w.pin===k){
+            const chin=target==='chin'||target==='nape'||target==='twist';
+            const aim=chin?o.head:['belt','scoop','thigh','hook','sweep','arch'].includes(target)?grip:
+              add(o.shoulder,mul(o.side,-s*o.r*.59));
+            wrist[2]=lerp(wrist[2],aim[2],p.stroke?.shoulder??.82);
+            open=.93;
+          }else if(!w.wind&&!w.stagger&&!w.open&&w.h<.62&&w.teeter<.35&&w.reachLoad<.01){
+            const engage=clamp((1.47-len(sub(shoulder,o.shoulder))/(r+o.r))/.62,0,1);
+            const palm=off(o.shoulder,o.side,-s*.57*o.r,o.front,.67*o.depth,up,(-.22+s*.09)*o.r);
+            wrist=mix(wrist,palm,engage);open=.89;
+          }
+        }
+        const delta=sub(wrist,sh),reach=len(delta);
+        if(reach>r*2.4)wrist=add(sh,mul(delta,r*2.4/reach));
+        const pole=add(add(mul(side,s*.94),mul(up,-1)),mul(front,-.34));
+        const elbow=joint(sh,wrist,pole,.745*r);
+        arm(m,sh,elbow,wrist,open,s,hd.g&&hd.pos);
+        p.palms[k]={x:wrist[0],y:wrist[1]};
+      }
+    }
+    return (a,b)=>{
+      if(gl.isContextLost()||W<1||H<1)return false;
+      const scale=Math.min(2,Math.max(1.25,DPR),1440/Math.max(W,H));
+      const width=Math.max(1,Math.round(W*scale)),height=Math.max(1,Math.round(H*scale));
+      if(layer.width!==width||layer.height!==height){
+        layer.width=width;layer.height=height;gl.viewport(0,0,width,height);
+      }
+      gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform2f(size,W,H);
+      for(const group of groups)group.used=0;
+      const ma=rig(a,b),mb=rig(b,a);
+      settlePair(ma,mb);body(ma);body(mb);limbs(ma,mb);limbs(mb,ma);
+      for(const {data,used,count,start} of groups){
+        if(!used)continue;
+        gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,used),gl.DYNAMIC_DRAW);
+        gl.uniform1f(outline,clamp((ma.r+mb.r)*.014,1,2.4));
+        inst.drawElementsInstancedANGLE(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,start*2,used/16);
+        gl.uniform1f(outline,0);
+        inst.drawElementsInstancedANGLE(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,start*2,used/16);
+      }
+      if(gl.isContextLost())return false;
+      ctx.drawImage(layer,0,0,W,H);
+      return true;
+    };
+  }
+  function drawFight3D(a,b){
+    if(save.models==='classic')return false;
+    try{
+      if(fightLayer===undefined)fightLayer=makeFightLayer();
+      return !!fightLayer&&fightLayer(a,b);
+    }catch(err){
+      fightLayer=null;
+      console.warn('Switching to illustrated wrestlers',err);
+      return false;
+    }
+  }
   function drawPair(dt) {
     // Fists settle independently, matching the start inputs and the opponent's cadence.
     if(sk && (phase==='shikiri'||phase==='bout')){
@@ -4435,7 +4926,13 @@ function boot() {
     stepFeet(P, dt); stepFeet(E, dt); P.pose = pose(P, E); E.pose = pose(E, P); for (const [w, o] of [[P, E], [E, P]]) { w._gh = 0; w.tb = tumbleView(w); if (flipBack(w)) { const f0 = w.face; w.face = f0 + Math.PI; w.pose = pose(w, o); w.face = f0; } }
     const far = P.y <= E.y ? P : E, near = far === P ? E : P;
     drawShadow(far); drawShadow(near);
-    drawLegs(far, near); drawLegs(near, far); drawArms(far, near, 'far'); drawArms(near, far, 'far'); drawBody(far); drawBody(near); drawArms(far, near, 'near'); drawArms(near, far, 'near'); drawGripHands(far, near); drawGripHands(near, far); drawTags();
+    const rendered=drawFight3D(far,near),models=rendered?'3d':'classic';
+    if(cv.dataset&&cv.dataset.models!==models)cv.dataset.models=models;
+    if(!rendered){
+      drawLegs(far, near); drawLegs(near, far); drawArms(far, near, 'far'); drawArms(near, far, 'far');
+      drawBody(far); drawBody(near); drawArms(far, near, 'near'); drawArms(near, far, 'near');
+    }
+    drawGripHands(far,near,rendered);drawGripHands(near,far,rendered);drawTags();
     windCue(far,near);windCue(near,far);
     const recoil=.82**(dt*60), headRecoil=.8**(dt*60);
     for (const w of [P, E]) { w.vrx = (w.vrx || 0) * recoil; w.vry = (w.vry || 0) * recoil; w.vhx = (w.vhx || 0) * headRecoil; w.vhy = (w.vhy || 0) * headRecoil; w.walk += hyp(w.vx, w.vy) * dt * 9; }
@@ -4539,7 +5036,10 @@ function boot() {
     const G = grips(P), pushLabel=G===2?'BUMP':G===1?'SURGE':'PUSH';
     const key=guide&&Object.keys(BK).find(k=>BK[k]===guide&&keys[k]);
     const chg=hp ? chargeOf(hp) : !flip && key && keys[key] ? chargeOf({t0:keys['t_'+key]}) : 0;
-    button(BT.push, pushLabel, P.pushing ? 'pushing' : '', down.push ? '#ffa13d' : '#e07d1c', Math.max(P.thrustCD / 0.45, P.shoveCD / 0.75));
+    const surgeCue=G!==1?'':!gripReady(P,P.hl.g?'l':'r')?'grip':!clinch(P,E)?'closer':
+      P.oneLeg||P.legOut||P.stepT?'plant':P.thrustCD>0||P.stagger||P.lock||P.wind?'':'set';
+    button(BT.push, pushLabel, P.pushing ? 'pushing' : surgeCue, down.push ? '#ffa13d' : '#e07d1c',
+      Math.max(P.thrustCD / 0.45, P.shoveCD / 0.75),surgeCue==='set'?'#a0ff94':null);
     button(BT.trip, 'TRIP', '', down.trip ? '#9a63e0' : '#7a46be', P.tripCD / 1.7);
     for (const k of ['l', 'r']) {
       const hd = hand(P, k), b = BT['h' + k], lab = (k === 'l' ? 'L' : 'R') + ' HAND';
@@ -4600,7 +5100,8 @@ function boot() {
       else if (E.wind) hint = CLS(E.wind.sp) === 'F' ? 'Red ▶: he is loading a drive. Swipe a hand ↓ or ← → to use it against him.' : 'Blue ↺: he is loading a throw or pull. Let go of the stick and sink.';
       else if (E.lifted > 0) hint = 'Carry him out, or swipe a hand ↓ to throw him';
       else if (G && ['l','r'].some(k=>hand(P,k).g && gripStress(P,k)>=.85)) hint = 'Grip slipping. Ease your drive or change hands.';
-      else if (G && [P.hl,P.hr].some(h=>h.g && h.age+1e-7<GRIP.rampT)) hint = 'Let the grip settle. Wait for the green bar before a tug or bump.';
+      else if (G && [P.hl,P.hr].some(h=>h.g && h.age+1e-7<GRIP.rampT)) hint = 'Wait for a green bar before a tug, surge or bump.';
+      else if (P.kz?.src==='step') hint = 'He turned you. Step toward him to square up.';
       else if (P.kz?.src==='tug') hint = 'He tugged. Release your drive or take a short step back.';
       else if (P.kz?.src==='bump') hint = 'Step sideways now to recover from the bump.';
       else if (G===2 && E.kz?.d==='back' && setUp(g,E,{t:'lift'})) hint = 'He is on his heels. Swipe a gripping hand up to lift.';

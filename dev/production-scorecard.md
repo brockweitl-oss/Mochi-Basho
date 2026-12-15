@@ -1,6 +1,18 @@
 # Mochi Basho production scorecard
 
-This release extends `b56e6fe`. [Play Mochi Basho](https://brockweitl-oss.github.io/Mochi-Basho/).
+[Play Mochi Basho](https://brockweitl-oss.github.io/Mochi-Basho/).
+
+## Live 3D bouts
+
+This update extends `3a9e65d`. The studio's torso profiles and rounded meshes now move through a bout on a depth-tested WebGL layer. The renderer uses the same feet, grip states, throw paths and replay clock as the illustrated option. Settings → Bout wrestlers switches between the two. A failed graphics context falls back to the illustrated pair.
+
+To interrupt a drive with SURGE, close the gap, settle a single grip and plant both feet. The button reads **set** at full leverage. A premature surge still spends stamina and commits your weight. Step toward an opponent who turned you to square up.
+
+Run `python dev/tests/fight3d.py` for touch and graphics fallback checks, and `node --test dev/tests/surge.test.cjs` for timing, recovery and mirrored inputs. The combined game and server suite includes 113 tests. Physical mobile GPUs, public ranked play and every possible limb overlap remain unverified.
+
+## Previous release
+
+The comparison below covers `b56e6fe` to `3a9e65d`.
 
 ## Combat and opponent decisions
 
