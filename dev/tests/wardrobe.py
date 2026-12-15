@@ -70,6 +70,10 @@ def check(browser, url, width, height, shots):
         choose("lk:belt:9")
         choose("lk:wraps:3")
         photo("belt")
+        choose("dress:tab:1")
+        link = page.locator(".studio-link")
+        assert link.get_attribute("href") == "dev/portrait-studio.html#belt=317a86&skin=d9a06c&build=2"
+        assert link.get_attribute("target") == "_blank"
         choose("dress:tab:3")
         choose("lk:apc:3")
         choose("lk:pat:4")

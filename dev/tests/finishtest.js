@@ -152,6 +152,10 @@ assert.equal(captions.length,1);
 assert.ok(captions[0].t==='!' && captions[0].y>80,'short windup hidden under HUD');
 a.wind=b.wind=null;
 a.hl.g=a.hr.g=true;
+captions.length=0;
+G.controls();
+assert.match(captions.map(c=>c.t).join(' '),/green bar/,'fresh grips need time');
+a.hl.age=a.hr.age=.4;
 for (const [src,ready] of [['charge',false],['thrust',false],['shove',true]]) {
   b.kz={src,d:'back',t:G.g.t,ch:1};
   captions.length=0;

@@ -408,8 +408,42 @@ function boot() {
   const EMLOCK = { cup: ['cup', 'Win a championship in career'], gold: ['gold', 'Win a gold star in career'], rope: ['rope', 'Reach yokozuna in career'] };
   const unl = () => (save.unl = save.unl || {});
   const cleanName = v => { v = String(v || '').replace(/[^A-Za-z\- ]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14); return v ? v.charAt(0).toUpperCase() + v.slice(1) : ''; };
-  function look() { save.look = Object.assign({ skin: 1, belt: 0, trait: 0, hair: 0, mark: 0, wraps: 1, build: 1, low: 'own', apc: 0, em: 0, fr: 0, eyes: 0, brows: 0, blush: 1, pattern: 0, pat: 0, name: 'Mikanmaru' }, save.look || {}); const L = save.look, k = LOOKS.em[L.em]; if (EMLOCK[k] && !unl()[EMLOCK[k][0]]) L.em = 0; return L; }
-  function lookCfg() { const L = look(); return { name: L.name || 'Mikanmaru', color: LOOKS.belt[L.belt], skin: LOOKS.skin[L.skin], trait: LOOKS.trait[L.trait], wideK: LOOKS.build[L.build][1], low: L.low, hair: L.hair, mark: L.mark, wraps: L.wraps, pattern: L.pattern, eyes: L.eyes, brows: L.brows, blush: L.blush }; }
+  // Shape the drawing only. A cosmetic choice must never alter the simulated
+  // weight, collision radius or reach, including on peers with older saves.
+  const frames = [
+    ['Balanced',1,1,1],['Broad shoulders',.94,1.168,1.01],
+    ['Full waist',1.213,.957,1.07],['Thick thighs',.962,1.016,1.197]
+  ];
+  const faceCuts = [
+    ['Round',1,1,.97,.426],['Oval',.908,1.052,.915,.355],
+    ['Square',1.038,.971,1.04,.685],['Plump',1.101,.967,1.015,.465]
+  ];
+  const hairTones = [
+    ['Ink','#645e8b','#353853','#191625','#282033','#493143'],
+    ['Walnut','#ad7956','#74402d','#3c2021','#472124','#7b4432'],
+    ['Copper','#fbb16d','#c86939','#7d3426','#963c28','#c65e31'],
+    ['Silver','#f6ebe0','#bab5c6','#76748e','#696477','#524e60']
+  ];
+  const variant = n => Number.isInteger(n) && n>=0 && n<=3 ? n : 0;
+  function frameArt(base,index){
+    if(!index||base?.frameApplied)return base;
+    const [,belly,chest,leg]=frames[variant(index)];
+    return {...base,frameApplied:true,belly:(base?.belly||1)*belly,
+      chest:(base?.chest||1)*chest,leg:(base?.leg||1)*leg,tall:base?.tall||1};
+  }
+  function look() {
+    const L=save.look=Object.assign({ skin: 1, belt: 0, trait: 0, hair: 0, mark: 0, wraps: 1, build: 1, low: 'own', apc: 0, em: 0, fr: 0, eyes: 0, brows: 0, blush: 1, pattern: 0, pat: 0, name: 'Mikanmaru' },save.look||{});
+    for(const key of ['frameShape','faceCut','hairTone'])L[key]=variant(L[key]);
+    // Old saves and restored slots may point outside the current palettes.
+    for(const key of ['belt','skin','build']){
+      const n=L[key];
+      if(!Number.isInteger(n)||n<0||n>=LOOKS[key].length)L[key]=key==='belt'?0:1;
+    }
+    const k=LOOKS.em[L.em];
+    if(EMLOCK[k]&&!unl()[EMLOCK[k][0]])L.em=0;
+    return L;
+  }
+  function lookCfg() { const L = look(); return { name: L.name || 'Mikanmaru', color: LOOKS.belt[L.belt], skin: LOOKS.skin[L.skin], trait: LOOKS.trait[L.trait], wideK: LOOKS.build[L.build][1], low: L.low, hair: L.hair, mark: L.mark, wraps: L.wraps, pattern: L.pattern, eyes: L.eyes, brows: L.brows, blush: L.blush, frameShape:L.frameShape,faceCut:L.faceCut,hairTone:L.hairTone }; }
   function emblem(c2, k, x, y, r) {
     c2.save(); c2.translate(x, y); c2.lineJoin = 'round'; c2.lineCap = 'round';
     if (k === 'mikan') { c2.fillStyle = '#f08a24'; c2.strokeStyle = '#1d1a1f'; c2.lineWidth = r * 0.12; c2.beginPath(); c2.arc(0, r * 0.1, r * 0.8, 0, TAU); c2.fill(); c2.stroke(); c2.fillStyle = '#3d8f6b'; c2.beginPath(); c2.ellipse(r * 0.25, -r * 0.75, r * 0.4, r * 0.18, -0.5, 0, TAU); c2.fill(); c2.stroke(); }
@@ -461,7 +495,7 @@ function boot() {
   function portrait(c2, x, y, unit, L, o) {
     // Keep the feet on the same platform as a wrestler grows. Apply the
     // career height once, whether or not the cast specifies a horizontal slot.
-    const player = o.you || !o.skin, SH = o.shp || {}, pose = o.pose || 'down';
+    const player = o.you || !o.skin, SH = frameArt(o.shp,player?L.frameShape:o.frameShape)||{}, pose = o.pose || 'down';
     const floor = y + 2.01 * unit;
     const size = Math.min(unit * (o.sc || 1), floor / 4.87, (c2.canvas.height - floor) / .18);
     if (!(size>0)) return;
@@ -470,7 +504,7 @@ function boot() {
     const bk = LOOKS.build[o.build ?? (player ? L.build : 1)][1], skin = o.skin || LOOKS.skin[L.skin];
     const belt = o.black ? '#26262b' : (o.belt || LOOKS.belt[L.belt]);
     const breath = o.breath || 0, nod = o.nod || 0;
-    const mid = 118 * bk * (.34 + .66 * (SH.belly || 1)), broad = 121 * bk * (.55 + .45 * (SH.chest || 1)) + 2*breath;
+    const mid = 118 * bk * (.34 + .66 * (SH.belly || 1)), broad = 121 * bk * (.35 + .65 * (SH.chest || 1)) + 2*breath;
     const up = o.up || 0, mood = o.mood || (up > .5 ? 'grin' : 'neutral');
     const tr = o.trait || (player ? LOOKS.trait[L.trait] : 'none');
     const eyes = o.eyes ?? (player ? L.eyes : 0), brows = o.brows ?? (player ? L.brows : SH.brow || 0);
@@ -664,7 +698,8 @@ function boot() {
       ctx=c2;
       head3(0,0,RIKISHI_HEAD * 112,null,null,null,{
         state:'portrait',side:1,st:1,skin,trait:tr,hair:style,grey:o.grey,mark,
-        eyes,brows,blush,mood,blink:o.blink||0,tilt:nod*.14,turn:(o.greeting||0)*.14
+        eyes,brows,blush,mood,blink:o.blink||0,tilt:nod*.14,turn:(o.greeting||0)*.14,
+        faceCut:player?L.faceCut:o.faceCut,hairTone:player?L.hairTone:o.hairTone
       },false);
     } finally {
       ctx=pen;
@@ -1130,36 +1165,81 @@ function boot() {
   const outfits = [
     ['Citrus',0,0,0,0,0,0,0], ['Sea spray',10,4,1,8,1,1,3],
     ['Sunset',1,7,2,1,3,3,0], ['Snow bear',8,8,3,4,4,2,2],
-    ['Plum bloom',11,2,2,9,6,4,2], ['Thunder',7,11,3,10,5,3,0]
+    ['Plum bloom',11,2,2,9,6,4,2], ['Thunder',7,11,3,10,5,3,0],
+    ['Harvest',13,1,1,2,7,3,0], ['Night tide',12,9,3,0,1,4,3], ['Cranberry',15,3,2,11,9,1,1]
   ];
   const outfitKeys = ['belt','trait','pattern','apc','em','pat','fr'];
+  const fullLookKeys=[...outfitKeys,'wraps','skin','build','frameShape','faceCut','hairTone','hair','mark','eyes','brows','blush'];
   function dress(action) {
     const [,op,num]=action.split(':'), i=+num, L=look();
     const offset=op==='tab'?0:panel.scrollTop;
     if(op==='tab') fitting=i;
     else {
-      const slots=save.outfits || (save.outfits=[]);
-      if(op==='save') slots[i]=outfitKeys.map(key=>L[key]);
+      // Keep outfit-only saves interchangeable with earlier versions.
+      // Full looks include the body and wraps but never the career or name.
+      const full=op==='capture'||op==='restore', fields=full?fullLookKeys:outfitKeys;
+      const slots=full?(save.fullLooks ||= []):(save.outfits ||= []);
+      if(op==='save'||op==='capture') slots[i]=fields.map(key=>L[key]);
       else {
         const values=op==='style'?outfits[i].slice(1):slots[i];
-        if(values) outfitKeys.forEach((key,n)=>{L[key]=values[n];});
+        if(Array.isArray(values))fields.forEach((key,n)=>{if(values[n]!=null)L[key]=values[n];});
       }
       store();
     }
     toLook(); panel.scrollTop=offset;
   }
+  function lookSlots(full){
+    const slots=(full?save.fullLooks:save.outfits)||[];
+    return '<div class="wardrobe">'+[0,1,2].map(i=>{
+      const item=slots[i], number=i+1;
+      const load=full?'restore':'wear', write=full?'capture':'save';
+      const chip=item?'<i style="--a:'+LOOKS.belt[item[0]]+';--b:'+LOOKS.apc[item[3]]+'"></i>':'';
+      const apply=item?'<button data-a="dress:'+load+':'+i+'">'+chip+(full?'Use look ':'Wear ')+number+'</button>':'';
+      return '<div>'+apply+'<button data-a="dress:'+write+':'+i+'">'+(item?'Replace ':'Save to ')+number+'</button></div>';
+    }).join('')+'</div>';
+  }
+  // The right display becomes a close-up when editing facial features. The
+  // full figure on the left still turns so the player can inspect the knot.
+  function faceStudy(pen,w,blink,nod){
+    const previous=ctx;pen.save();
+    try{
+      ctx=pen;
+      const x=533,y=207+nod*4;
+      ctx.beginPath();ctx.arc(x,181,167,0,TAU);ctx.clip();
+      const wash=ctx.createLinearGradient(0,20,0,349);
+      wash.addColorStop(0,'#264355');wash.addColorStop(.7,'#d3965f');wash.addColorStop(1,'#533548');
+      ell(x,181,167,167,wash,'#facd85',5);
+      ell(x,y+160,151,100,w.skin,OUT,4);
+      ell(x,y+75,65,43,'#7731244f');
+      head3(x,y,87,null,null,null,{...w,state:'portrait',blink,tilt:.047,turn:0},false);
+    }finally{ctx=previous;pen.restore();}
+  }
   function toLook() {
     const L = look(), st = career.st(), sw = (key, arr, col) => `<div class="sw">${arr.map((v, i) => `<button data-a="lk:${key}:${i}" class="${L[key] === i ? 'on' : ''}" style="background:${col ? col(v) : v}" aria-label="${key} ${i + 1}"></button>`).join('')}</div>`, tx = (key, arr, lab, dis) => `<div class="sw">${arr.map((v, i) => `<button data-a="lk:${key}:${i}" class="tx ${L[key] === i ? 'on' : ''}"${dis && dis(i) ? ' disabled' : ''}>${lab(v, i)}</button>`).join('')}</div>`;
     if (L.fr === 4 && !st.oz) L.fr = 0;
+    // The standalone preview accepts only palette values and a rough silhouette.
+    const studioPath = window.claude || document.querySelector('meta[name="mochi-ranked"]')
+      ? 'https://brockweitl-oss.github.io/Mochi-Basho/dev/portrait-studio.html'
+      : 'dev/portrait-studio.html';
+    const studioShape = L.frameShape===2 || L.build===2 ? 2 : L.build===0 ? 3 : 0;
+    const previewUrl = `${studioPath}#belt=${LOOKS.belt[L.belt].slice(1)}&skin=${LOOKS.skin[L.skin].slice(1)}&build=${studioShape}`;
     const pages = [
       `<p class="lbl">Coordinated outfits</p><div class="wardrobe">${outfits.map(([label,belt,trait,weave,apron],i)=>`<button data-a="dress:style:${i}"><i style="--a:${LOOKS.belt[belt]};--b:${LOOKS.apc[apron]}"></i>${label}</button>`).join('')}</div>
-        <p class="lbl">Saved outfits</p><div class="wardrobe">${[0,1,2].map(i=>{
-          const item=(save.outfits||[])[i];
-          return `<div>${item?`<button data-a="dress:wear:${i}"><i style="--a:${LOOKS.belt[item[0]]};--b:${LOOKS.apc[item[3]]}"></i>Wear ${i+1}</button>`:''}
-          <button data-a="dress:save:${i}">${item?'Replace':'Save to'} ${i+1}</button></div>`;
-        }).join('')}</div><p class="small">Outfits save your charm, belt and ceremonial apron. Your face, build and name stay the same.</p>`,
-    `    <p class="lbl">Ring name</p><div class="btns"><button data-a="lk:nb">${String(lookFrom === 'c' && save.career ? save.career.name : L.name).replace(/[&<>"']/g, '')}<small>Change, build or randomize</small></button></div>
-    <p class="lbl">Skin</p>${sw('skin', LOOKS.skin)}<p class="lbl">Build</p>${tx('build', LOOKS.build, v => v[0])}<p class="lbl">Hair</p>${tx('hair',['Chonmage','Ginkgo fan','High knot'],v=>v)}
+        <p class="lbl">Saved outfits</p>${lookSlots(false)}
+        <p class="small">Save just the charm, belt and ceremonial apron.</p>
+        <p class="lbl">Full looks</p>${lookSlots(true)}
+        <p class="small">Includes your outfit, wraps, face, hair and build. Your ring name and career stay the same.</p>`,
+    `<a class="studio-link" href="${previewUrl}" target="_blank" rel="noopener noreferrer">
+        <strong>3D portrait studio ↗</strong>
+        <small>Try your colors in a new tab. Preview only.</small>
+      </a>
+      <p class="lbl">Ring name</p><div class="btns"><button data-a="lk:nb">${String(lookFrom === 'c' && save.career ? save.career.name : L.name).replace(/[&<>"']/g, '')}<small>Change, build or randomize</small></button></div>
+    <p class="lbl">Skin</p>${sw('skin', LOOKS.skin)}<p class="lbl">Build</p>${tx('build', LOOKS.build, v => v[0])}
+      <p class="lbl">Proportions</p>${tx('frameShape',frames,v=>v[0])}
+      <p class="small">Appearance only. Weight, reach and strength stay the same.</p>
+      <p class="lbl">Face shape</p>${tx('faceCut',faceCuts,v=>v[0])}
+      <p class="lbl">Hair</p>${tx('hair',['Chonmage','Ginkgo fan','High knot'],v=>v)}
+      <p class="lbl">Hair color</p>${tx('hairTone',hairTones,v=>v[0])}
       <p class="lbl">Topknot charm</p>${tx('trait', LOOKS.trait, v => cap(v))}<p class="lbl">Face details</p>${tx('mark',['None','Freckles','Cheek stripes','Beauty spot'],v=>v)}
       <p class="lbl">Eyes</p>${tx('eyes', LOOKS.eyes, v => v)}<p class="lbl">Eyebrows</p>${tx('brows', LOOKS.brows, v => v)}<div class="sw"><button data-a="lk:blush:x" class="tx on">Rosy cheeks: ${L.blush ? 'on' : 'off'}</button></div>
 `,
@@ -1173,7 +1253,7 @@ function boot() {
     ];
     show(`<div class="fitting"><div class="fitting-preview"><p class="eyebrow">Your wrestler</p>
       <h2>${cleanName(lookFrom==='c' && save.career ? save.career.name : L.name)}</h2>
-      <div class="fitting-stage"><canvas id="pv" width="720" height="396" aria-label="Ring and ceremonial outfits"></canvas>
+      <div class="fitting-stage"><canvas id="pv" width="720" height="396" aria-label="${fitting===1?'Ring and face close-up':'Ring and ceremonial outfits'}"></canvas>
         <button type="button" class="turn-left" aria-label="Turn wrestler left">‹</button>
         <button type="button" class="turn-right" aria-label="Turn wrestler right">›</button>
       </div>
@@ -1195,6 +1275,7 @@ function boot() {
       for (const radius of [135,141]) {
         studio.beginPath(); studio.arc(x,166,radius,0,TAU); studio.stroke();
       }
+      if(!ring&&fitting===1)continue;
       const pad=(v,r,h,col,width=0)=>{
         studio.beginPath(); studio.ellipse(x,v,r,h,0,0,TAU);
         if (width) { studio.lineWidth=width; studio.strokeStyle=col; studio.stroke(); }
@@ -1235,10 +1316,11 @@ function boot() {
       pen.drawImage(stage,0,0);
       yaw=still?viewAngle:lerp(yaw,viewAngle,.42);
       previewFighter(pen,fighter,yaw);
-      portrait(pen,532,207,60,L,{...body,apron:true,up:.81+.06*breathe,breath:breathe,
+      if(fitting===1)faceStudy(pen,fighter,blink,nod);
+      else portrait(pen,532,207,60,L,{...body,apron:true,up:.81+.06*breathe,breath:breathe,
         blink,nod,greeting:nod*Math.sin(wave*TAU*2.5)});
       pen.font='bold 22px system-ui'; pen.textAlign='center'; pen.fillStyle='#ffe3b2';
-      pen.fillText(bd?bd.txt:'Ring',188,382,320); pen.fillText('Ceremony',532,382);
+      pen.fillText(bd?bd.txt:'Ring',188,382,320); pen.fillText(fitting===1?'Face':'Ceremony',532,382);
     }
     model(performance.now());
   }
@@ -1284,10 +1366,18 @@ function boot() {
   }
   function netAct(a) { net.seq++; net.acts.push(Object.assign({ q: net.seq }, a)); if (net.acts.length > (net.ranked ? 32 : 10)) net.acts.shift(); netPub(); }
   function other() { if (!net.nr) return null; try { for (const p of net.nr.peers()) if (!p.isMe && p.presence && p.presence.role === (net.role === 'host' ? 'guest' : 'host')) return p; } catch (e) { } return null; }
-  function netPub(snap) { if (!net.nr) return; try { const L = lookCfg(), o = { role: net.role, nm: String(L.name).slice(0, 14), lk: [L.color, L.skin, L.trait, L.wideK || 1, L.pattern, L.eyes, L.blush, L.hair, L.mark, L.wraps, L.brows] }; if (net.role === 'guest') { o.readyBout = net.guestReady ? net.gbid : null; o.acts = net.acts; o.inp = net.inp; o.pe = net.hpt || 0; o.ph = net.hpt ? Date.now() - net.hptAt : 0; } else { o.s = snap || null; o.pt = Date.now(); o.rt = Math.round(net.rtt || 0); } net.nr.presence(o).catch(() => { }); } catch (e) { } }
-  const cfgOf = pr => { const lk = Array.isArray(pr.lk) ? pr.lk : []; const ok = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); return { name: cleanName(pr.nm) || 'Opponent', arche: 'human', skill: 1, str: 1, mass: 135, color: ok(lk[0]) ? lk[0] : '#2f6fb0', skin: ok(lk[1]) ? lk[1] : '#f3c9a0', trait: TRAITS.concat(LOOKS.trait).includes(lk[2]) ? lk[2] : 'none', wideK: clamp(+lk[3] || 1, 0.9, 1.1), pattern: clamp(lk[4]|0,0,3), eyes: clamp(lk[5]|0,0,3), blush: lk[6] === 0 ? 0 : 1, hair:clamp(lk[7]|0,0,2), mark:clamp(lk[8]|0,0,3), brows:clamp(lk[10]|0,0,3), wraps:lk[9]==null?1:clamp(lk[9]|0,0,3), pref: 'r' }; };
+  // New appearance fields are appended, preserving the earlier room packet.
+  function peerLook(l){
+    return [l.color,l.skin,l.trait,l.wideK||1,l.pattern,l.eyes,l.blush,l.hair,l.mark,l.wraps,l.brows,
+      l.frameShape,l.faceCut,l.hairTone];
+  }
+  function netPub(snap) { if (!net.nr) return; try { const L = lookCfg(), o = { role: net.role, nm: String(L.name).slice(0, 14), lk: peerLook(L), pref:save.pref==='l'?'l':'r' }; if (net.role === 'guest') { o.readyBout = net.guestReady ? net.gbid : null; o.acts = net.acts; o.inp = net.inp; o.pe = net.hpt || 0; o.ph = net.hpt ? Date.now() - net.hptAt : 0; } else { o.s = snap || null; o.pt = Date.now(); o.rt = Math.round(net.rtt || 0); } net.nr.presence(o).catch(() => { }); } catch (e) { } }
+  const cfgOf = pr => { const lk = Array.isArray(pr.lk) ? pr.lk : []; const ok = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); return { name: cleanName(pr.nm) || 'Opponent', arche: 'human', skill: 1, str: 1, mass: 135, color: ok(lk[0]) ? lk[0] : '#2f6fb0', skin: ok(lk[1]) ? lk[1] : '#f3c9a0', trait: TRAITS.concat(LOOKS.trait).includes(lk[2]) ? lk[2] : 'none', wideK: clamp(+lk[3] || 1, 0.9, 1.1), pattern: clamp(lk[4]|0,0,3), eyes: clamp(lk[5]|0,0,3), blush: lk[6] === 0 ? 0 : 1, hair:clamp(lk[7]|0,0,2), mark:clamp(lk[8]|0,0,3), brows:clamp(lk[10]|0,0,3), wraps:lk[9]==null?1:clamp(lk[9]|0,0,3), frameShape:variant(lk[11]), faceCut:variant(lk[12]), hairTone:variant(lk[13]), pref: pr.pref==='l'?'l':'r' }; };
   function unpackW(w, a, gt) { if (!Array.isArray(a) || a.length < 43) return; const n = i => +a[i] || 0; w.x = n(0); w.y = n(1); w.face = n(2); w.lx = n(3); w.ly = n(4); w.h = n(5); w.state = a[6] ? 'fall' : 'stand'; w.fallT = n(7); w.fdx = n(8); w.fdy = n(9);
-    for (const [k, i] of [['l', 10], ['r', 11]]) { const d = hand(w, k), q = a[i] || []; d.g = !!q[0]; d.pos = q[1] === 1 ? 'in' : q[1] === 2 ? 'out' : null; d.reach = +q[2] || 0; d.mk = +q[3] || 0; d.want = !!q[4]; d.shoot = +q[5] || 0; }
+    for (const [k, i] of [['l', 10], ['r', 11]]) { const d = hand(w, k), q = a[i] || []; d.g = !!q[0]; d.pos = q[1] === 1 ? 'in' : q[1] === 2 ? 'out' : null; d.reach = +q[2] || 0; d.mk = +q[3] || 0; d.want = !!q[4]; d.shoot = +q[5] || 0;
+      d.age=d.g?clamp(q[6]==null ? .25:+q[6]||0,0,120):0;
+      d.load=d.g?clamp(+q[7]||0,0,100000):0; d.spike=0;
+    }
     w.armT = n(12); w.armSide = a[13] === -1 ? -1 : 1; w.armBoth = !!a[14]; w.armHigh = n(15); w.mode = typeof a[16] === 'string' ? a[16] : null; w.modeT = gt - n(17); w.wind = Array.isArray(a[18]) ? { t: +a[18][0] || 0, dur: +a[18][1] || 1, sp: { t: String(a[18][2]), dir: a[18][3] || null, k: a[18][4] || null } } : null;
     w.kickT = n(19); w.kickK = a[20] === 'l' ? 'l' : 'r'; w.legOut = n(21); w.oneLeg = n(22); w.lifted = n(23); w.open = n(24); w.stagger = n(25); w.st = n(26); w.wt = n(27); w.launched = !!a[28]; w.edgeBrace = !!a[29]; w.nx = n(30); w.ny = n(31); w.d = n(32);
     const od = a[33] || []; w.ott = { l: !!od[0], r: !!od[1] }; w.draw = { l: !!od[2], r: !!od[3] }; w.pushing = !!a[34]; w.loseT = n(35) >= 0 ? n(35) : null; w.last = { act: typeof a[36] === 'string' ? a[36] : null, t: gt - n(37), throwK: a[49] === 'l' || a[49] === 'r' ? a[49] : null }; w.big = Array.isArray(a[38]) ? { act: String(a[38][0]), t: gt - (+a[38][1] || 0) } : null; w.hip = n(39); w.hipBump = n(40); w.vx = n(41); w.vy = n(42); if (a.length >= 49) { w.side = a[43]; w.sp = n(44); w.kiai = !!a[45]; w.fallKind = a[46]; w.bowK = n(47); w.walk = n(48); } w.launchStyle = a[50] || null; w.launchT = gt - (a[51] == null ? 9 : n(51));
@@ -1295,7 +1385,8 @@ function boot() {
     const setup = a[52];
     w.kz = Array.isArray(setup) && ['fwd','back','side'].includes(setup[0]) ?
       { d: setup[0], t: gt - clamp(+setup[1] || 0, 0, TUNE.kzWin),
-        src: ['pin','wheel','reversal'].includes(setup[2]) ? setup[2] : null } : null;
+        src: ['pin','wheel','reversal','bump','tug','step','break','charge','swat','thrust','thrust2','shove','throw','pullthrow','nodowa','pull','read','circle','punish','slip'].includes(setup[2]) ? setup[2] : null } : null;
+    if(w.kz && setup[3]) w.kz.ch=1;
     w.brace = a[53] == null ? w.h < 0.2 && w.wt < 0.3 : !!a[53];
     w.mom = clamp(n(54), 0, 1);
     w.stepT = clamp(n(55), 0, 0.2);
@@ -1310,8 +1401,8 @@ function boot() {
   function snapshot() { return { b: net.bid, ready: !!net.hostReady, score: net.score, ph: phase, t: r3(g.t), ven: VEN, sk: sk && sk.t != null ? [sk.go != null ? 1 : 0, r3(sk.t), r3(sk.a1), r3(sk.a2)] : 0, d: dec ? [dec.d.W === P ? 'a' : dec.d.W === E ? 'b' : 0, dec.d.kim || 0, dec.shown ? 1 : 0, dec.d.rematch ? 1 : 0, dec.d.mono ? 1 : 0] : 0, a: Sim.packW(P, g.t), z: Sim.packW(E, g.t), ev: net.evBuf, gy: [r3(GY.x), r3(GY.y)] }; }
   function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, ranked: false, requeue: null, rating: null, standing: null, peerT: 0, score: [0, 0], announcedBout: -1, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
   function netLost() { const was = net.role; netLeave(); g = null; phase = 'title'; skipBtn.hidden = true; show(`<h2>Match over</h2><p class="lede">${was === 'guest' ? 'The host' : 'Your opponent'} left, or the connection dropped.</p><div class="btns"><button data-a="online" class="primary">Back to head to head</button><button data-a="title">Title</button></div>`); }
-  function prepW(w) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); w.shp = w.shp || { belly: 1, chest: 1, leg: 1, tall: 1 }; w.sek = true; w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
-  function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), me = Object.assign(cfgOf({ nm: lookCfg().name, lk: [lookCfg().color, lookCfg().skin, lookCfg().trait, lookCfg().wideK, lookCfg().pattern, lookCfg().eyes, lookCfg().blush, lookCfg().hair, lookCfg().mark, lookCfg().wraps, lookCfg().brows] }), {}); mode = 'online'; g = newGame(hostCfg, net.ranked ? net.selfCfg : me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 0 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
+  function prepW(w) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); w.shp = w.shp || { belly: 1, chest: 1, leg: 1, tall: 1 }; w.shp = frameArt(w.shp,w.frameShape); w.sek = true; w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
+  function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), mine=lookCfg(), me=cfgOf({nm:mine.name,lk:peerLook(mine),pref:save.pref}); mode = 'online'; g = newGame(hostCfg, net.ranked ? net.selfCfg : me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 0 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
   function guestTick() {
     const o = other(); if (!o) { if (net.peerT && time - net.peerT > 5) netLost(); return; } net.peerT = time;
     if (o.presence.pt && o.presence.pt !== net.hpt) { net.hpt = o.presence.pt; net.hptAt = Date.now(); } net.grt = +o.presence.rt || 0;
@@ -1427,7 +1518,7 @@ function boot() {
       peer = null; latest = 0; lastInput = lastEdges = ''; g = null; phase = 'title'; skipBtn.hidden = true;
       net.gbid = -1; net.acts = []; net.announcedBout = -1; net.peerT = 0; net.score = [0, 0];
       const me = lookCfg();
-      ws.send(JSON.stringify({ type: 'queue', name: me.name, color: me.color, skin: me.skin, trait: me.trait, pattern: me.pattern, eyes: me.eyes, blush: me.blush, hair: me.hair, mark: me.mark, wraps: me.wraps, brows: me.brows }));
+      ws.send(JSON.stringify({ type: 'queue', name: me.name, color: me.color, skin: me.skin, trait: me.trait, pattern: me.pattern, eyes: me.eyes, blush: me.blush, hair: me.hair, mark: me.mark, wraps: me.wraps, brows: me.brows, frameShape:me.frameShape,faceCut:me.faceCut,hairTone:me.hairTone,wideK:me.wideK }));
     };
     ws.onclose = () => finishRanked('Connection closed. Rejoin the queue to play.');
     ws.onmessage = event => {
@@ -1436,7 +1527,7 @@ function boot() {
       if ('standing' in m) net.standing = m.standing;
       if (m.type === 'queued') show(`<p class="eyebrow">Ranked · Best of three</p><h2>Ranked queue</h2><p class="ob-rating">Rating · ${net.rating}</p>${standingLine(net.standing)}<p class="ob-wait" role="status">Waiting for an opponent</p><p class="small">First to two bout wins. Once paired, leaving forfeits the match.</p><div class="btns"><button data-a="onleave">Cancel</button></div>`);
       if (m.type === 'paired') {
-        peer = { presence: { role: 'host', nm: m.opponent.name, lk: [m.opponent.color, m.opponent.skin, m.opponent.trait, 1, m.opponent.pattern, m.opponent.eyes, m.opponent.blush, m.opponent.hair, m.opponent.mark, m.opponent.wraps, m.opponent.brows] } };
+        peer = { presence: { role: 'host', nm: m.opponent.name, lk: peerLook(m.opponent) } };
         net.selfCfg = m.self;
       }
       if (m.type === 'ended') finishRanked(m.forfeit ? 'Your opponent left. You win by forfeit.' : m.rated ? (m.won ? 'You won by forfeit.' : 'You forfeited the series.') : 'Match closed without a result. Your rating is unchanged.');
@@ -1617,7 +1708,7 @@ function boot() {
     { n: 'Force him out', h: 'Keep both hands on. Hold the stick toward him and drive him over the straw.', out: 1 },
     { n: 'Pull him down', h: 'He leans hard on you. Swipe PUSH away from him to slap him down.', ok: () => P.last.act === 'slap' && g.t - P.last.t < 0.3, foe: { name: 'Oshi-kun', arche: 'pusher', mass: 128, skill: 0.12, str: 0.75, color: '#c0392b', skin: '#f3c9a0', pref: 'r' } },
     { n: 'Throw him', h: 'Grab the belt, then swipe a gripping HAND down to throw.', ok: () => !!(P.big && NAGE[P.big.act] && g.t - P.big.t < 0.4) },
-    { n: 'Set up, then throw', h: 'Hold his belt. Tap that HAND to tug him forward, then swipe it down at once. A set-up throw is fast and strong.', ok: () => lf('comboP') },
+    { n: 'Set up, then throw', h: 'Wait for a green inside grip. Tap that HAND to tug, then swipe it down. A set-up throw is fast and strong.', ok: () => lf('comboP') },
     { n: 'Read the throw', h: 'A blue ↺ over his head means a throw is coming. Let go of the stick and sink before it lands.', drill: () => { E.hr.want = true; if (E.hr.g && !E.wind && g.t > (lesson.nx || 0)) { lesson.nx = g.t + 2.6; cmd(g, E, P, { t: 'hand', k: 'r', dir: 'side' }); } }, ok: () => lf('deniedE') || lf('perfectE') },
     { n: 'Use his drive', h: 'A red ▶ means he is loading a shove. Swipe PUSH away from him and pull him down as he comes.', drill: () => { E.hr.want = E.hl.want = false; if (!E.wind && inReach(E, P) && g.t > (lesson.nx || 0)) { lesson.nx = g.t + 2.6; cmd(g, E, P, { t: 'shove' }); } }, ok: () => lf('caughtP') || lf('answerP') },
     { n: 'Chain two', h: 'Land one heavy move, then another inside a second: tug and throw, then shove.', ok: () => (P.chain || 0) >= 2 && g.t - (P.chainT || -9) < 0.5 },
@@ -1656,11 +1747,12 @@ function boot() {
   }
   // Stable mornings use live controls and the same 120 Hz physics as a bout.
   // Keep the score on the drill, never on the wrestler or the network state.
-  function morningStart(kind, scores) {
+  function morningStart(kind, scores, tier=0) {
     sk=null; phase='bout'; banner=null; acc=stall=0; guide=pend=null;
     skipBtn.textContent='Finish set';
     const i=scores.length;
-    g.trial={kind,i,scores,limit:kind==='feet'?4:6,delay:[1.6,.95,2.1][i],distance:0};
+    const delay=[[1.6,.95,2.1],[1.1,1.9,1.56],[1.7,1.23,2.38],[1.46,2.16,1.84]][tier][i];
+    g.trial={kind,i,scores,tier,limit:kind==='feet'?4:6-tier*(kind==='push' ? .32:.65),delay,distance:0};
     g.tachi=1; P.x=kind==='feet'?-1.82:-.45; E.x=P.x+P.rad+E.rad;
     P.launched=E.launched=true; P.launchT=E.launchT=-2;
     step(g,0);
@@ -1682,11 +1774,11 @@ function boot() {
     if (t.kind==='feet') {
       // The last partner steps in without driving before the actual burst.
       E.pushing=g.t>=t.delay;
-      const fake=t.i===2 && g.t>.82 && g.t<1.09;
+      const fake=(t.i===2 && g.t>.82 && g.t<1.09)||(t.tier>=2 && t.i>0 && g.t>.45 && g.t<.64);
       E.sx=E.pushing?E.nx:fake?-.6:0; E.sy=E.pushing?E.ny:0;
     } else if (t.kind==='teppo') {
       if (t.i===1) E.sx=-.26;
-      if (t.i===2 && !t.sent && g.t>=1.65) {
+      if (t.i===2 && !t.sent && g.t>=[1.65,1.35,2.18,1.02][t.tier]) {
         // Commit high enough for a tired recruit to interrupt the shove.
         E.sx=-.79;
         t.sent=cmd(g,E,P,{t:'shove',charge:1});
@@ -1699,12 +1791,14 @@ function boot() {
     const has=(key,w)=>g.ev.some(e=>e.t===key&&e.w===w);
     let pass=false, miss=false, tip, win, coach;
     if (t.kind==='teppo') {
-      const ready=P.jab && g.t-P.jabT<TUNE.jabWin;
+      const window=TUNE.jabWin-.125*t.tier;
+      const ready=P.jab && g.t-P.jabT<window;
       if (!i) {
         pass=has('hit',E)&&P.last.act==='thrust';
         tip='Tap '+push+' once at close range'; win='Clean strike'; coach='Get closer, then tap '+push;
       } else if (i===1) {
-        pass=has('onetwo',P);
+        pass=has('onetwo',P)&&(!t.tier||P.jabT-t.prevJab<window);
+        t.prevJab=P.jabT;
         tip=ready?(P.thrustCD>0?'Wait a beat…':'Tap '+push+' again now'):'Tap '+push+' twice, a beat apart';
         win='One-two'; coach='Pause briefly between taps';
       } else {
@@ -1717,9 +1811,10 @@ function boot() {
     } else if (t.kind==='belt') {
       // Pull-downs and throws also set pullT. Only credit a real belt tug.
       if(g.ev.some(e=>e.t==='tech' && e.w===P && e.name==='tug')) t.tugAt=P.pullT;
-      const n=ins(P), tugged=t.tugAt!=null && t.tugAt===P.pullT && g.t-t.tugAt<1.25;
+      const n=ins(P), tugged=t.tugAt!=null && t.tugAt===P.pullT && g.t-t.tugAt<1.25-.22*t.tier;
       pass=i===0?n>0:i===1?n===2:tugged&&E.kz?.src==='bump'&&E.kz.t>=P.pullT;
       tip=!i?'Tap '+left+' for an inside grip':n<2?'Take both grips · '+left+' + '+right:
+        !tugged&&(!gripReady(P,'l')||!gripReady(P,'r'))?'Wait for two green bars':
         tugged?'Tap '+kt('BUMP')+' now!':'Tap '+right+' again to tug';
       win=['Inside grip','Double inside','Tug into bump'][i];
       coach=i===2?'Tug, then bump with both grips':'Let him come close before reaching';
@@ -1728,17 +1823,17 @@ function boot() {
       if (P.plantReady) t.gold=true;
       pass=E.kz?.src==='reversal';
       const moved=hyp(P.sx,P.sy)>=.2||P.pushing;
-      miss=P.plantT===-1||(!t.gold&&moved);
+      miss=P.plantT===-1||(!t.gold&&moved)||(P.plantReady&&g.t-P.plantT>TUNE.plantMax-.037*t.tier);
       tip=P.plantReady?(padOn?'Left stick right now':kbd?'Press D now':'Slide right now'):
         i===2?'Ignore the fake · wait for gold':'Release all controls until gold';
       win='Drive reversed'; coach=!t.gold&&moved?'Too early · wait for gold':moved?'Step straight into him':'Step on the gold signal';
     } else {
-      const goal=[.32,.55,.36*P.stMax][i], low=P.sx>=.25&&P.sx<=.66&&P.h<.3;
+      const goal=[.32,.55,.36*P.stMax][i]*(1+(i ? .04 : .09)*t.tier), low=P.sx>=.25&&P.sx<=.66&&P.h<.3;
       const valid=P.wasPush && (i===0 || (i===1 ? P.sx>.25 : low));
       if (valid) t.distance+=i ? Math.max(0,E.x-(t.lastX??E.x)) : g.t-(t.lastT??g.t);
       t.lastX=E.x; t.lastT=g.t;
       pass=t.distance>=goal;
-      miss=i===2 && P.st<P.stMax-.22;
+      miss=i===2 && P.st<P.stMax-(.22-.005*t.tier);
       const move=padOn?'stick →':kbd?'D':'slide →', light=padOn?'LT + stick →':kbd?'Z + D':'half stick →';
       tip='Hold '+push+(i?' then '+(i===1?move:light):'')+' · '+Math.min(100,Math.floor(100*t.distance/goal))+'%';
       win=['First drive','Steady advance','Low and efficient'][i];
@@ -1950,12 +2045,12 @@ function boot() {
       P.manualMoves={...cb.o.sk};
       if(cb.o.drill) P.manualMoves[cb.o.drill]=1;
     }
-    for (const w of [P, E]) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); if (!w.shp) w.shp = w === E ? shapeOf(w.arche, ((w.name || 'x').length * 0.173 + (w.mass % 17) / 17) % 1) : { belly: 1, chest: 1, leg: 1, tall: 1 }; if (w.sek == null) w.sek = mode !== 'career'; if (w === P) { const L = look(); w.hair=L.hair; w.brows=L.brows; w.mark=L.mark; w.wraps=L.wraps; w.pattern = cb && !w.sek && L.low === 'black' ? 0 : L.pattern; w.eyes = L.eyes; w.blush = L.blush; if (L.brows) w.shp = Object.assign({}, w.shp, { brow: L.brows === 3 ? 2 : 1 }); } w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
+    for (const w of [P, E]) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); if (!w.shp) w.shp = w === E && mode!=='online' ? shapeOf(w.arche, ((w.name || 'x').length * 0.173 + (w.mass % 17) / 17) % 1) : { belly: 1, chest: 1, leg: 1, tall: 1 }; if (w.sek == null) w.sek = mode !== 'career'; if (w === P) { const L = look(); w.frameShape=L.frameShape; w.faceCut=L.faceCut; w.hairTone=L.hairTone; w.hair=L.hair; w.brows=L.brows; w.mark=L.mark; w.wraps=L.wraps; w.pattern = cb && !w.sek && L.low === 'black' ? 0 : L.pattern; w.eyes = L.eyes; w.blush = L.blush; if (L.brows) w.shp = Object.assign({}, w.shp, { brow: L.brows === 3 ? 2 : 1 }); } w.shp=frameArt(w.shp,w.frameShape); w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
     if (mode === 'practice') { skipBtn.textContent = 'Exit practice'; skipBtn.hidden = false; }
     if (cb) { cb.used = 0; cb.evidence = new Set(); if (!cb.o.term && cb.o.drill !== '_') g.drillId = cb.o.drill; if (cb.o.drill) { skipBtn.textContent = 'End drill'; skipBtn.hidden = false; } }
     GY.x = 0; GY.y = -1.5;
     { const sp2 = mode === 'practice' || (cb && cb.o.spar); VEN = sp2 ? -1 : cb && cb.o.basho != null ? cb.o.basho : mode === 'basho' ? (save.bv || 0) % 6 : Math.floor(Math.random() * 6); BOUT = sp2 ? { div: 0, n: 9, kensho: 0 } : cb ? { div: cb.o.div != null ? cb.o.div : 6, n: cb.o.n != null ? cb.o.n : 1, kensho: cb.o.kensho || 0, boss: !!f.boss } : mode === 'basho' ? { div: 6, n: foeIdx >= 11 ? -2 : 1, kensho: 2 + Math.floor(foeIdx / 2) + (foeIdx >= 12 ? 6 : 0) } : { div: 6, n: 1, kensho: Math.floor(Math.random() * 5) }; gyRobe = ['#3c5a8c', '#6b2a2a', '#2f5a45', '#5a4a7a', '#8a6a2a', '#2a4a6a', '#7a3a5a'][Math.floor(Math.random() * 7)]; }
-    if (cb?.o.morning) return morningStart(cb.o.morning,cb.o.scores||[]);
+    if (cb?.o.morning) return morningStart(cb.o.morning,cb.o.scores||[],cb.o.tier||0);
     const goRit = () => {
     if (save.ritual && !rematch && mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar)) { phase = 'ritual'; rit = { i: 0, steps: ['shiko', 'shiko', 'salt', 'clap'], q: [], v: 0, hold: false, wait: 0, downs: [] }; skipBtn.textContent = 'Skip ritual'; skipBtn.hidden = false; say(f.name, 'approaches the ring', 1.6); sfx.clack(); }
     else { phase = 'walk'; walkT = 0; }
@@ -3403,19 +3498,19 @@ function boot() {
     ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(m,n,a,b);
     ctx.lineWidth=width;ctx.strokeStyle=col;ctx.stroke();
   }
-  function lacquer(x,y,r,grey) {
+  function lacquer(x,y,r,tone) {
     const g=ctx.createRadialGradient(x-.28*r,y-.43*r,.05*r,x,y,r);
-    if(grey){g.addColorStop(0,'#f6ebe0');g.addColorStop(.48,'#a39eb3');g.addColorStop(1,'#565264');return g;}
-    g.addColorStop(0,'#645e8b');g.addColorStop(.31,'#353853');
-    g.addColorStop(.72,'#191625');g.addColorStop(.94,'#282033');g.addColorStop(1,'#493143');
+    const [,shine,crown,base,rim,bounce]=hairTones[tone||0];
+    g.addColorStop(0,shine);g.addColorStop(.31,crown);
+    g.addColorStop(.72,base);g.addColorStop(.94,rim);g.addColorStop(1,bounce);
     return g;
   }
-  function headKnot(hair,tr,tx,ty,side,front,behind,grey) {
+  function headKnot(hair,tr,tx,ty,side,front,behind,tone) {
     const ink='#201625', gold='#f4bb57', E=faceOval,Q=faceCurve;
     ctx.save();ctx.translate(tx,ty);ctx.rotate(-side*.083);
     const fan=hair===1, high=hair===2;
     if(!behind)E(0,.09,.39,.12,'#140c2280');
-    E(0,0,.2,.22,lacquer(0,0,.23,grey),ink,.043);
+    E(0,0,.2,.22,lacquer(0,0,.23,tone),ink,.043);
     Q(-.16,-.075,-.02,-.018,.17,-.075,gold,.073);
     Q(-.15,-.094,-.035,-.055,.06,-.082,'#fff8be',.025);
     if (fan) {
@@ -3424,16 +3519,16 @@ function boot() {
       ctx.bezierCurveTo(-.38,-.06,-.59,-.16,-.51,-.32);
       ctx.bezierCurveTo(-.36,-.54,.32,-.54,.51,-.32);
       ctx.bezierCurveTo(.61,-.16,.41,-.06,.13,.02);ctx.closePath();
-      ctx.fillStyle=lacquer(0,-.19,.47,grey);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=.052;ctx.stroke();
-      for(let i=-3;i<=3;i++)Q(i*.038,-.03,i*.153,-.28,i*.123,-.436+i*i*.012,'#9c9bca77',.029);
+      ctx.fillStyle=lacquer(0,-.19,.47,tone);ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=.052;ctx.stroke();
+      for(let i=-3;i<=3;i++)Q(i*.038,-.03,i*.153,-.28,i*.123,-.436+i*i*.012,tone?'#ffedbc65':'#9c9bca77',.029);
       Q(-.41,-.275,-.28,-.39,.09,-.35,'#e2dbff87',.044);
       ctx.restore();
     }else if (high) {
       ctx.save();ctx.rotate(.25*side);ctx.translate(.11*side,-.31);
-      E(0,0,.325,.286,lacquer(0,0,.31,grey),ink,.048);
-      Q(-.29,.02,-.1,-.23,.23,-.13,'#9387bb9e',.036);
+      E(0,0,.325,.286,lacquer(0,0,.31,tone),ink,.048);
+      Q(-.29,.02,-.1,-.23,.23,-.13,tone?'#fff5c985':'#9387bb9e',.036);
       Q(-.27,.11,-.03,-.12,.3,-.04,'#100f1bc9',.037);
-      Q(-.23,.19,.14,.03,.29,.08,'#70669193',.027);
+      Q(-.23,.19,.14,.03,.29,.08,tone?'#ffa57080':'#70669193',.027);
       E(-.12,-.15,.1,.031,'#fffbfd88',null,0,-.4);ctx.restore();
     }else{
       // A curved loop folded toward the forehead, secured by a pale cord.
@@ -3446,7 +3541,7 @@ function boot() {
       ctx.bezierCurveTo(.075,-.169,.365,-.209,.403,.03);
       ctx.quadraticCurveTo(.393,.142,.266,.12);
       ctx.quadraticCurveTo(.033,.045,-.26,.114);
-      ctx.fillStyle=lacquer(-.026,-.02,.35,grey);ctx.fill();
+      ctx.fillStyle=lacquer(-.026,-.02,.35,tone);ctx.fill();
       ctx.strokeStyle=ink;ctx.lineWidth=.048;ctx.stroke();
       Q(-.294,-.039,-.202,-.167,.209,-.101,'#bbb6da9e',.038);
       Q(.114,-.151,.246,-.11,.225,.068,'#17112099',.028);
@@ -3551,7 +3646,9 @@ function boot() {
     const hair=w.hair||0, style=hair===2, skin=w.skin||'#f9d0af';
     ctx.save();ctx.translate(x,y);ctx.rotate(portrait?0:Math.atan2(U[0],U[2]*.94-U[1]*.341));
     const radius=portrait?hr:hr*1.055;
-    ctx.scale(radius,radius);ctx.lineJoin=ctx.lineCap='round';
+    const [,breadth,height,cheek,jaw]=faceCuts[variant(w.faceCut)];
+    const tone=w.grey?3:variant(w.hairTone);
+    ctx.scale(radius*breadth,radius*height);ctx.lineJoin=ctx.lineCap='round';
     // The tie follows the skull. Its bound tip keeps moving through the first rebound.
     const flight=w.state==='fall', rebound=flight?Math.sin(w.fallT*17)*Math.exp(-w.fallT*3):0;
     const snap=flight ? .12*rebound:clamp(((w.lagx||0)-(w.vhx||0))*.51/hr,-.145,.145);
@@ -3562,7 +3659,7 @@ function boot() {
     const tx=-side*swept+.42*snap,ty=-(1.008-.14*side*side)*rise-.27*front*tilt+.4*bob;
     const knot=behind=>{
       ctx.save();ctx.translate(tx,ty);ctx.rotate(snap);ctx.scale(1-.45*bob,1+bob);
-      headKnot(hair,tr,0,0,side,front,behind,w.grey);ctx.restore();
+      headKnot(hair,tr,0,0,side,front,behind,tone);ctx.restore();
     };
     const knotFar=tilt-.24*front*rise<0;
     if(knotFar)knot(true);
@@ -3583,12 +3680,12 @@ function boot() {
     // Broad cheek pads, a short taper to the chin, and a higher swept crown.
     const chin=.142*side;
     ctx.beginPath();ctx.moveTo(chin,.968);
-    ctx.bezierCurveTo(chin+.426,.968,.806,.875,.97,.63);
-    ctx.bezierCurveTo(1.125,.398,1.018,.209,1.005,-.023);
+    ctx.bezierCurveTo(chin+jaw,.968,cheek-.164,.875,cheek,.63);
+    ctx.bezierCurveTo(cheek+.155,.398,1.018,.209,1.005,-.023);
     ctx.bezierCurveTo(.983,-.69,.604,-1.008,0,-1.008);
     ctx.bezierCurveTo(-.604,-1.008,-.983,-.69,-1.005,-.023);
-    ctx.bezierCurveTo(-1.018,.209,-1.125,.398,-.97,.63);
-    ctx.bezierCurveTo(-.806,.875,chin-.426,.968,chin,.968);ctx.closePath();
+    ctx.bezierCurveTo(-1.018,.209,-cheek-.155,.398,-cheek,.63);
+    ctx.bezierCurveTo(-cheek+.164,.875,chin-jaw,.968,chin,.968);ctx.closePath();
     ctx.fillStyle=skin;ctx.fill();
     const light=ctx.createRadialGradient(-.365,-.228,.035,0,0,1.085);
     light.addColorStop(0,'#fff5da99');light.addColorStop(.58,'#ffd2ad08');
@@ -3617,7 +3714,7 @@ function boot() {
       ctx.closePath();
     }
     cap(.087);ctx.fillStyle='#7c292446';ctx.fill();
-    cap(.02);ctx.fillStyle=lacquer(-.06,-.42,1.14,w.grey);ctx.fill();ctx.strokeStyle='#17111e';ctx.lineWidth=.044;ctx.stroke();
+    cap(.02);ctx.fillStyle=lacquer(-.06,-.42,1.14,tone);ctx.fill();ctx.strokeStyle='#17111e';ctx.lineWidth=.044;ctx.stroke();
     ctx.save();ctx.clip();
     // Batch the comb lines by tone so both wrestlers can animate at full detail.
     for(const glint of [false,true]){
@@ -3628,7 +3725,7 @@ function boot() {
         ctx.moveTo(x0+(glint ? .018:0),y0-(glint ? .043:0));
         ctx.quadraticCurveTo(mx+(glint ? .055:0),my+(glint ? .018:0),tx*.88+i*.028,ty);
       }
-      ctx.strokeStyle=glint?'#d2ceff38':'#100e1d77';ctx.lineWidth=glint ? .027:.037;ctx.stroke();
+      ctx.strokeStyle=glint?(tone?'#ffe6bc5a':'#d2ceff38'):'#100e1d77';ctx.lineWidth=glint ? .027:.037;ctx.stroke();
     }
     // Highlights break where the hair is combed into the tie.
     for (let i=-2;i<2;i++){
@@ -3648,7 +3745,7 @@ function boot() {
       ctx.beginPath();ctx.moveTo(-.109,-.18);
       ctx.bezierCurveTo(-.139,.051,.109,.138,-.089,.256);
       ctx.quadraticCurveTo(.204,.256,.18,-.114);
-      ctx.fillStyle=w.grey?'#8a8293':'#241d31';ctx.fill();
+      ctx.fillStyle=hairTones[tone][4];ctx.fill();
       Q(-.052,-.076,.094,.121,.019,.165,'#e5d6ff6e',.029);ctx.restore();
     }
     if(tr==='band'||tr==='nori'){
@@ -3773,13 +3870,36 @@ function boot() {
     // the body settles on the clay whichever way up it is; loose limbs flatten against it
     let mn = 1e9; for (const it of items) mn = Math.min(mn, it.q[2] - it.r); const up = mn < 0 ? -mn : 0; for (const it of items) it.q[2] += up;
     const L3 = (x, y, z, r) => { const q = P3(x, y, z); q[2] = Math.max(r, q[2] + up); return q; }, caps = [];
-    for (const s of [-1, 1]) { // limbs flail in the air, reach the profile's landing shape, then settle
-      const to = finLimb(prof, s, sg), sh = L3(0.1, s * 0.8 * SC, 1.75, 0.26), hx = lerp(0.5 + 0.3 * Math.sin(w.fallT * 13 + s), to.hand[0], eio), hy = lerp(s * (1.25 + 0.2 * Math.cos(w.fallT * 11 + s)), to.hand[1], eio), hz = lerp(1.95 + 0.4 * Math.sin(w.fallT * 12 + s * 2), to.hand[2], eio) + m.wob;
-      const el = L3((0.1 + hx) / 2 - 0.1, (s * 0.8 + hy) / 2 + s * 0.15, (1.75 + hz) / 2 - 0.15, 0.24), ha = L3(hx, hy, hz, 0.21);
-      caps.push({a:sh,j:el,b:ha,r:.32});
-      const hp = L3(0, s * 0.5, 0.5, 0.34), fx2 = lerp(0.5 + 0.4 * Math.sin(w.fallT * 12 + s * 1.5), to.foot[0], eio), fy2 = lerp(s * 0.85, to.foot[1], eio), fz2 = lerp(-0.25 + 0.3 * Math.cos(w.fallT * 10 + s), to.foot[2], eio) + m.wob;
-      const kn = L3(fx2 / 2 + 0.25, (s * 0.5 + fy2) / 2 + s * 0.05, (0.5 + fz2) / 2 + 0.1, 0.3), ft = L3(fx2, fy2, fz2, 0.27);
-      caps.push({a:hp,j:kn,b:ft,r:.425*(w.shp?w.shp.leg:1),leg:true});
+    // Animate in the fall's local frame. 's' selects a physical limb. The
+    // leading limb swaps on a mirrored throw, including its phase in flight.
+    for (const s of [-1,1]) {
+      const phase=s*sg, elapsed=w.fallT, to=finLimb(prof,s,sg);
+      const trapped=phase===1 && (prof.arms==='trap'||prof.arms==='trail');
+      const brace=prof.land==='D'&&!trapped && prof.arms!=='tuck';
+      const catchUp=clamp((t-(phase===1 ? .22 : .31))/.53,0,1);
+      const catchPose=catchUp*catchUp*(3-2*catchUp);
+      const open=trapped||prof.arms==='tuck'?0:brace?catchPose:
+        (.48+.16*phase)*Math.sin(Math.PI*t)+.24*eio;
+      const reach=brace ? lerp(eio,catchPose,.45):eio;
+      const sh=L3(.1,s*.8*SC,1.75,.26);
+      const hx=lerp(.5+.3*Math.sin(elapsed*13+phase),to.hand[0],reach);
+      const hy=lerp(s*(1.25+.2*Math.cos(elapsed*11+phase)),to.hand[1],reach);
+      const hz=lerp(1.95+.4*Math.sin(elapsed*12+phase*2),to.hand[2],reach)+m.wob;
+      // A bracing arm bends outward to absorb contact. A trapped arm folds
+      // close to the ribs. Its elbow remains the handle for shoulder throws.
+      const flex=brace ? .16*catchPose+.6*m.wob:trapped?-.12*eio:0;
+      const el=L3((.1+hx)/2-.1-flex*.58,(s*.8+hy)/2+s*(.15+flex),(1.75+hz)/2-.15,.24);
+      const ha=L3(hx,hy,hz,.21);
+      caps.push({a:sh,j:el,b:ha,r:.32,s,open,brace});
+      const hp=L3(0,s*.5,.5,.34);
+      const fx2=lerp(.5+.4*Math.sin(elapsed*12+phase*1.5),to.foot[0],eio);
+      const fy2=lerp(s*.85,to.foot[1],eio);
+      const fz2=lerp(-.25+.3*Math.cos(elapsed*10+phase),to.foot[2],eio)+m.wob;
+      const kn=L3(fx2/2+.25,(s*.5+fy2)/2+s*.05,(.5+fz2)/2+.1,.3);
+      const ft=L3(fx2,fy2,fz2,.27);
+      const flexion=.34*Math.sin(elapsed*14+phase)*(1-eio)+(.1*phase-.17)*eio+.66*m.wob;
+      const toe=rot(1,s*(.23+.18*eio),flexion);
+      caps.push({a:hp,j:kn,b:ft,r:.425*(w.shp?w.shp.leg:1),leg:true,s,toe});
     }
     for (const c of caps) items.push({ cap: c, q: [(c.a[0] + c.b[0]) / 2, (c.a[1] + c.b[1]) / 2, (c.a[2] + c.b[2]) / 2], r: c.r, c: c.c });
     const near = q => q[1] + q[2] * 0.5, X = q => b.x + q[0] * br, Y = q => b.y + q[1] * br * KY - q[2] * br;
@@ -3886,8 +4006,19 @@ function boot() {
       } else if(it.cap){
         const c=it.cap,b=point(c.b);
         limb(point(c.a),point(c.j),b,(near(c.b)-near(c.a))*br,it.r*br,skin,null,!!c.leg,w);
-        if(c.leg)sole(b.x,b.y,br,fw[0],fw[1]-fw[2]/KY,skin,true,true);
-        else palm(b,br*.239,fw[0],skin,null,false);
+        if(c.leg){
+          const [tx,ty,tz]=c.toe;
+          sole(b.x,b.y,br,tx,ty-tz/KY,skin,true,true);
+        }else{
+          const outward=b.x-X(c.j), fingers=c.brace?up.x:outward/br;
+          if(c.brace&&c.b[2]<.36){
+            ctx.save();ctx.globalAlpha*=clamp((.36-c.b[2])/.15,0,1);
+            ell(b.x,b.y+c.b[2]*br,.38*br,.092*br,'#431f2d65');ctx.restore();
+          }
+          // The open palm points toward the clay, then flattens on landing.
+          const roll=c.brace?c.open*(1.39+.16*(1-t)):.63*c.open;
+          palm(b,br*.239,fingers||outward||fw[0],skin,null,c.open,roll);
+        }
       } else if(it.tag==='H')head3(X(it.q),Y(it.q),it.r*br,fw,rt,upv,w,t>=1);
       else {
         ctx.save();ctx.translate(X(it.q),Y(it.q));
@@ -4436,7 +4567,7 @@ function boot() {
         const ok=t.scores[t.i], col=t.outcome?(ok?'#9be58f':'#ffad92'):t.gold?'#ffd97a':'#fff';
         const label={teppo:'PALMS',belt:'BELT',feet:'FOOTWORK',push:'DRIVE'}[t.kind];
         const detail=t.outcome?(ok?'Clean':'Missed'):Math.max(0,Math.ceil((t.limit-g.t)/pace()))+'s';
-        text(label+'   '+(t.i+1)+'/3   ·   '+detail,gx,gy-11,11,'#ffd97a');
+        text(label+(t.tier?' '+['I','II','III','IV'][t.tier]:'')+'   '+(t.i+1)+'/3   ·   '+detail,gx,gy-11,11,'#ffd97a');
         const tip=t.outcome||t.tip||'Ready';
         text(tip,gx,gy+10,Math.min(15,(STRIP.w-20)/(.62*tip.length)),col);
         for(let k=0;k<3;k++) {
@@ -4468,6 +4599,10 @@ function boot() {
       else if (E.open > 0) hint = 'He is OPEN. Hit him with something heavy now.';
       else if (E.wind) hint = CLS(E.wind.sp) === 'F' ? 'Red ▶: he is loading a drive. Swipe a hand ↓ or ← → to use it against him.' : 'Blue ↺: he is loading a throw or pull. Let go of the stick and sink.';
       else if (E.lifted > 0) hint = 'Carry him out, or swipe a hand ↓ to throw him';
+      else if (G && ['l','r'].some(k=>hand(P,k).g && gripStress(P,k)>=.85)) hint = 'Grip slipping. Ease your drive or change hands.';
+      else if (G && [P.hl,P.hr].some(h=>h.g && h.age+1e-7<GRIP.rampT)) hint = 'Let the grip settle. Wait for the green bar before a tug or bump.';
+      else if (P.kz?.src==='tug') hint = 'He tugged. Release your drive or take a short step back.';
+      else if (P.kz?.src==='bump') hint = 'Step sideways now to recover from the bump.';
       else if (G===2 && E.kz?.d==='back' && setUp(g,E,{t:'lift'})) hint = 'He is on his heels. Swipe a gripping hand up to lift.';
       else if (G===2) hint = 'Stay low. Tap BUMP, then swipe a gripping hand up to lift.';
       else if (E.wt > 0.7) hint = 'He is leaning in. Swipe PUSH ' + (fw > 0 ? '←' : '→') + ' to pull him down.';
@@ -4503,10 +4638,30 @@ function boot() {
     text(E.name, W - 12, 24, 14, '#fff', 'right'); bar(W - 12 - W * 0.36, 30, W * 0.36, E.st, E.color, true);
     { const sb = (x, w, rtl) => { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(x, 38, W * 0.36, 4); const v = w.kiai ? 1 : clamp(w.sp || 0, 0, 1), ww = W * 0.36 * v; ctx.fillStyle = w.kiai ? ((!reducedEffects() && Math.sin(time * 14) > 0) ? '#fff3b0' : '#ffd97a') : '#c9a23a'; ctx.fillRect(rtl ? x + W * 0.36 - ww : x, 38, ww, 4); }; sb(12, P); sb(W - 12 - W * 0.36, E, true); }
     if (phase === 'bout') {
-      const gp = (hd, k) => (k === 'l' ? 'L ' : 'R ') + (hd.g ? (hd.pos === 'in' ? 'INSIDE' : 'outside') : hd.mk > 0 ? 'switching' : hd.reach > 0 ? 'reaching' : '–'), gc = hd => hd.g ? (hd.pos === 'in' ? '#ffd97a' : '#8cc8ff') : hd.reach > 0 || hd.mk > 0 ? '#ffffff' : 'rgba(255,255,255,0.4)';
-      const lb = (w, hd, k, x0, x1) => { if (!hd.g) return; const v = clamp((hd.load || 0) / gripStrength(w, hd, k), 0, 1.1); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x0, 63, x1 - x0, 3); ctx.fillStyle = v > 0.85 ? '#ff5a4a' : v > 0.5 ? '#ffb347' : '#9be58f'; ctx.fillRect(x0, 63, (x1 - x0) * Math.min(1, v), 3); }; // how close each grip is to breaking
-      let x = 12, x0 = x; x += pill(gp(P.hl, 'l'), x, 54, gc(P.hl)); lb(P, P.hl, 'l', x0, x); x += 4; x0 = x; x += pill(gp(P.hr, 'r'), x, 54, gc(P.hr)); lb(P, P.hr, 'r', x0, x);
-      x = W - 12; x0 = x; x -= pill(gp(E.hr, 'r'), x, 54, gc(E.hr), 'right'); lb(E, E.hr, 'r', x, x0); x -= 4; x0 = x; x -= pill(gp(E.hl, 'l'), x, 54, gc(E.hl), 'right'); lb(E, E.hl, 'l', x, x0);
+      // The same settling and load cues are shown from both sides of the ring.
+      function beltPanel(w, right){
+        let x=right?W-12:12;
+        for(const k of right?['r','l']:['l','r']){
+          const hd=hand(w,k), age=clamp(((hd.age||0)+1e-7)/GRIP.rampT,0,1);
+          const load=hd.g?clamp(gripStress(w,k),0,1):0;
+          const fresh=hd.g&&age<1, slip=load>=.85, inside=hd.pos==='in';
+          const short=W<430;
+          const state=!hd.g?(hd.mk?'switch':hd.reach?'reach':'–'):
+            slip?'SLIP':fresh?'set…':inside?(short?'IN':'INSIDE'):(short?'OUT':'outside');
+          const color=slip?'#ff8b78':fresh?'#ffefd3':hd.g?(inside?'#ffd97a':'#8cc8ff'):hd.reach||hd.mk?'#ffffff':'#ffffff88';
+          const width=pill(k.toUpperCase()+' '+state,x,54,color,right?'right':'left');
+          if(hd.g) {
+            const left=right?x-width:x;
+            ctx.fillStyle='#09162c';ctx.fillRect(left,63,width,3);
+            const fraction=fresh?age:1-load;
+            ctx.fillStyle=fresh?'#ffefd3':slip?'#ff5a4a':load>.5?'#ffb347':'#9be58f';
+            const pixels=Math.max(2,width*fraction);
+            ctx.fillRect(left+(right?width-pixels:0),63,pixels,3);
+          }
+          x+=(right?-1:1)*(width+4);
+        }
+      }
+      beltPanel(P,false);beltPanel(E,true);
       if (tipsOn()) {
       const stat = w => { const o = w === P ? E : P; if (w.state !== 'stand') return ['', '#fff']; if (w.wind) { const sp = w.wind.sp; return [sp.t === 'trip' ? 'TRIP coming' : sp.t === 'shove' ? 'SHOVE coming' : sp.t === 'slap' ? 'PULL-DOWN coming' : sp.t === 'swat' ? 'SWAT coming' : sp.t === 'lift' ? 'LIFT coming' : sp.dir === 'down' ? 'PULL coming' : sp.dir === 'up' ? 'TWIST coming' : 'THROW coming', '#ff5a4a']; }
         if (w.open > 0) return ['OPEN', '#ff5a4a']; if (w.lifted > 0) return ['Lifted', '#ff9d8a']; if (w.stagger > 0) return ['Off balance', '#ff9d8a'];
@@ -4806,7 +4961,10 @@ function boot() {
     shell(); legend();
     if (mode === 'versus' && g) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, SCR.y); ctx.clip(); ctx.translate(W, H); ctx.rotate(Math.PI); shell(); ctx.restore(); }
     ctx.save(); rrect(SCR.x, SCR.y, SCR.w, SCR.h, 8); ctx.clip(); ctx.translate(SCR.x, SCR.y); const W0 = W, H0 = H; W = SCR.w; H = SCR.h; // everything in here draws in screen space
-    ctx.save(); if (shake > 0 && !reducedEffects()) ctx.translate(Math.sin(time*96)*shake*.42, Math.sin(time*73)*shake*.28);
+    ctx.save(); if (shake > 0 && !reducedEffects()) {
+      const impactPx=Math.min(1,W/650)*Math.min(14,shake)*Math.min(1,shake/12);
+      ctx.translate((Math.sin(time*96)+.25*Math.sin(time*43))*impactPx*.39, Math.sin(time*73)*impactPx*.28);
+    }
     gyTick(rdt); ambTick(); musTick(); scene(); const gyF = g && GY.y > (P.y + E.y) / 2 + 0.05; if (!gyF) gyoji();
     if (g) { drawPair(dt); if (gyF) gyoji(); drawFx(rdt); }
     ctx.restore();

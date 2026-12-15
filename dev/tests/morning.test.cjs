@@ -10,7 +10,7 @@ const api = new Function('module','assert','Math',source('sim.js') + source('car
     const g=newGame(p,f), P=g.a, E=g.b, kt=x=>x, kbd=true,padOn=false,sfx={ki(){}},skipBtn={};
     let sk,phase,banner,acc,stall,guide,pend;
     ${ui.slice(ui.indexOf('function morningStart('),ui.indexOf('function trialTick('))}
-    morningStart(o.morning,Array(i).fill(false));
+    morningStart(o.morning,Array(i).fill(false),o.tier);
     const t=g.trial;
     for (let frame=0;frame<480&&!t.outcome;frame++) {
       morningTick(t,1/60);
@@ -52,7 +52,10 @@ for (const m of ['teppo','belt','feet','push']) test(m+' requires real input in 
   for (const mass of [82,155,200]) {
     bout.p.mass=mass; bout.f.mass=mass+(m==='push'?12:0);
     if (mass===200) Object.assign(bout.p,{st:.65,stMax:.65,str:.68});
-    for (let i=0;i<3;i++) for (const active of [false,true]) api.play(bout,i,active);
+    for (const tier of [0,1,2,3]) {
+      bout.o.tier=tier;
+      for (let i=0;i<3;i++) for (const active of [false,true]) api.play(bout,i,active);
+    }
   }
 });
 test('pulling down and bumping cannot substitute for a tug in the belt drill',()=>{

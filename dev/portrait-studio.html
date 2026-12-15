@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mochi Basho · Portrait studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0f1e28;color:#fff0cd;font:15px system-ui;display:grid;min-height:100svh;place-items:center}
+main{width:min(100%,720px);padding:16px;text-align:center}h1{font:700 36px/1.1 Georgia;margin:5px}small{letter-spacing:.18em;color:#f9be75}
+canvas{display:block;touch-action:none;cursor:grab;margin:16px auto;width:min(100%,54vh);aspect-ratio:1;border-radius:50%;border:2px solid #eac282;background:radial-gradient(circle at 40% 38%,#ffd695 0 35%,#da8555 36% 46%,#c45237 47% 100%)}
+label{display:inline-grid;gap:7px;text-align:left;margin:6px}select,button{font:inherit;background:#233946;border:1px solid #c49d69;color:#ffe7c3;padding:9px;border-radius:6px}p{margin:10px;color:#e4cbb0}input{width:min(66vw,360px);accent-color:#ffbc75}
+canvas:focus-visible{outline:3px solid #fff0cd;outline-offset:3px}
+.colors{display:grid;grid-template-columns:1fr 1.13fr 1fr;gap:6px;margin:auto;max-width:360px}
+.colors label,.colors select{min-width:0;width:100%;margin:0}
+@media(max-width:360px){select{padding-inline:3px}}
+@media(orientation:portrait) and (max-height:730px){
+ main{padding:9px 14px}h1{font-size:28px;margin:2px}small{font-size:10px}
+ canvas{width:min(100%,calc(100svh - 288px));margin:8px auto}
+ section{font-size:14px}p{margin:7px auto}label{margin:0;gap:4px}input{height:24px;margin:0 auto}
+}
+@media(orientation:landscape) and (max-height:520px){
+ main{width:min(100%,840px);display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,50%);align-items:center;gap:4px 12px;padding:10px}
+ canvas{grid-column:1;grid-row:1/3;width:min(100%,calc(100svh - 24px));margin:auto}
+ header{align-self:end}h1{font-size:28px;margin:2px}small{font-size:10px}
+ section{align-self:start;font-size:14px}p{margin:4px auto 10px}
+ label{gap:3px;margin:0}select,button{padding:9px 4px}
+ input{width:min(42vw,300px);height:26px;margin:0}
+}
+</style>
+<main><header><small>MOCHI BASHO · WEBGL STUDY</small><h1>Portrait studio</h1></header>
+<canvas width="960" height="960" tabindex="0" aria-label="Rotate sumo wrestler" aria-describedby="notice" aria-keyshortcuts="ArrowLeft ArrowRight Home"></canvas>
+<section>
+<p id="notice">Drag or use the arrow keys to turn.</p>
+<div class="colors">
+<label>Build<select id="shape"><option>Stocky</option><option>Tall</option><option>Heavy</option><option>Agile</option></select></label>
+<label>Mawashi<select id="cloth"><option>Indigo</option><option>Maple</option><option>Pine</option><option>Marigold</option></select></label>
+<label>Skin<select id="tone"><option>Peach</option><option>Honey</option><option>Umber</option></select></label>
+</div>
+<p><label>Stance · Standing to crouched<input id="pose" type="range" min="0" max="100" value="25"></label></p>
+<button id="turn">Turn slowly</button> <button id="reset">Face forward</button></section></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=document.querySelector('canvas'), gl=canvas.getContext('webgl',{alpha:true,antialias:true});
+if(!gl){$('notice').textContent='This prototype needs WebGL.';throw Error('WebGL unavailable')}
+// The wardrobe shares just two colors and a silhouette. The studio never writes the save.
+const colors={tone:[0xffc08c,0xd99161,0x99543b],cloth:[0x304470,0xb33328,0x20655d,0xe59323]};
+const params=new URLSearchParams(location.hash.slice(1));
+for(const [id,key] of [['tone','skin'],['cloth','belt']]){
+ const hex=params.get(key);
+ if(!/^[0-9a-f]{6}$/i.test(hex))continue;
+ colors[id].push(parseInt(hex,16));
+ $(id).add(new Option('Yours','custom',true,true));
+}
+if(/^[0-3]$/.test(params.get('build')))$('shape').selectedIndex=Number(params.get('build'));
+const prog=gl.createProgram();
+function shader(type,source){
+ const s=gl.createShader(type); gl.shaderSource(s,source);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(prog,s);
+}
+shader(gl.VERTEX_SHADER,`
+attribute vec3 pos,normal,rgb;
+uniform float angle,breath;
+varying vec3 col,n;
+void main(){
+ float c=cos(angle),s=sin(angle);
+ mat3 rot=mat3(c,0.,-s,0.,1.,0.,s,0.,c);
+ vec3 v=pos;
+ v.y+=breath*smoothstep(1.,2.4,v.y);
+ v.z*=1.+breath*smoothstep(1.,1.6,v.y)*(1.-smoothstep(1.9,2.4,v.y));
+ mat3 pitch=mat3(1.,0.,0.,0.,.976,.218,0.,-.218,.976);
+ vec3 p=pitch*rot*(v-vec3(0.,1.45,0.));
+ gl_Position=vec4(p.xy*.54,-.23*p.z,1.-p.z*.08);
+ col=rgb;n=pitch*rot*normal;
+}`);
+shader(gl.FRAGMENT_SHADER,`
+precision mediump float;
+varying vec3 col,n;
+void main(){
+ vec3 N=normalize(n),L=normalize(vec3(-.42,.75,.76));
+ float key=dot(N,L);
+ float fill=.67+.26*max(0.,key)+.12*smoothstep(-.15,.06,key);
+ float rim=pow(1.-max(.0,N.z),3.);
+ vec3 base=col*fill*mix(vec3(.84,.75,.85),vec3(1.02,1.,.97),smoothstep(-.7,.25,key));
+ base+=.13*rim*vec3(1.,.72,.43)*max(0.,N.x+.3);
+ base+=vec3(.10,.075,.05)*pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),23.);
+ gl_FragColor=vec4(mix(base,vec3(.12,.08,.115),.7*(1.-smoothstep(0.,.14,N.z))),1.);
+}`);
+gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+const buf=gl.createBuffer(),idx=gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idx);
+for(const [i,name] of ['pos','normal','rgb'].entries()){
+ const a=gl.getAttribLocation(prog,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,36,12*i);
+}
+const {sin,cos,PI}=Math,points=[],tris=[];
+const rgb=c=>[16,8,0].map(k=>((c>>k)&255)/255);
+function surface(fn,color,m=24,n=14){
+ const first=points.length/9,clr=rgb(color);
+ for(let j=0;j<=n;j++)for(let i=0;i<=m;i++){
+  const u=i/m*PI*2,v=j/n,p=fn(u,v);
+  const a=fn(u+.002,v),b=fn(u-.002,v),d=fn(u,Math.min(1,v+.002)),e=fn(u,Math.max(0,v-.002));
+  const [x,y,z]=a.map((s,i)=>s-b[i]),[X,Y,Z]=d.map((s,i)=>s-e[i]);
+  const norm=[y*Z-z*Y,z*X-x*Z,x*Y-y*X],len=Math.hypot(...norm)||1;
+  points.push(...p,...norm.map(t=>t/len),...clr);
+  if(i<m&&j<n){let k=first+j*(m+1)+i;tris.push(k,k+1,k+m+1,k+1,k+m+2,k+m+1)}
+ }
+}
+function oval(x,y,z,w,h,r,col,tilt=0,forward=0,detail=20){
+ const ca=cos(tilt),sa=sin(tilt),cf=cos(forward),sf=sin(forward);
+ surface((u,v)=>{
+  const t=(v-.5)*(PI-.002),a=w*sin(u)*cos(t),b=h*sin(t),c=r*cos(u)*cos(t);
+  let Y=b*cf-c*sf;
+  return [x+ca*a-sa*Y,y+ca*Y+sa*a,z+c*cf+b*sf];
+ },col,detail,Math.ceil(detail*.66));
+}
+function build(){
+ points.length=tris.length=0;
+ const [w,h]=[[1,1],[.92,1.07],[1.15,1],[.89,.97]][$('shape').selectedIndex];
+ const skin=colors.tone[$('tone').selectedIndex],hair=0x231c29,black=0x291828;
+ const belt=colors.cloth[$('cloth').selectedIndex],gold=0xffbe59;
+ const v=+$('pose').value/100, hip=1.04*h-.27*v,head=hip+1.29*h-.17*v,d=.12+.39*v;
+ // Turned clay plinth and soft contact under each foot.
+ oval(0,-.246,0,1.78,.248,1.52,0xb07143,0,0,56);
+ oval(0,-.144,0,1.65,.15,1.46,0xe2aa63,0,0,52);
+ for(let side of [-1,1]){
+  const x=side*(.48*w+.19*v);
+  oval(x,.01,.12,.347,.016,.455,0x965f3a);
+  oval(x,.112,.13,.24,.114,.36,skin);
+  for(let i=0;i<5;i++)oval(x+side*(i-2)*.084,.082,.478-i*.019,.067-i*.005,.074-i*.005,.107-i*.006,skin,0,0,10);
+  oval(x,.337,.05+.115*v,.243*w,.322,.245*w,skin,0,.53*v);
+  oval(side*.426*w,(hip+.55)/2,.03+.11*v,.337*w,.43,.351*w,skin,side*(.21+.57*v),-.16-.47*v);
+ }
+ // Sculpt the torso as a continuous ring mesh.
+ function lathe(profile,col){
+   surface((u,v)=>{
+    const a=v*(profile.length-1),j=Math.min(Math.floor(a),profile.length-2),t=a-j;
+    const [y,x,z,offset]=profile[j].map((s,k)=>s+(profile[j+1][k]-s)*t);
+    return [sin(u)*w*x,hip+y*h,cos(u)*z*w+offset+v*.015];
+   },col,52,(profile.length-1)*4);
+ }
+ lathe([[-.26,.30,.25,0],[-.12,.56,.45,0],[.05,.659,.497,.04],[.24,.712,.579,.07],[.42,.695,.565,.09+.07*v],[.63,.668,.497,.075+.14*v],[.805,.70,.439,.06+.21*v],[.92,.605,.369,.065+.24*v],[1.052,.327,.296,.076+.29*v],[1.17,.283,.26,.08+.31*v]],skin);
+ for(let i=0;i<4;i++){
+  let y=-.14+i*.066,x=.627+.027*i,z=.476+i*.025;
+  lathe([[y,x-.018,z-.016,.028],[y+.014,x+.02,z+.012,.028],[y+.063,x+.031,z+.02,.028],[y+.076,x+.01,z+.01,.028]],belt);
+ }
+ oval(0,hip-.137,.262*w,.213,.246,.258*w,belt);
+ oval(0,hip+.05,-.504*w,.237,.115,.121,belt);
+ for(let i=-3;i<=3;i++)oval(i*.053,hip-.153,.594*w,.014,.18-.01*Math.abs(i),.017,i%2?gold:belt,-i*.052,-.23,10);
+ oval(0,hip+.365*h,.57*w+.096+.048*v,.039,.023,.016,0x914835);
+ for(const side of [-1,1]){
+  const x=side*.728*w;
+  oval(x,hip+.664,.095+.24*v,.252,.369,.26,skin,side*(.31+.38*v),-.37*v);
+  oval(x+side*.117,hip+.398+.025*v,.236+.363*v,.218,.326,.211,skin,-side*.21,-.65-.68*v);
+  const hx=x+side*.063,hy=hip+.22+.17*v,hz=.445+.441*v;
+  oval(hx,hy,hz,.172,.186,.165,skin);
+  for(let j=0;j<4;j++)oval(hx+side*(j-1.5)*.067,hy-.108+.04*v,hz+.071,.057,.104,.079,skin,0,-v,12);
+  oval(hx-side*.107,hy+.006,hz+.101,.083,.102,.083,skin);
+ }
+ // Cheeks, ears, eyes, arched brows, topknot and hairline.
+ oval(0,head,d,.433,.409,.398,skin,0,0,40);
+ oval(0,head+.153,d-.065,.451,.337,.417,hair,0,0,36);
+ oval(0,head+.458,d-.14,.156,.143,.158,hair);
+ oval(0,head+.502,d-.021,.154,.058,.121,gold);
+ oval(0,head+.564,d+.027,.194,.084,.175,hair);
+ for(let i=-3;i<=3;i++)oval(i*.046,head+.555,d+.116,.052,.068,.13,hair,0,0,14);
+ for(const side of [-1,1]){
+  oval(side*.425,head-.029,d,.079,.115,.061,skin);
+  oval(side*.426,head-.02,d+.044,.046,.072,.027,0xdc8061);
+  oval(side*.156,head+.004,d+.371,.039,.048,.024,black);
+  oval(side*.145,head+.021,d+.395,.012,.014,.006,0xfff5de,0,0,10);
+  oval(side*.167,head+.096,d+.357,.075,.02,.021,hair,-side*.17);
+  oval(side*.243,head-.073,d+.310,.067,.033,.016,0xf78d7e);
+  oval(side*.031,head-.139,d+.374,.042,.011,.013,0x712d27,side*.22);
+ }
+ oval(0,head-.073,d+.387,.058,.035,.034,skin);
+ if(points.length/9>=65536)throw Error('mesh too large');
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(tris),gl.STATIC_DRAW);
+}
+let angle=-.28,drag=null,spin=false;
+canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{if(drag!==null){angle+=(e.clientX-drag)/99;drag=e.clientX}};
+canvas.onlostpointercapture=()=>drag=null;
+function setSpin(on){spin=on;$('turn').textContent=on?'Pause turn':'Turn slowly'}
+$('turn').onclick=()=>setSpin(!spin);
+$('reset').onclick=()=>{angle=0;setSpin(false)};
+canvas.onkeydown=e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||!['ArrowLeft','ArrowRight','Home'].includes(e.key))return;
+ e.preventDefault();setSpin(false);
+ angle=e.key==='Home'?0:angle+(e.key==='ArrowRight'?1:-1)*PI/12;
+};
+let dirty=true;
+document.querySelectorAll('select,input').forEach(el=>el.oninput=()=>dirty=true);
+const rot=gl.getUniformLocation(prog,'angle'),breath=gl.getUniformLocation(prog,'breath'),still=matchMedia('(prefers-reduced-motion:reduce)');
+let last=0;
+function frame(t){
+ if(dirty){build();dirty=false}
+ if(spin&&drag===null)angle+=Math.min(40,t-last)*.00061;
+ last=t;gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(rot,angle);gl.uniform1f(breath,still.matches?0:.013*sin(t*.0027));
+ gl.drawElements(gl.TRIANGLES,tris.length,gl.UNSIGNED_SHORT,0);requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script></html>

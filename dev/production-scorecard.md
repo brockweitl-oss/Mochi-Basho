@@ -1,0 +1,47 @@
+# Mochi Basho production scorecard
+
+This release extends `b56e6fe`. [Play Mochi Basho](https://brockweitl-oss.github.io/Mochi-Basho/).
+
+## Combat and opponent decisions
+
+The table compares 240 simulated bouts for each pairing at skill 0.6. The first wrestler's win percentage excludes undecided bouts. Each row alternates east and west. Each bout starts with its own seed shared between builds. During that bout, changed decisions can advance the random stream differently. These numbers describe AI matchups. They do not establish human win rates or the strength of ranked players.
+
+| Pairing | Previous win rate | Current win rate | Previous mean seconds | Current mean seconds | Previous undecided | Current undecided |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pusher vs pusher | 45% | 45% | 5.7 | 5.8 | 3 | 3 |
+| Pusher vs technician | 42% | 41% | 3.0 | 3.0 | 8 | 8 |
+| Belt vs pusher | 37% | 47% | 5.1 | 5.0 | 3 | 1 |
+| Belt vs belt | 49% | 50% | 4.9 | 4.9 | 1 | 0 |
+| Belt vs technician | 53% | 62% | 3.9 | 4.3 | 4 | 2 |
+| Belt vs giant | 54% | 58% | 6.9 | 6.7 | 1 | 3 |
+| Technician vs technician | 51% | 54% | 2.9 | 2.9 | 8 | 7 |
+| Giant vs pusher | 59% | 56% | 5.3 | 5.3 | 7 | 6 |
+| Giant vs technician | 49% | 49% | 4.1 | 4.1 | 11 | 9 |
+| Giant vs giant | 47% | 54% | 6.7 | 6.9 | 6 | 8 |
+
+Across 2,400 bouts per build, undecided results fell from 52 to 47. These include ties and the simulator’s time limit. Belt wrestlers now look for an opening after a thrust and favor a settled grip. Their results against pushers moved closer to even. The 62% win rate against technicians warrants more testing with different seeds and human players.
+
+Reproduce with `node dev/tests/matchups.cjs b56e6fe 240` and `node dev/tests/matchups.cjs local 240`.
+
+## Campaign and training
+
+| Check | Result |
+| --- | --- |
+| 200 scripted career runs, 12 tournaments each | 2,400 tournament wraps, 2,200 save reloads, 5,400 stable visits |
+| Story paths | 9 stories × 8 paths, with chapter and visit guards |
+| Morning practice | 4 exercises × 4 levels × 3 rounds × 3 weights, both active and idle |
+| Roster learning | Rival and individual world histories, including automated and playoff bouts |
+| Character motion | 46 named finish profiles and 168 mirrored joint comparisons |
+| Controls and display | Chromium phone and desktop layouts, legacy outfits, three full-look slots and peer cosmetics |
+
+`node dev/tests/season-soak.cjs` uses scripted wins and losses with real career progression. It includes practice and competition. The tests cover the first two years of 200 different careers. They do not simulate 200 entire lifetimes.
+
+Run `node --test dev/tests/*.test.cjs server/tests/*.test.cjs` for scoring, AI, save and server regressions. Run `node dev/tests/finishtest.js`, `python dev/tests/modelcheck.py`, `python dev/tests/wardrobe.py` and `python dev/tests/studio.py` for rendering checks.
+
+## Visual review
+
+[Explore the stable](preview/stable-grounds.webp) · [Morning medals](preview/medals.webp) · [3D study](preview/portrait-studio.webp)
+
+The [portrait studio](portrait-studio.html) is a standalone WebGL experiment. Open it from the Wrestler tab to try your skin tone, belt color and an approximate build. It has four body shapes, a crouch control, keyboard and drag rotation and color options. It does not load career saves or replace the in-bout renderer. Remaining work includes joint blending at extreme poses, fight animation, mobile GPU performance and matching the saved outfits.
+
+The career changes remain local to each player. Online checks used the local service and simulated peers. Real network latency, physical phones and live ranked sessions have not been tested for this release.
