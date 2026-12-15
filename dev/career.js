@@ -219,7 +219,7 @@ function mkCareer(api) {
   const fmt = t => String(t).split('¶').map(p => { const m = /^@(\w+):([\s\S]*)$/.exec(p); if (!m) return `<p class="nar">${p}</p>`; const w = cast(m[1]); return `<div class="bub${m[1] === 'you' ? ' me' : ''}"><b style="color:${w.c}">${face(w.c)}${w.n}</b>${m[2]}</div>`; }).join('');
   // story decisions: each returns what happened
   const CHO = {
-    rivalPage, rivalInk,
+    rivalPage, rivalInk, rivalSaga,
     junior: juniorChoice,
     dinner: i => {
       if (i === 0) {
@@ -370,7 +370,7 @@ function mkCareer(api) {
     const off = { pusher: 0, belt: 2, tech: -20, giant: 26 }[ar]; // the top division averages around 160 kg; the bottom is full of teenagers
     return { shp: shapeOf(ar, Math.random()), sek: L >= 0.56, name: genName(), arche: ar, mass: Math.round(lerp(96, 160, L) + off + rr(-8, 8)), skill: clamp(0.04 + 0.9 * L + rr(-0.03, 0.03), 0.03, 0.97), str: 0.72 + 0.4 * L + (ar === 'tech' ? 0.06 : 0), color: pick(FOE_COL), skin: pick(['#f3c9a0', '#eebf94', '#f9dcc0']), trait: pick(TRAITS), pref: Math.random() < 0.7 ? 'r' : 'l' };
   }
-  function rivalCfg() { const L = clamp(lv(c.rank) + 0.03 + (c.rivalBoost || 0) + clamp((c.rv[0] - c.rv[1]) * 0.008, -0.03, 0.04), 0.04, 0.985), r = c.rival; return { study: c.rvStudy || null, name: r.name, arche: r.arche, shp: r.shp || (r.shp = shapeOf(r.arche, Math.random())), sek: sek(), mass: Math.round(Math.min(156, 84 + ((c.age || 15) - 15) * 13 + rr(-2, 2)) + ({ pusher: 0, belt: 2, tech: -14, giant: 18 })[r.arche]), skill: clamp(0.06 + 0.9 * L, 0.05, 0.97), str: 0.74 + 0.4 * L, color: r.color, skin: '#eebf94', trait: r.trait, pref: 'l', rival: true }; }
+  function rivalCfg(practice=false) { const L = clamp(lv(c.rank) + 0.03 + (c.rivalBoost || 0) + clamp((c.rv[0] - c.rv[1]) * 0.008, -0.03, 0.04), 0.04, 0.985), r = c.rival; return { study: practice ? c.rvStudy || null : rivalStudy(), name: r.name, arche: r.arche, shp: r.shp || (r.shp = shapeOf(r.arche, Math.random())), sek: sek(), mass: Math.round(Math.min(156, 84 + ((c.age || 15) - 15) * 13 + rr(-2, 2)) + ({ pusher: 0, belt: 2, tech: -14, giant: 18 })[r.arche]), skill: clamp(0.06 + 0.9 * L, 0.05, 0.97), str: 0.74 + 0.4 * L, color: r.color, skin: '#eebf94', trait: r.trait, pref: 'l', rival: true }; }
   // the body you have built: belly from weight you carry beyond your muscle, chest from power, legs from balance and stamina
   function bodyShape() { const s = c.s, lean = 78 + s.pow * 0.55 + ((c.cm || 175) - 170) * 0.9; return { belly: clamp(0.9 + (c.kg - lean) / 130, 0.86, 1.34), chest: 0.92 + s.pow / 100 * 0.24, leg: 0.9 + (s.bal + s.sta) / 200 * 0.32, tall: clamp(1 + ((c.cm || 175) - 180) * 0.004, 0.94, 1.06), brow: (c.age || 15) >= 19 ? 1 : 0 }; }
   function pcfg() {
@@ -614,7 +614,7 @@ function mkCareer(api) {
     } else if (shrineReady() && /^promise[01]$/.test(action)) {
       s.stage = 'promise'; s.promise = i;
     } else if (s && s.stage === 'duel' && action === 'duel' && !(c.rival.out > 0)) {
-      const f = rivalCfg();
+      const f = rivalCfg(true);
       f.study = s.study || f.study;
       c.pend = { type:'shrine' }; keep();
       return api.bout(pcfg(), f, bopt({ label:'Fourth Final · ' + s.w + '–' + s.l }));
@@ -985,7 +985,7 @@ function mkCareer(api) {
     const ready = c.wk > 4, T = (k, n) => `<button data-a="c:tab:${k}" class="${tab === k ? 'on' : ''}">${n}</button>`, act = ACTS[actOf(c.rank)];
     const body = { train: `<button data-a="c:style">Your wrestling style<small>${c.styleCard?.length?c.styleCard.map(k=>habits[k][0]).join(' · '):'Earn medals in morning practice'}</small></button><button data-a="c:moves">Techniques<small>${SK.filter(k => c.sk[k[0]]).length} of ${SK.length} learned${c.notebook && skill(c.notebook.focus) && !c.sk[c.notebook.focus] ? ' · Studying '+skill(c.notebook.focus)[1] : ''}</small></button><button data-a="c:tips">How career works</button>`,
       wrestler: `<button data-a="look:c">Your wrestler<small>Look, belt, ceremonial apron</small></button><button data-a="c:gear">Gear</button>${dj() ? `<button data-a="c:dojo">Your stable</button>` : `<button data-a="c:home">Home and savings<small>${c.coins} coins</small></button>`}${!dj() && c.rank.d === 6 && c.rank.n === -3 ? `<button data-a="c:retire">Retire and open your stable</button>` : ''}`,
-      people: `<button data-a="c:rivals">Rivals<small>${c.rival.name} ${c.rv[0]}–${c.rv[1]}${c.bv[0] + c.bv[1] ? ` · ${c.boss.name} ${c.bv[0]}–${c.bv[1]}` : ''}</small></button><button data-a="c:sheet">Ranking sheet<small>Where you stand, and who is around you</small></button>`,
+      people: `<button data-a="c:rivals">Rivalry journal<small>${c.rival.name} ${c.rv[0]}–${c.rv[1]}${c.bv[0] + c.bv[1] ? ` · ${c.boss.name} ${c.bv[0]}–${c.bv[1]}` : ''}</small></button><button data-a="c:sheet">Ranking sheet<small>Where you stand, and who is around you</small></button>`,
       record: `<button data-a="c:journal">Stable journal</button><button data-a="c:troph">Trophy room<small>${c.hist.filter(h => h.yu === 1).length} championships</small></button><button data-a="c:hist">Career record<small>${c.hist.length} tournaments · ${c.prz.op + c.prz.fs + c.prz.te} special prizes · ${c.kin} gold stars</small></button><button data-a="ach:c">Achievements<small>${Object.keys(S().ach || {}).length} of ${ACH.length}</small></button>` }[tab] || '';
     show(`<div class="hcard"><canvas class="mini" width="320" height="300" data-spec="${youSpec()}"></canvas><div><p class="eyebrow">${stb().name} stable · Age ${c.age}</p><h2>${c.name}</h2><p class="rank">${rankName(c.rank)}${c.fl.kadoban ? ' · kadoban' : ''}</p>${epithet() ? `<p class="small">“${EPI[epithet()]}”</p>` : ''}<p class="small">${act[0]} · ${act[1]}</p></div></div>
     <div class="career-xp"><label for="career-xp"><b>Level ${c.lvl}</b><span>${c.xp} / ${need()} XP</span></label><progress id="career-xp" value="${c.xp}" max="${need()}"></progress></div>${statBlock()}
@@ -1065,6 +1065,7 @@ function mkCareer(api) {
   }
   function recordRival(win,kim,lines,playoff=false) {
     const r=c.rival, last=r.log?.[0], prev=c.rvStudy, tag=studyTag(kim);
+    const read=(playoff?c.t.po:c.t.opp)?.study || null;
     c.rv[win?0:1]++;
     if(win)c.t.gr=1;
     const entry={y:c.year,b:c.bi,playoff,win,kim:KIM[kim]?kim:null,tag};
@@ -1073,12 +1074,13 @@ function mkCareer(api) {
     c.rvStudy=studied(r.log.map(h=>h.win?h.tag:null)) || (r.log.length<6 && prev ? prev:null);
     const streak=entry.streak=last && last.win===win ? (last.streak||1)+1 : 1;
     const reaction=streak>=3 ? (win?'I’ve lost '+streak+' straight. '+(c.arc.resp>0?'See you at dawn?':'Stop bowing so politely.'):'That’s '+streak+' straight to me. '+(c.arc.resp>0?'We’ll work on it together.':'I have room on my wall for one more.')) :
-      win && prev && tag && tag!==prev ? 'I spent all month on your '+STUDY[prev]+'. You knew that.' :
+      win && read && tag && tag!==read ? 'I spent all month on your '+STUDY[read]+'. You knew that.' :
       last && last.win===win && entry.kim && last.kim===entry.kim ? (win?'Twice the same way. I even knew it was coming.':'Twice now. You still leave me that opening.') :
       last && last.win!==win ? (win?'You took that one back.':'We’re even for last time.') : rivalVoice(win?1:2);
     lines.push(r.name+' · “'+reaction+'” You '+c.rv[0]+'–'+c.rv[1]+'.');
-    if(prev!==c.rvStudy)lines.push(c.rvStudy ? 'Next meeting · He is drilling against your '+STUDY[c.rvStudy]+'.' : 'He has stopped drilling against your '+STUDY[prev]+'.');
+    if(read!==c.rvStudy)lines.push(c.rvStudy ? 'Next meeting · He is drilling against your '+STUDY[c.rvStudy]+'.' : 'He has stopped drilling against your '+STUDY[read]+'.');
     const p=r.pact;
+    if(!mute && p?.stage==='done')recordSaga(entry,read,lines);
     if(mute || p?.stage!=='train')return;
     p.stage='answer'; p.win=win; p.kim=entry.kim;
     p.kept=prepared(p) && (!p.route || (win && (!p.avoid || !!tag && tag!==p.avoid)));
@@ -1094,6 +1096,89 @@ function mkCareer(api) {
     }
   }
   function prepared(p){return p.work.length>=(p.route?2:1);}
+  // Each chapter owns its original evidence, even after the six-bout log rolls over.
+  const sagaTitles={stones:'Three stones',film:'The missing frame',cup:'Two seats on the train'};
+  function sagaPlan(s,i=s.choice){
+    if(s.id==='stones')return i ?
+      {name:'Close the gate',study:null,resp:-1,story:'At dawn you hear his sandals stop outside. You keep the bolt drawn. After a while the footsteps turn back.',quote:'All right. Show me what you did in there.'} :
+      {name:'Trade belt drills',study:'grab',resp:1,story:'He wraps your fingers around the cloth, one by one. By breakfast he can break your grip with his eyes shut.',quote:'I taught you that grip. I know how to peel it off.'};
+    if(s.id==='film')return i ?
+      {name:'Give him the last frame',study:s.tag,task:'Win with '+STUDY[s.tag],match:true,coins:4,story:'You splice the film back together. The paper offers a small fee if you can do it again with him watching for it.',quote:'I watched it fifty times. Try it again.'} :
+      {name:'Leave the reel short',study:s.read,task:'Win without '+STUDY[s.read],match:false,fans:5,story:'You pocket the strip. The sports page runs a poll on whether you can fool him twice.',quote:'I still think you’ll go back to your old finish.'};
+    return i ?
+      {name:'Call for a public rematch',study:s.tag||'thrust',task:'Win the rematch',coins:3,fans:8,story:'By the next station a sponsor has called. Across the aisle he is already drawing the opening exchange.',quote:'They’ve sold every seat. Give them their money’s worth.'} :
+      {name:'Ride home together',study:null,resp:1,story:'You agree to leave the scouting reports sealed for one meeting. He trades half a pickled plum for your last egg.',quote:'No notebooks. Just like we agreed on the train.'};
+  }
+  function sagaTerms(plan){
+    const reward=[plan.coins?'Coins +'+plan.coins:'',plan.fans?'Fans +'+plan.fans:''].filter(Boolean).join(' · ');
+    return [plan.name,plan.study?'He studies '+STUDY[plan.study]:'No targeted study',
+      plan.task?plan.task+' for '+reward:plan.resp>0?'Respect +1':'Respect −1'].join(' · ');
+  }
+  function activeSaga(){return !mute && c?.rival?.saga?.find(s=>s.choice!=null && !s.result);}
+  function rivalStudy(){
+    const s=activeSaga();
+    return s?sagaPlan(s).study:c.rvStudy||null;
+  }
+  function recordSaga(entry,read,lines){
+    const r=c.rival, active=activeSaga();
+    const {y,b,win,kim,tag,playoff,streak}=entry;
+    if(active){
+      const plan=sagaPlan(active);
+      const paid=!!plan.task && win && (plan.match==null || !!tag && (tag===plan.study)===plan.match);
+      if(paid){
+        c.coins+=plan.coins||0;
+        c.fans=(c.fans||0)+(plan.fans||0);
+      }
+      active.result={y,b,playoff,win,kim,paid};
+      lines.push(sagaTitles[active.id]+' · '+sagaResult(active));
+    }
+    function remember(id){
+      const saga=r.saga||(r.saga=[]);
+      if(!saga.some(s=>s.id===id))saga.push({id,y,b,win,kim,playoff,tag,read});
+    }
+    if(playoff)remember('cup');
+    if(!win && streak>=3)remember('stones');
+    if(win && read && tag && tag!==read)remember('film');
+  }
+  function sagaResult(s){
+    const h=s.result, plan=sagaPlan(s);
+    const result=(h.win?'You won':'He won')+(h.playoff?' the playoff':' the rematch')+(h.kim?' by '+h.kim:'')+'.';
+    if(s.id==='stones')return result+(h.win?' One stone moves down the rail.':' All three stones stay put.');
+    if(!plan.task)return result;
+    return result+(h.paid?(plan.coins?' Coins +'+plan.coins+'.':'')+(plan.fans?' Fans +'+plan.fans+'.':''):' Challenge missed.');
+  }
+  function sagaChapter(q){
+    const r=c.rival;
+    if(activeSaga() || r.out>0)return;
+    // Only one promise per meeting. Keep simultaneous milestones for later.
+    const pending=r.saga?.filter(s=>s.choice==null);
+    if(!pending?.length)return;
+    const s=pending.find(s=>s.id==='cup')||pending[0];
+    const t=s.id==='stones'?
+      'Three small stones sit on the practice rail. One for each time he beat you in a row.¶@rival:Move one to the other end when you beat me. I’ll come at dawn if you like.¶@you:And show you exactly how I mean to do it?' :
+      s.id==='film'?
+      'The projector rattles to a stop. He had prepared for your '+STUDY[s.read]+', but you won by '+(s.kim||STUDY[s.tag])+'. The strip in your palm shows the instant you switched.¶@rival:Funny. That’s the only bit missing.¶@you:The paper wants a prediction for our next bout.' :
+      'The cup went to '+(s.win?'you':r.name)+'. On the platform a reporter offers you her microphone. Behind her, '+r.name+' has saved you the window seat.¶@rival:We can talk about the playoff for six hours. Or we can put the notebooks away and eat.';
+    q.push({ch:'rivalSaga',id:s.id,e:'The rival',h:sagaTitles[s.id],t:t+'¶For your next official meeting only.',o:[0,1].map(i=>sagaTerms(sagaPlan(s,i)))});
+  }
+  function rivalSaga(i,e){
+    const s=c.rival.saga?.find(x=>x.id===e.id);
+    if(!s || s.choice!=null || activeSaga())return;
+    s.choice=i;
+    const plan=sagaPlan(s);
+    if(plan.resp)c.arc.resp+=plan.resp;
+    return ['The rival',sagaTitles[s.id],plan.story+'¶'+sagaTerms(plan)];
+  }
+  function sagaJournal(){
+    const pages=c.rival.saga||[];
+    if(!pages.length)return '';
+    const date=h=>'Y'+h.y+' '+BASHO[h.b][0];
+    return '<details class="bout-detail" open><summary>Rivalry chapters</summary>'+pages.map(s=>
+      '<p class="small"><b>'+sagaTitles[s.id]+' · '+date(s)+'</b><br>'+(s.win?'Win':'Loss')+(s.playoff?' in the playoff':'')+(s.kim?' · '+s.kim:'')+
+      (s.id==='film'?' against his study of '+STUDY[s.read]:'')+
+      (s.choice==null?'<br>Still to discuss':'<br>'+sagaTerms(sagaPlan(s))+'<br>'+(s.result?date(s.result)+' · '+sagaResult(s):'Next official meeting'))+'</p>'
+    ).join('')+'</details>';
+  }
   function rivalStatus() {
     const p=c?.rival?.pact;
     if(p?.stage==='train'){
@@ -1101,6 +1186,11 @@ function mkCareer(api) {
       return 'Drills '+p.work.length+'/2 · Win'+(p.avoid?' without '+STUDY[p.avoid]:' the rematch');
     }
     if(p?.stage==='answer')return p.kept?'Promise kept':'Broken promise';
+    const s=activeSaga();
+    if(s){
+      const plan=sagaPlan(s);
+      return sagaTitles[s.id]+' · '+(plan.task || plan.name);
+    }
     return c?.rvStudy?'Studies your '+STUDY[c.rvStudy]:'';
   }
   function rivalMorning(m) {
@@ -1116,6 +1206,7 @@ function mkCareer(api) {
   function rivalChapter(q) {
     const r=c.rival, p=r.pact, h=r.log;
     if(mute)return;
+    if(p?.stage==='done')return sagaChapter(q);
     if(p?.stage==='answer'){
       const reply=p.kept ? p.win?'There. That’s how you got me. I drew it six times.':'You kept your word. I kept the win.' :
         !prepared(p)?'I left a space for practice. I’ll leave it blank.':p.win?'You won with the very thing you swore off.':'They want a story about how you lost. I said they’d have to ask you.';
@@ -1150,11 +1241,12 @@ function mkCareer(api) {
   }
   function rivalCard(f) {
     const r=c.rival,h=r.log?.[0],p=r.pact;
-    const quote=p?.stage==='train'?(prepared(p)?'Pencil’s ready.':'You left the page unfinished.') :
+    const s=activeSaga();
+    const quote=s?sagaPlan(s).quote:p?.stage==='train'?(prepared(p)?'Pencil’s ready.':'You left the page unfinished.') :
       h?.streak>=3?(h.win?'Today I break your streak.':'You look like you’re tired of losing.') :
       p?.stage==='done'?(p.choice?'Did you see the cartoon in the paper?':'I brought the notebook.') : rivalVoice(0);
     const memory=h?(h.win?'You won':'He won')+(h.playoff?' the playoff':' last time')+(h.kim?' by '+h.kim:'')+'. ':'';
-    return '<p class="small">'+memory+'“'+quote+'”'+(p?.stage==='train'?' <b>'+rivalStatus()+'</b>':'')+'</p>'+studyHint(f);
+    return '<p class="small">'+memory+'“'+quote+'”'+(s || p?.stage==='train'?' <b>'+rivalStatus()+'</b>':'')+'</p>'+studyHint(f);
   }
   function rivalJournal() {
     const r=c.rival, p=r.pact, h=r.log||[];
@@ -1163,7 +1255,7 @@ function mkCareer(api) {
     const detail=h.map(x=>'<p class="small"><b>Y'+x.y+' '+BASHO[x.b][0]+(x.playoff?' playoff':'')+' · '+(x.win?'Win':'Loss')+'</b> '+(x.kim?x.kim+' · '+KIM[x.kim][1]:'')+'</p>').join('');
     return '<div class="book one"><div class="got"><b>'+TEMPER[temperOf(r)][0]+' · '+r.name+'</b><span>'+TEMPER[temperOf(r)][1]+
       (r.visit==null?'':r.visit?'<br>Clinic · You brought mandarins':'<br>Clinic · You stayed away')+(p?'<br><b>The second page</b> · '+pact+work:'')+'</span></div></div>'+
-      studyHint({study:c.rvStudy})+(detail?'<details class="bout-detail" open><summary>Recent official meetings · You '+c.rv[0]+'–'+c.rv[1]+'</summary>'+detail+'</details>':'');
+      studyHint({study:rivalStudy()})+sagaJournal()+(detail?'<details class="bout-detail" open><summary>Recent official meetings · You '+c.rv[0]+'–'+c.rv[1]+'</summary>'+detail+'</details>':'');
   }
   function rivals() {
     const r = c.rival, warm = c.arc.resp > 0, spec = encodeURIComponent(JSON.stringify({ bg: 'duel', figs: [Object.assign(castFig('rival', warm ? 'grin' : 'angry'), { x: c.bv[0] + c.bv[1] ? 0.28 : 0.5 })].concat(c.bv[0] + c.bv[1] ? [Object.assign(castFig('boss', 'neutral'), { x: 0.72 })] : []) }));
@@ -1346,7 +1438,7 @@ function mkCareer(api) {
       return api.bout(pcfg(), { name: 'Practice partner', arche: 'dummy', mass: Math.round(c.kg) + (m.k === 'push' ? 12 : 0), skill: .3, str: .85, color: '#407183', skin: '#f3c9a0', pref: 'r' },
         bopt({ spar: true, drill: '_', morning: m.k, tier:c.pend.tier, label: m.n }));
     }
-    if (c.plan.m === 'degeiko') { c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), rivalCfg(), bopt({ spar: true, label: 'At ' + c.rival.name + '\'s stable' })); }
+    if (c.plan.m === 'degeiko') { c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), rivalCfg(true), bopt({ spar: true, label: 'At ' + c.rival.name + '\'s stable' })); }
     if (c.plan.m === 'spar') { const e = genFoe(lv(c.rank) + rr(-0.02, 0.05)); e.name = pick(['Tetsu', 'Gonta', 'Kabu', 'Daizu', 'Hoshi']) + pick(NAME_B); c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), e, bopt({ spar: true, label: 'Practice bout' })); }
     if (c.plan.m === 'lesson') {
       const k = skill(c.plan.k);

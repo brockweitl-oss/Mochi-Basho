@@ -2,6 +2,16 @@
 
 [Play Mochi Basho](https://brockweitl-oss.github.io/Mochi-Basho/).
 
+## Footwork, counter practice and rival rematches
+
+This update extends `ff48446`. Plant both feet and step toward your settled belt hand during the opening burst of an opponent’s drive to cut it short. A fresh or slipping grip transfers less force on a backstep. Running the rim only catches a nearby driver.
+
+Try **Practice → Slip & Strike** for five timed shove counters. The **Last exchange** section on supported result cards shows up to six recent actions and the finish. Its clock stops at the decision.
+
+After the original rival pact, three new stories can follow a losing streak, a successful change of tactics or a championship playoff. Each choice lasts through one official rematch. Practice and withdrawals leave the choice intact.
+
+The WebGL renderer now bends the arm and leg surfaces across each joint. Tests cover 53 staged poses, foot planting, optional illustration mode, the mobile result cards and keyboard and touch counters. Use `python dev/tests/rig-motion.py`, `python dev/tests/bout-cards.py` and `python dev/tests/slip-drill.py` alongside the game and server suites.
+
 ## Live 3D bouts
 
 This update extends `3a9e65d`. The studio's torso profiles and rounded meshes now move through a bout on a depth-tested WebGL layer. The renderer uses the same feet, grip states, throw paths and replay clock as the illustrated option. Settings → Bout wrestlers switches between the two. A failed graphics context falls back to the illustrated pair.

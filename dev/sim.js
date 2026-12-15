@@ -485,29 +485,42 @@ function lift(g, w, o, spirit = false) {
   return true;
 }
 // footwork: a quick shuffle step. Repositions fast, but you are light on your feet for a moment.
+const pivotPlanted = w => w.fd > 0.68 && !w.stepT && !w.oneLeg && !w.legOut && !w.hop && !w.slip;
 function dash(g, w, dx, dy, o) {
   if (!can(w) || w.dashCD > 0 || w.st < 0.08) return false; const m = hyp(dx, dy); if (m < 0.01) return false;
   const ux = dx / m, uy = dy / m, f = ux * w.nx + uy * w.ny, lx = ux - f * w.nx, ly = uy - f * w.ny, linked = o && o.state === 'stand' && grips(w) + grips(o) > 0;
+  // Sample the supporting foot before the shuffle itself lifts it.
+  const planted = pivotPlanted(w);
   w.dashCD = 0.6; w.stepT = 0.2; w.st = Math.max(0, w.st - 0.035);
   w.sideT = hyp(lx, ly) >= TUNE.slipLat ? g.t : -9; // only a step across his line can slip a shove, not a hop back or a lunge
   w.vx += ux * 4.0; w.vy += uy * 4.0; w.wt = clamp(w.wt + 0.3 * f, -0.6, 1);
   if (o && o.state === 'stand' && grips(o) > 0 && grips(w) === 0 && f < 0.3) { for (const k of ['l', 'r']) { const h = hand(o, k); if (h.g) h.spike += GRIP.wrenchK * clamp(Math.sqrt(140 / w.mass), 0.85, 1.2); } g.ev.push({ t: 'wrench', w }); } // step off the line to tear his hand from your belt
+  let wheeled = false;
   if (linked) { // locked up: a side step wheels him around, a back step drags him forward
     const k = MH(w, o); o.vx -= lx * 1.6 * k; o.vy -= ly * 1.6 * k; if (hyp(lx, ly) > 0.5) o.stepT = Math.max(o.stepT, 0.18);
     // Wheel a driver onto one leg by stepping towards a planted belt hand.
     // Pinning that arm or taking the weight back stops the turn.
     const side = uy * w.nx - ux * w.ny, key = side > 0 ? 'r' : 'l';
-    if (Math.abs(side) >= TUNE.slipLat && gripReady(w,key) && !o.ott[OTH[key]] &&
+    if (planted && Math.abs(side) >= TUNE.slipLat && gripReady(w,key) && !o.ott[OTH[key]] &&
         w.st >= TUNE.wheelCost && w.open <= 0 && !w.wind && !w.behind && driving(o) && clinch(w, o) && o.lifted <= 0) {
       const load = TUNE.wheelLean * k * (1 + Math.max(0, o.wt));
       push2(o, lx * load, ly * load);
+      // Catch the first half of a live drive across the belt. He can keep
+      // pushing and square up, but loses the rest of that initial burst.
+      if (o.pushing && o.wasPush && o.burst > 0.5) o.burst = 0;
       w.st -= TUNE.wheelCost;
       o.kz = { d: 'side', t: g.t, src: 'wheel', ch: 1 };
+      wheeled = true;
     }
-    if (f < -0.5 && grips(w) > 0) { o.wt = Math.min(1, o.wt + 0.3); o.vx -= w.nx * 1.2; o.vy -= w.ny * 1.2; }
+    if (f < -0.5 && grips(w) > 0) {
+      // A free hand has full arm leverage, but cannot pull on the belt.
+      const pull = Math.max(w.hl.g ? leverage(w, 'l') : 0, w.hr.g ? leverage(w, 'r') : 0);
+      o.wt = Math.min(1, o.wt + 0.3 * pull);
+      o.vx -= w.nx * 1.2 * pull; o.vy -= w.ny * 1.2 * pull;
+    }
   }
   if (o && o.state === 'stand' && edgeBack(w) && Math.abs(f) < 0.6) { const r = hyp(w.x, w.y) || 1, tx = -w.y / r, ty = w.x / r, sg = ux * tx + uy * ty > 0 ? 1 : -1; w.vx += tx * sg * TUNE.circV - (w.x / r) * 1.2; w.vy += ty * sg * TUNE.circV - (w.y / r) * 1.2; /* run the rim, and come off it */
-    if (driving(o) && grips(o) === 0) { o.open = Math.max(o.open, TUNE.circOpen); o.wt = Math.min(1, o.wt + 0.25); o.kz = { d: 'fwd', t: g.t, src: 'circle' }; } g.ev.push({ t: 'circle', w }); }
+    if (!wheeled && clinch(w, o) && driving(o) && grips(o) === 0) { o.open = Math.max(o.open, TUNE.circOpen); o.wt = Math.min(1, o.wt + 0.25); o.kz = { d: 'fwd', t: g.t, src: 'circle' }; } g.ev.push({ t: 'circle', w }); }
   g.ev.push({ t: 'dash', w }); return true;
 }
 const tripFollow = (g, w) => w.last.t === w.tripT && !!TRIPS[w.last.act] && g.t - w.tripT < 0.45 && w.open <= 0 && w.stagger <= 0 && w.lifted <= 0;
@@ -1099,7 +1112,8 @@ function ai(g, w, o) {
   if (myG && cl && !o.kz && !backToEdge && driving(o) && can(w) && !w.wind && !w.dashCD &&
       !w.throwCD && (w.arche === 'belt' || w.arche === 'tech') && q2 < TUNE.aiWheel * s) {
     const k = gk(), sv = sideVec(w, k);
-    const ready = w.arche==='belt' ? gripReady(w,k) : hand(w,k).age>=GRIP.rampT;
+    const ready = pivotPlanted(w) && gripReady(w,k) && w.st>=.035+TUNE.wheelCost &&
+      w.open<=0 && !w.behind && o.lifted<=0;
     if (ready && !o.ott[OTH[k]] && dash(g, w, sv.x, sv.y, o)) {
       A.next = g.t + 0.14;
       return;

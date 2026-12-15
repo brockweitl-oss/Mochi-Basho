@@ -336,6 +336,13 @@ button.wrestler-link{min-height:40px;padding:6px 2px;background:none;border:0;bo
 @media(min-width:620px){.tiers{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(orientation:landscape) and (max-height:560px){#panel:has(.walk){width:94vw}.walk{display:grid;grid-template-columns:min(55%,86vh) 1fr;column-gap:16px}.grounds-map{grid-column:1;grid-row:1/6}.walk>*:not(.grounds-map){grid-column:2}}
 @media(prefers-reduced-motion:no-preference){.steam{animation:pot 3.5s ease-in-out infinite alternate}@keyframes pot{from{opacity:.35;transform:translateY(5px)}to{opacity:.87;transform:translateY(-6px)}}}
+.exchange{margin:12px auto;background:#fff6dc;color:#382638;border:1px solid #b28b5f;border-radius:10px;text-align:left;overflow:hidden}
+.exchange summary{padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;color:#fff5db;background:#25213a}
+.exchange ol{list-style:none;margin:0;padding:5px 12px}
+.exchange li{display:grid;grid-template-columns:4.4em 3.2em 1fr;align-items:baseline;font-size:13px;padding:6px 0;border-bottom:1px solid #93623833}
+.exchange li:last-child{border:0;color:#a53118;font-weight:800}
+.exchange time{font-variant-numeric:tabular-nums;color:#6f5247}
+#panel .exchange p{padding:10px 12px;margin:0;background:#f0ddb4;font-size:14px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -832,29 +839,42 @@ function lift(g, w, o, spirit = false) {
   return true;
 }
 // footwork: a quick shuffle step. Repositions fast, but you are light on your feet for a moment.
+const pivotPlanted = w => w.fd > 0.68 && !w.stepT && !w.oneLeg && !w.legOut && !w.hop && !w.slip;
 function dash(g, w, dx, dy, o) {
   if (!can(w) || w.dashCD > 0 || w.st < 0.08) return false; const m = hyp(dx, dy); if (m < 0.01) return false;
   const ux = dx / m, uy = dy / m, f = ux * w.nx + uy * w.ny, lx = ux - f * w.nx, ly = uy - f * w.ny, linked = o && o.state === 'stand' && grips(w) + grips(o) > 0;
+  // Sample the supporting foot before the shuffle itself lifts it.
+  const planted = pivotPlanted(w);
   w.dashCD = 0.6; w.stepT = 0.2; w.st = Math.max(0, w.st - 0.035);
   w.sideT = hyp(lx, ly) >= TUNE.slipLat ? g.t : -9; // only a step across his line can slip a shove, not a hop back or a lunge
   w.vx += ux * 4.0; w.vy += uy * 4.0; w.wt = clamp(w.wt + 0.3 * f, -0.6, 1);
   if (o && o.state === 'stand' && grips(o) > 0 && grips(w) === 0 && f < 0.3) { for (const k of ['l', 'r']) { const h = hand(o, k); if (h.g) h.spike += GRIP.wrenchK * clamp(Math.sqrt(140 / w.mass), 0.85, 1.2); } g.ev.push({ t: 'wrench', w }); } // step off the line to tear his hand from your belt
+  let wheeled = false;
   if (linked) { // locked up: a side step wheels him around, a back step drags him forward
     const k = MH(w, o); o.vx -= lx * 1.6 * k; o.vy -= ly * 1.6 * k; if (hyp(lx, ly) > 0.5) o.stepT = Math.max(o.stepT, 0.18);
     // Wheel a driver onto one leg by stepping towards a planted belt hand.
     // Pinning that arm or taking the weight back stops the turn.
     const side = uy * w.nx - ux * w.ny, key = side > 0 ? 'r' : 'l';
-    if (Math.abs(side) >= TUNE.slipLat && gripReady(w,key) && !o.ott[OTH[key]] &&
+    if (planted && Math.abs(side) >= TUNE.slipLat && gripReady(w,key) && !o.ott[OTH[key]] &&
         w.st >= TUNE.wheelCost && w.open <= 0 && !w.wind && !w.behind && driving(o) && clinch(w, o) && o.lifted <= 0) {
       const load = TUNE.wheelLean * k * (1 + Math.max(0, o.wt));
       push2(o, lx * load, ly * load);
+      // Catch the first half of a live drive across the belt. He can keep
+      // pushing and square up, but loses the rest of that initial burst.
+      if (o.pushing && o.wasPush && o.burst > 0.5) o.burst = 0;
       w.st -= TUNE.wheelCost;
       o.kz = { d: 'side', t: g.t, src: 'wheel', ch: 1 };
+      wheeled = true;
     }
-    if (f < -0.5 && grips(w) > 0) { o.wt = Math.min(1, o.wt + 0.3); o.vx -= w.nx * 1.2; o.vy -= w.ny * 1.2; }
+    if (f < -0.5 && grips(w) > 0) {
+      // A free hand has full arm leverage, but cannot pull on the belt.
+      const pull = Math.max(w.hl.g ? leverage(w, 'l') : 0, w.hr.g ? leverage(w, 'r') : 0);
+      o.wt = Math.min(1, o.wt + 0.3 * pull);
+      o.vx -= w.nx * 1.2 * pull; o.vy -= w.ny * 1.2 * pull;
+    }
   }
   if (o && o.state === 'stand' && edgeBack(w) && Math.abs(f) < 0.6) { const r = hyp(w.x, w.y) || 1, tx = -w.y / r, ty = w.x / r, sg = ux * tx + uy * ty > 0 ? 1 : -1; w.vx += tx * sg * TUNE.circV - (w.x / r) * 1.2; w.vy += ty * sg * TUNE.circV - (w.y / r) * 1.2; /* run the rim, and come off it */
-    if (driving(o) && grips(o) === 0) { o.open = Math.max(o.open, TUNE.circOpen); o.wt = Math.min(1, o.wt + 0.25); o.kz = { d: 'fwd', t: g.t, src: 'circle' }; } g.ev.push({ t: 'circle', w }); }
+    if (!wheeled && clinch(w, o) && driving(o) && grips(o) === 0) { o.open = Math.max(o.open, TUNE.circOpen); o.wt = Math.min(1, o.wt + 0.25); o.kz = { d: 'fwd', t: g.t, src: 'circle' }; } g.ev.push({ t: 'circle', w }); }
   g.ev.push({ t: 'dash', w }); return true;
 }
 const tripFollow = (g, w) => w.last.t === w.tripT && !!TRIPS[w.last.act] && g.t - w.tripT < 0.45 && w.open <= 0 && w.stagger <= 0 && w.lifted <= 0;
@@ -1446,7 +1466,8 @@ function ai(g, w, o) {
   if (myG && cl && !o.kz && !backToEdge && driving(o) && can(w) && !w.wind && !w.dashCD &&
       !w.throwCD && (w.arche === 'belt' || w.arche === 'tech') && q2 < TUNE.aiWheel * s) {
     const k = gk(), sv = sideVec(w, k);
-    const ready = w.arche==='belt' ? gripReady(w,k) : hand(w,k).age>=GRIP.rampT;
+    const ready = pivotPlanted(w) && gripReady(w,k) && w.st>=.035+TUNE.wheelCost &&
+      w.open<=0 && !w.behind && o.lifted<=0;
     if (ready && !o.ott[OTH[k]] && dash(g, w, sv.x, sv.y, o)) {
       A.next = g.t + 0.14;
       return;
@@ -1853,7 +1874,7 @@ function mkCareer(api) {
   const fmt = t => String(t).split('¶').map(p => { const m = /^@(\w+):([\s\S]*)$/.exec(p); if (!m) return `<p class="nar">${p}</p>`; const w = cast(m[1]); return `<div class="bub${m[1] === 'you' ? ' me' : ''}"><b style="color:${w.c}">${face(w.c)}${w.n}</b>${m[2]}</div>`; }).join('');
   // story decisions: each returns what happened
   const CHO = {
-    rivalPage, rivalInk,
+    rivalPage, rivalInk, rivalSaga,
     junior: juniorChoice,
     dinner: i => {
       if (i === 0) {
@@ -2004,7 +2025,7 @@ function mkCareer(api) {
     const off = { pusher: 0, belt: 2, tech: -20, giant: 26 }[ar]; // the top division averages around 160 kg; the bottom is full of teenagers
     return { shp: shapeOf(ar, Math.random()), sek: L >= 0.56, name: genName(), arche: ar, mass: Math.round(lerp(96, 160, L) + off + rr(-8, 8)), skill: clamp(0.04 + 0.9 * L + rr(-0.03, 0.03), 0.03, 0.97), str: 0.72 + 0.4 * L + (ar === 'tech' ? 0.06 : 0), color: pick(FOE_COL), skin: pick(['#f3c9a0', '#eebf94', '#f9dcc0']), trait: pick(TRAITS), pref: Math.random() < 0.7 ? 'r' : 'l' };
   }
-  function rivalCfg() { const L = clamp(lv(c.rank) + 0.03 + (c.rivalBoost || 0) + clamp((c.rv[0] - c.rv[1]) * 0.008, -0.03, 0.04), 0.04, 0.985), r = c.rival; return { study: c.rvStudy || null, name: r.name, arche: r.arche, shp: r.shp || (r.shp = shapeOf(r.arche, Math.random())), sek: sek(), mass: Math.round(Math.min(156, 84 + ((c.age || 15) - 15) * 13 + rr(-2, 2)) + ({ pusher: 0, belt: 2, tech: -14, giant: 18 })[r.arche]), skill: clamp(0.06 + 0.9 * L, 0.05, 0.97), str: 0.74 + 0.4 * L, color: r.color, skin: '#eebf94', trait: r.trait, pref: 'l', rival: true }; }
+  function rivalCfg(practice=false) { const L = clamp(lv(c.rank) + 0.03 + (c.rivalBoost || 0) + clamp((c.rv[0] - c.rv[1]) * 0.008, -0.03, 0.04), 0.04, 0.985), r = c.rival; return { study: practice ? c.rvStudy || null : rivalStudy(), name: r.name, arche: r.arche, shp: r.shp || (r.shp = shapeOf(r.arche, Math.random())), sek: sek(), mass: Math.round(Math.min(156, 84 + ((c.age || 15) - 15) * 13 + rr(-2, 2)) + ({ pusher: 0, belt: 2, tech: -14, giant: 18 })[r.arche]), skill: clamp(0.06 + 0.9 * L, 0.05, 0.97), str: 0.74 + 0.4 * L, color: r.color, skin: '#eebf94', trait: r.trait, pref: 'l', rival: true }; }
   // the body you have built: belly from weight you carry beyond your muscle, chest from power, legs from balance and stamina
   function bodyShape() { const s = c.s, lean = 78 + s.pow * 0.55 + ((c.cm || 175) - 170) * 0.9; return { belly: clamp(0.9 + (c.kg - lean) / 130, 0.86, 1.34), chest: 0.92 + s.pow / 100 * 0.24, leg: 0.9 + (s.bal + s.sta) / 200 * 0.32, tall: clamp(1 + ((c.cm || 175) - 180) * 0.004, 0.94, 1.06), brow: (c.age || 15) >= 19 ? 1 : 0 }; }
   function pcfg() {
@@ -2248,7 +2269,7 @@ function mkCareer(api) {
     } else if (shrineReady() && /^promise[01]$/.test(action)) {
       s.stage = 'promise'; s.promise = i;
     } else if (s && s.stage === 'duel' && action === 'duel' && !(c.rival.out > 0)) {
-      const f = rivalCfg();
+      const f = rivalCfg(true);
       f.study = s.study || f.study;
       c.pend = { type:'shrine' }; keep();
       return api.bout(pcfg(), f, bopt({ label:'Fourth Final · ' + s.w + '–' + s.l }));
@@ -2619,7 +2640,7 @@ function mkCareer(api) {
     const ready = c.wk > 4, T = (k, n) => `<button data-a="c:tab:${k}" class="${tab === k ? 'on' : ''}">${n}</button>`, act = ACTS[actOf(c.rank)];
     const body = { train: `<button data-a="c:style">Your wrestling style<small>${c.styleCard?.length?c.styleCard.map(k=>habits[k][0]).join(' · '):'Earn medals in morning practice'}</small></button><button data-a="c:moves">Techniques<small>${SK.filter(k => c.sk[k[0]]).length} of ${SK.length} learned${c.notebook && skill(c.notebook.focus) && !c.sk[c.notebook.focus] ? ' · Studying '+skill(c.notebook.focus)[1] : ''}</small></button><button data-a="c:tips">How career works</button>`,
       wrestler: `<button data-a="look:c">Your wrestler<small>Look, belt, ceremonial apron</small></button><button data-a="c:gear">Gear</button>${dj() ? `<button data-a="c:dojo">Your stable</button>` : `<button data-a="c:home">Home and savings<small>${c.coins} coins</small></button>`}${!dj() && c.rank.d === 6 && c.rank.n === -3 ? `<button data-a="c:retire">Retire and open your stable</button>` : ''}`,
-      people: `<button data-a="c:rivals">Rivals<small>${c.rival.name} ${c.rv[0]}–${c.rv[1]}${c.bv[0] + c.bv[1] ? ` · ${c.boss.name} ${c.bv[0]}–${c.bv[1]}` : ''}</small></button><button data-a="c:sheet">Ranking sheet<small>Where you stand, and who is around you</small></button>`,
+      people: `<button data-a="c:rivals">Rivalry journal<small>${c.rival.name} ${c.rv[0]}–${c.rv[1]}${c.bv[0] + c.bv[1] ? ` · ${c.boss.name} ${c.bv[0]}–${c.bv[1]}` : ''}</small></button><button data-a="c:sheet">Ranking sheet<small>Where you stand, and who is around you</small></button>`,
       record: `<button data-a="c:journal">Stable journal</button><button data-a="c:troph">Trophy room<small>${c.hist.filter(h => h.yu === 1).length} championships</small></button><button data-a="c:hist">Career record<small>${c.hist.length} tournaments · ${c.prz.op + c.prz.fs + c.prz.te} special prizes · ${c.kin} gold stars</small></button><button data-a="ach:c">Achievements<small>${Object.keys(S().ach || {}).length} of ${ACH.length}</small></button>` }[tab] || '';
     show(`<div class="hcard"><canvas class="mini" width="320" height="300" data-spec="${youSpec()}"></canvas><div><p class="eyebrow">${stb().name} stable · Age ${c.age}</p><h2>${c.name}</h2><p class="rank">${rankName(c.rank)}${c.fl.kadoban ? ' · kadoban' : ''}</p>${epithet() ? `<p class="small">“${EPI[epithet()]}”</p>` : ''}<p class="small">${act[0]} · ${act[1]}</p></div></div>
     <div class="career-xp"><label for="career-xp"><b>Level ${c.lvl}</b><span>${c.xp} / ${need()} XP</span></label><progress id="career-xp" value="${c.xp}" max="${need()}"></progress></div>${statBlock()}
@@ -2699,6 +2720,7 @@ function mkCareer(api) {
   }
   function recordRival(win,kim,lines,playoff=false) {
     const r=c.rival, last=r.log?.[0], prev=c.rvStudy, tag=studyTag(kim);
+    const read=(playoff?c.t.po:c.t.opp)?.study || null;
     c.rv[win?0:1]++;
     if(win)c.t.gr=1;
     const entry={y:c.year,b:c.bi,playoff,win,kim:KIM[kim]?kim:null,tag};
@@ -2707,12 +2729,13 @@ function mkCareer(api) {
     c.rvStudy=studied(r.log.map(h=>h.win?h.tag:null)) || (r.log.length<6 && prev ? prev:null);
     const streak=entry.streak=last && last.win===win ? (last.streak||1)+1 : 1;
     const reaction=streak>=3 ? (win?'I’ve lost '+streak+' straight. '+(c.arc.resp>0?'See you at dawn?':'Stop bowing so politely.'):'That’s '+streak+' straight to me. '+(c.arc.resp>0?'We’ll work on it together.':'I have room on my wall for one more.')) :
-      win && prev && tag && tag!==prev ? 'I spent all month on your '+STUDY[prev]+'. You knew that.' :
+      win && read && tag && tag!==read ? 'I spent all month on your '+STUDY[read]+'. You knew that.' :
       last && last.win===win && entry.kim && last.kim===entry.kim ? (win?'Twice the same way. I even knew it was coming.':'Twice now. You still leave me that opening.') :
       last && last.win!==win ? (win?'You took that one back.':'We’re even for last time.') : rivalVoice(win?1:2);
     lines.push(r.name+' · “'+reaction+'” You '+c.rv[0]+'–'+c.rv[1]+'.');
-    if(prev!==c.rvStudy)lines.push(c.rvStudy ? 'Next meeting · He is drilling against your '+STUDY[c.rvStudy]+'.' : 'He has stopped drilling against your '+STUDY[prev]+'.');
+    if(read!==c.rvStudy)lines.push(c.rvStudy ? 'Next meeting · He is drilling against your '+STUDY[c.rvStudy]+'.' : 'He has stopped drilling against your '+STUDY[read]+'.');
     const p=r.pact;
+    if(!mute && p?.stage==='done')recordSaga(entry,read,lines);
     if(mute || p?.stage!=='train')return;
     p.stage='answer'; p.win=win; p.kim=entry.kim;
     p.kept=prepared(p) && (!p.route || (win && (!p.avoid || !!tag && tag!==p.avoid)));
@@ -2728,6 +2751,89 @@ function mkCareer(api) {
     }
   }
   function prepared(p){return p.work.length>=(p.route?2:1);}
+  // Each chapter owns its original evidence, even after the six-bout log rolls over.
+  const sagaTitles={stones:'Three stones',film:'The missing frame',cup:'Two seats on the train'};
+  function sagaPlan(s,i=s.choice){
+    if(s.id==='stones')return i ?
+      {name:'Close the gate',study:null,resp:-1,story:'At dawn you hear his sandals stop outside. You keep the bolt drawn. After a while the footsteps turn back.',quote:'All right. Show me what you did in there.'} :
+      {name:'Trade belt drills',study:'grab',resp:1,story:'He wraps your fingers around the cloth, one by one. By breakfast he can break your grip with his eyes shut.',quote:'I taught you that grip. I know how to peel it off.'};
+    if(s.id==='film')return i ?
+      {name:'Give him the last frame',study:s.tag,task:'Win with '+STUDY[s.tag],match:true,coins:4,story:'You splice the film back together. The paper offers a small fee if you can do it again with him watching for it.',quote:'I watched it fifty times. Try it again.'} :
+      {name:'Leave the reel short',study:s.read,task:'Win without '+STUDY[s.read],match:false,fans:5,story:'You pocket the strip. The sports page runs a poll on whether you can fool him twice.',quote:'I still think you’ll go back to your old finish.'};
+    return i ?
+      {name:'Call for a public rematch',study:s.tag||'thrust',task:'Win the rematch',coins:3,fans:8,story:'By the next station a sponsor has called. Across the aisle he is already drawing the opening exchange.',quote:'They’ve sold every seat. Give them their money’s worth.'} :
+      {name:'Ride home together',study:null,resp:1,story:'You agree to leave the scouting reports sealed for one meeting. He trades half a pickled plum for your last egg.',quote:'No notebooks. Just like we agreed on the train.'};
+  }
+  function sagaTerms(plan){
+    const reward=[plan.coins?'Coins +'+plan.coins:'',plan.fans?'Fans +'+plan.fans:''].filter(Boolean).join(' · ');
+    return [plan.name,plan.study?'He studies '+STUDY[plan.study]:'No targeted study',
+      plan.task?plan.task+' for '+reward:plan.resp>0?'Respect +1':'Respect −1'].join(' · ');
+  }
+  function activeSaga(){return !mute && c?.rival?.saga?.find(s=>s.choice!=null && !s.result);}
+  function rivalStudy(){
+    const s=activeSaga();
+    return s?sagaPlan(s).study:c.rvStudy||null;
+  }
+  function recordSaga(entry,read,lines){
+    const r=c.rival, active=activeSaga();
+    const {y,b,win,kim,tag,playoff,streak}=entry;
+    if(active){
+      const plan=sagaPlan(active);
+      const paid=!!plan.task && win && (plan.match==null || !!tag && (tag===plan.study)===plan.match);
+      if(paid){
+        c.coins+=plan.coins||0;
+        c.fans=(c.fans||0)+(plan.fans||0);
+      }
+      active.result={y,b,playoff,win,kim,paid};
+      lines.push(sagaTitles[active.id]+' · '+sagaResult(active));
+    }
+    function remember(id){
+      const saga=r.saga||(r.saga=[]);
+      if(!saga.some(s=>s.id===id))saga.push({id,y,b,win,kim,playoff,tag,read});
+    }
+    if(playoff)remember('cup');
+    if(!win && streak>=3)remember('stones');
+    if(win && read && tag && tag!==read)remember('film');
+  }
+  function sagaResult(s){
+    const h=s.result, plan=sagaPlan(s);
+    const result=(h.win?'You won':'He won')+(h.playoff?' the playoff':' the rematch')+(h.kim?' by '+h.kim:'')+'.';
+    if(s.id==='stones')return result+(h.win?' One stone moves down the rail.':' All three stones stay put.');
+    if(!plan.task)return result;
+    return result+(h.paid?(plan.coins?' Coins +'+plan.coins+'.':'')+(plan.fans?' Fans +'+plan.fans+'.':''):' Challenge missed.');
+  }
+  function sagaChapter(q){
+    const r=c.rival;
+    if(activeSaga() || r.out>0)return;
+    // Only one promise per meeting. Keep simultaneous milestones for later.
+    const pending=r.saga?.filter(s=>s.choice==null);
+    if(!pending?.length)return;
+    const s=pending.find(s=>s.id==='cup')||pending[0];
+    const t=s.id==='stones'?
+      'Three small stones sit on the practice rail. One for each time he beat you in a row.¶@rival:Move one to the other end when you beat me. I’ll come at dawn if you like.¶@you:And show you exactly how I mean to do it?' :
+      s.id==='film'?
+      'The projector rattles to a stop. He had prepared for your '+STUDY[s.read]+', but you won by '+(s.kim||STUDY[s.tag])+'. The strip in your palm shows the instant you switched.¶@rival:Funny. That’s the only bit missing.¶@you:The paper wants a prediction for our next bout.' :
+      'The cup went to '+(s.win?'you':r.name)+'. On the platform a reporter offers you her microphone. Behind her, '+r.name+' has saved you the window seat.¶@rival:We can talk about the playoff for six hours. Or we can put the notebooks away and eat.';
+    q.push({ch:'rivalSaga',id:s.id,e:'The rival',h:sagaTitles[s.id],t:t+'¶For your next official meeting only.',o:[0,1].map(i=>sagaTerms(sagaPlan(s,i)))});
+  }
+  function rivalSaga(i,e){
+    const s=c.rival.saga?.find(x=>x.id===e.id);
+    if(!s || s.choice!=null || activeSaga())return;
+    s.choice=i;
+    const plan=sagaPlan(s);
+    if(plan.resp)c.arc.resp+=plan.resp;
+    return ['The rival',sagaTitles[s.id],plan.story+'¶'+sagaTerms(plan)];
+  }
+  function sagaJournal(){
+    const pages=c.rival.saga||[];
+    if(!pages.length)return '';
+    const date=h=>'Y'+h.y+' '+BASHO[h.b][0];
+    return '<details class="bout-detail" open><summary>Rivalry chapters</summary>'+pages.map(s=>
+      '<p class="small"><b>'+sagaTitles[s.id]+' · '+date(s)+'</b><br>'+(s.win?'Win':'Loss')+(s.playoff?' in the playoff':'')+(s.kim?' · '+s.kim:'')+
+      (s.id==='film'?' against his study of '+STUDY[s.read]:'')+
+      (s.choice==null?'<br>Still to discuss':'<br>'+sagaTerms(sagaPlan(s))+'<br>'+(s.result?date(s.result)+' · '+sagaResult(s):'Next official meeting'))+'</p>'
+    ).join('')+'</details>';
+  }
   function rivalStatus() {
     const p=c?.rival?.pact;
     if(p?.stage==='train'){
@@ -2735,6 +2841,11 @@ function mkCareer(api) {
       return 'Drills '+p.work.length+'/2 · Win'+(p.avoid?' without '+STUDY[p.avoid]:' the rematch');
     }
     if(p?.stage==='answer')return p.kept?'Promise kept':'Broken promise';
+    const s=activeSaga();
+    if(s){
+      const plan=sagaPlan(s);
+      return sagaTitles[s.id]+' · '+(plan.task || plan.name);
+    }
     return c?.rvStudy?'Studies your '+STUDY[c.rvStudy]:'';
   }
   function rivalMorning(m) {
@@ -2750,6 +2861,7 @@ function mkCareer(api) {
   function rivalChapter(q) {
     const r=c.rival, p=r.pact, h=r.log;
     if(mute)return;
+    if(p?.stage==='done')return sagaChapter(q);
     if(p?.stage==='answer'){
       const reply=p.kept ? p.win?'There. That’s how you got me. I drew it six times.':'You kept your word. I kept the win.' :
         !prepared(p)?'I left a space for practice. I’ll leave it blank.':p.win?'You won with the very thing you swore off.':'They want a story about how you lost. I said they’d have to ask you.';
@@ -2784,11 +2896,12 @@ function mkCareer(api) {
   }
   function rivalCard(f) {
     const r=c.rival,h=r.log?.[0],p=r.pact;
-    const quote=p?.stage==='train'?(prepared(p)?'Pencil’s ready.':'You left the page unfinished.') :
+    const s=activeSaga();
+    const quote=s?sagaPlan(s).quote:p?.stage==='train'?(prepared(p)?'Pencil’s ready.':'You left the page unfinished.') :
       h?.streak>=3?(h.win?'Today I break your streak.':'You look like you’re tired of losing.') :
       p?.stage==='done'?(p.choice?'Did you see the cartoon in the paper?':'I brought the notebook.') : rivalVoice(0);
     const memory=h?(h.win?'You won':'He won')+(h.playoff?' the playoff':' last time')+(h.kim?' by '+h.kim:'')+'. ':'';
-    return '<p class="small">'+memory+'“'+quote+'”'+(p?.stage==='train'?' <b>'+rivalStatus()+'</b>':'')+'</p>'+studyHint(f);
+    return '<p class="small">'+memory+'“'+quote+'”'+(s || p?.stage==='train'?' <b>'+rivalStatus()+'</b>':'')+'</p>'+studyHint(f);
   }
   function rivalJournal() {
     const r=c.rival, p=r.pact, h=r.log||[];
@@ -2797,7 +2910,7 @@ function mkCareer(api) {
     const detail=h.map(x=>'<p class="small"><b>Y'+x.y+' '+BASHO[x.b][0]+(x.playoff?' playoff':'')+' · '+(x.win?'Win':'Loss')+'</b> '+(x.kim?x.kim+' · '+KIM[x.kim][1]:'')+'</p>').join('');
     return '<div class="book one"><div class="got"><b>'+TEMPER[temperOf(r)][0]+' · '+r.name+'</b><span>'+TEMPER[temperOf(r)][1]+
       (r.visit==null?'':r.visit?'<br>Clinic · You brought mandarins':'<br>Clinic · You stayed away')+(p?'<br><b>The second page</b> · '+pact+work:'')+'</span></div></div>'+
-      studyHint({study:c.rvStudy})+(detail?'<details class="bout-detail" open><summary>Recent official meetings · You '+c.rv[0]+'–'+c.rv[1]+'</summary>'+detail+'</details>':'');
+      studyHint({study:rivalStudy()})+sagaJournal()+(detail?'<details class="bout-detail" open><summary>Recent official meetings · You '+c.rv[0]+'–'+c.rv[1]+'</summary>'+detail+'</details>':'');
   }
   function rivals() {
     const r = c.rival, warm = c.arc.resp > 0, spec = encodeURIComponent(JSON.stringify({ bg: 'duel', figs: [Object.assign(castFig('rival', warm ? 'grin' : 'angry'), { x: c.bv[0] + c.bv[1] ? 0.28 : 0.5 })].concat(c.bv[0] + c.bv[1] ? [Object.assign(castFig('boss', 'neutral'), { x: 0.72 })] : []) }));
@@ -2980,7 +3093,7 @@ function mkCareer(api) {
       return api.bout(pcfg(), { name: 'Practice partner', arche: 'dummy', mass: Math.round(c.kg) + (m.k === 'push' ? 12 : 0), skill: .3, str: .85, color: '#407183', skin: '#f3c9a0', pref: 'r' },
         bopt({ spar: true, drill: '_', morning: m.k, tier:c.pend.tier, label: m.n }));
     }
-    if (c.plan.m === 'degeiko') { c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), rivalCfg(), bopt({ spar: true, label: 'At ' + c.rival.name + '\'s stable' })); }
+    if (c.plan.m === 'degeiko') { c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), rivalCfg(true), bopt({ spar: true, label: 'At ' + c.rival.name + '\'s stable' })); }
     if (c.plan.m === 'spar') { const e = genFoe(lv(c.rank) + rr(-0.02, 0.05)); e.name = pick(['Tetsu', 'Gonta', 'Kabu', 'Daizu', 'Hoshi']) + pick(NAME_B); c.pend = { type: 'spar' }; keep(); return api.bout(pcfg(), e, bopt({ spar: true, label: 'Practice bout' })); }
     if (c.plan.m === 'lesson') {
       const k = skill(c.plan.k);
@@ -3778,7 +3891,7 @@ function boot() {
   function loadSmp() { if (smpTried || !AC || typeof fetch !== 'function') return;
     const base = window.claude ? 'https://brockweitl-oss.github.io/Mochi-Basho/snd/' : 'snd/';
     smpTried = true; for (const n of SMPN) { fetch(base + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? AC.decodeAudioData(b) : null).then(buf => { if (buf) SMP[n] = buf; }).catch(() => { }); } }
-  function playS(n, v) { try { const s2 = AC.createBufferSource(), g2 = AC.createGain(); s2.buffer = SMP[n]; g2.gain.value = v; s2.connect(g2); g2.connect(MG); s2.start(); } catch (e) { } }
+  function playS(n, v, rate=1) { try { const s2 = AC.createBufferSource(), g2 = AC.createGain(); s2.buffer = SMP[n]; s2.playbackRate.value=rate; g2.gain.value = v; s2.connect(g2); g2.connect(MG); s2.start(); } catch (e) { } }
   function noise(d, v, fq) { if (!AC) return; try { const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; const at = Math.min(n * 0.08, AC.sampleRate * 0.006); for (let i = 0; i < n; i++) { const w0 = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w0 * 0.099046; b1 = 0.963 * b1 + w0 * 0.2965164; b2 = 0.57 * b2 + w0 * 1.0526913; const e0 = 1 - i / n; a[i] = (b0 + b1 + b2 + w0 * 0.1848) * 0.32 * e0 * e0 * Math.min(1, i / at); } const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = fq || 800; g.gain.value = v || 0.2; s.buffer = b; s.connect(f); f.connect(g); g.connect(MG); s.start(); } catch (e) { } }
   // a sung call: a reedy voice with a slow wobble, for the caller and the referee
   function voice(pts, d, v) { if (!AC) return; try { const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain(), t = AC.currentTime; o.type = 'sawtooth'; pts.forEach((p, i) => o.frequency.linearRampToValueAtTime(p, t + d * i / Math.max(1, pts.length - 1))); o.frequency.setValueAtTime(pts[0], t); f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 3; l.frequency.value = 6; lg.gain.value = 7; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(v || 0.25, t + 0.05); g.gain.setValueAtTime(v || 0.25, t + d * 0.8); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(f); f.connect(g); g.connect(MG); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); } catch (e) { } }
@@ -5113,6 +5226,51 @@ function boot() {
     join.addEventListener('click', () => { if (letters(input.value).length === 4) return; input.setAttribute('aria-invalid', 'true'); hint.textContent = 'Enter all 4 letters to join.'; input.focus(); });
   }
   /* panels */
+  // A small, local-only record of the last exchange. Keep simulation
+  // objects, replay snapshots and saved careers free of display data.
+  let exchange=null;
+  function recordExchange(){
+    if(phase!=='bout'||!['quick','basho','career'].includes(mode)||lesson||g.trial||cb?.o?.spar||cb?.o?.drill)return;
+    if(!exchange||exchange.game!==g)exchange={game:g,rows:[],last:[null,null]};
+    const {rows,last}=exchange;
+    function log(w,label,note){
+      const t=Math.max(0,g.t-(g.startT||0)),prev=rows[rows.length-1];
+      if(prev&&prev.label===label&&prev.me===(w===P)&&t-prev.t<.22)return;
+      rows.push({t,me:w===P,label,note});
+      if(rows.length>6)rows.shift();
+    }
+    for(const e of g.ev){
+      const w=e.w;
+      if(w!==P&&w!==E)continue;
+      if(e.t==='tachi')log(w,'Won the charge');
+      if(e.t==='grip')log(w,(e.k==='l'?'Left':'Right')+' hand on belt');
+      if(e.t==='pos')log(w,e.k==='behind'?'Got behind':'Both hands inside');
+      if(e.t==='recover')log(w,e.fast?'Quick recovery':'Regained balance');
+      if(e.t==='punish')log(w,'Countered a miss',w===P?'You struck during his recovery. Keep that timing.':'Try Slip &amp; Strike in Practice to learn the counter window.');
+      if(e.t==='tech'&&e.name==='gaburi'&&w.last?.transfer<1)
+        log(w,'Weak surge',w===P?'Close the gap and wait for SET on SURGE before you drive.':null);
+    }
+    for(const [i,target] of [P,E].entries()){
+      const kz=target.kz;
+      if(!kz||last[i]===kz)continue;
+      last[i]=kz;
+      const label={wheel:'Turned the drive',circle:'Escaped at the straw',slip:'Slipped the shove',
+        reversal:'Reversed at the edge',step:'Surged and turned',bump:'Rocked him back',tug:'Drew him forward'}[kz.src];
+      if(label)log(i?P:E,label,i?null:{
+        wheel:'Release the drive as he pivots, then step toward him.',
+        step:'Step toward him after the surge to square up.',
+        bump:'Step across the ring to regain your balance after a bump.',
+        tug:'Ease off your drive when he tugs on the belt.'
+      }[kz.src]);
+    }
+  }
+  function exchangeCard(win,kim){
+    if(!exchange||exchange.game!==g||!exchange.rows.length)return '';
+    const rows=exchange.rows,tip=rows.slice().reverse().find(r=>r.note);
+    const finish={t:Math.max(rows[rows.length-1].t,(dec?.finishTime??g.t)-(g.startT||0)),me:win,label:kim};
+    const lines=[...rows,finish].map(r=>`<li><time>${r.t.toFixed(2)}s</time><b>${r.me?'You':'Rival'}</b><span>${r.label}</span></li>`).join('');
+    return `<details class="exchange"><summary>Last exchange · ${finish.t.toFixed(2)}s</summary><ol>${lines}</ol>${tip?'<p>'+tip.note+'</p>':''}</details>`;
+  }
   // The coach: a log of who read whom during the bout, turned into plain advice on the result card.
   let coach = { g: null, log: [], pun: 0 }, coachNote = null;
   const coachLog = o => { if (coach.g !== g) coach = { g, log: [], pun: 0 }; if (o === 'pun') coach.pun++; else coach.log.push(o); };
@@ -5161,6 +5319,7 @@ function boot() {
       save.dummy=DUMMY[(i+1)%DUMMY.length][0]; store(); practiceMenu();
     }
     else if (a === 'rimTrial') startRimTrial([]);
+    else if (a === 'slipTrial') startSlipTrial([]);
     else if (a === 'full') goFull();
     else if (a === 'look' || a === 'look:c') { lookFrom = a === 'look:c' ? 'c' : 't'; fitting=0; toLook(); }
     else if (a.slice(0, 3) === 'nb:') nbAct(a.slice(3));
@@ -5243,6 +5402,9 @@ function boot() {
     show(`<p class="eyebrow">Stable training</p><h2>Practice ring</h2>
       <div class="btns"><button data-a="freePractice" class="primary">Free practice</button>
       <button data-a="practicePartner">Partner · ${partner[1]} ↻</button></div>
+      <hr><p class="lbl">Slip &amp; Strike · Five attempts</p>
+      <p class="lede">Keep both hands free. As the red shove winds up, ${padOn?'press RT with the left stick up or down':kbd?'press Shift with W or S':'flick the movement stick up or down and release'}. Tap ${kt('PUSH')} as he misses.</p>
+      <div class="btns"><button data-a="slipTrial">Slip &amp; Strike<small>Best · ${save.slipBest||0} / 5</small></button></div>
       <hr><p class="lbl">Straw reversal · Five attempts</p>
       <p class="lede">Keiko will drive you to the edge. Let go of both movement and the push button. When the straw glows gold, ${padOn?'move the left stick right':kbd?'press D':'slide the stick right'} to turn him back.</p>
       <div class="btns"><button data-a="rimTrial">Train the reversal<small>Best · ${save.rimBest||0} / 5</small></button>
@@ -5256,6 +5418,49 @@ function boot() {
     P.x=-1.82; E.x=P.x+P.rad+E.rad; P.launched=E.launched=true;
     P.launchT=E.launchT=-2; E.str=1;
     acc=0; stall=0;
+  }
+  function startSlipTrial(scores) {
+    mode='practice'; lesson=null; startBout(true);
+    sk=null; phase='bout'; banner=null; guide=pend=null; acc=stall=0;
+    g.tachi=1; g.trial={slip:true,scores,delay:[1.65,1.12,1.86,.92,1.42][scores.length]};
+    P.x=-.45; E.x=P.x+P.rad+E.rad;
+    P.launched=E.launched=true; P.launchT=E.launchT=-2;
+    step(g,0);
+  }
+  function slipTick(t,dt) {
+    if (!t.outcome) {
+      if (!t.sent && g.t>=t.delay) t.sent=cmd(g,E,P,{t:'shove',charge:1});
+      return;
+    }
+    t.wait-=dt;
+    if (t.wait>0) return;
+    if (t.scores.length<5) return startSlipTrial(t.scores);
+    const score=t.scores.filter(s=>s==='Clean counter').length;
+    save.slipBest=Math.max(score,save.slipBest||0); store();
+    phase='title'; g=null; skipBtn.hidden=pauseBtn.hidden=true; ptr.clear();
+    show(`<p class="eyebrow">Slip &amp; Strike · Best ${save.slipBest} / 5</p>
+      <h2>${score} of 5 countered</h2>
+      <p class="lede">${t.scores.map((s,i)=>`${i+1} · ${s}`).join('<br>')}</p>
+      <p>${score===5?'Five clean counters! Try it in a bout.':'Step across his path just before impact. Tap '+kt('PUSH')+' as he pitches forward.'}</p>
+      <div class="btns"><button data-a="slipTrial" class="primary">Try again</button>
+      <button data-a="practice">Practice ring</button><button data-a="title">Title</button></div>`);
+  }
+  function scoreSlip(t) {
+    if (t.outcome) return;
+    // A thrust can overwrite the slip setup. Remember it before the next input
+    // and let the simulation decide whether the counter landed in time.
+    if (E.kz?.src==='slip') t.slipped=E.kz.t;
+    if (t.slipped!=null) {
+      if (g.ev.some(e=>e.t==='punish' && e.w===P)) t.outcome='Clean counter';
+      else if (g.t-t.slipped>=TUNE.whiffWin) t.outcome='Slipped · tap '+kt('PUSH')+' sooner';
+    } else if (grips(P)+grips(E)) t.outcome='Keep both hands free';
+    else if (P.dashCD>0 && P.sideT<0) t.outcome='Step up or down';
+    else if (P.sideT>=0 && (!t.sent || E.wind && E.wind.dur-E.wind.t>=TUNE.slipWin)) t.outcome='Stepped too early';
+    else if (t.sent && !E.wind) t.outcome=P.thrustCD>0?'Strike after the slip':'Missed · step sooner';
+    if (!t.outcome && (P.loseT!=null || E.loseT!=null || g.t>t.delay+2)) t.outcome='Stay close';
+    if (!t.outcome) return;
+    t.scores.push(t.outcome); t.wait=1.25;
+    if (t.outcome==='Clean counter') sfx.ki();
   }
   // Stable mornings use live controls and the same 120 Hz physics as a bout.
   // Keep the score on the drill, never on the wrestler or the network state.
@@ -5360,6 +5565,7 @@ function boot() {
   }
   function trialTick(dt) {
     const run=g.trial;
+    if (run.slip) return slipTick(run,dt);
     if (run.kind) return morningTick(run,dt);
     if(run.outcome) {
       run.wait-=dt;
@@ -5380,6 +5586,7 @@ function boot() {
   }
   function scoreTrial() {
     const t=g.trial;
+    if (t.slip) return scoreSlip(t);
     if (t.kind) return scoreMorning(t);
     if(t.outcome) return;
     if(P.plantReady) t.sawGold=true;
@@ -5629,7 +5836,7 @@ function boot() {
   }
   function beginBout() { if (phase !== 'bout') { phase = 'bout'; gyoji_('Nokotta!'); sfx.shout(); sfx.cheer(0.6); excite = 0.7; } }
   function finish() {
-    const d = decide(g); dec = { d, t: 0, shown: false }; phase = 'decision'; ptr.clear(); ptr2.clear(); E.pushing = false; P.sx = P.sy = 0; P.pushing = false; release(P, 'l'); release(P, 'r');
+    const d = decide(g); dec = { d, t: 0, shown: false, finishTime:g.t }; phase = 'decision'; ptr.clear(); ptr2.clear(); E.pushing = false; P.sx = P.sy = 0; P.pushing = false; release(P, 'l'); release(P, 'r');
     if (d.mono) say('Mono-ii!', 'The judges are conferring…', 1.7); else announce();
   }
   function announce() {
@@ -5641,7 +5848,7 @@ function boot() {
       net.announcedBout = boutId;
     }
     if (!gx()) for (const w of [P, E]) { release(w, 'l'); release(w, 'r'); }
-    try { coachNote = gx() ? null : coachBuild(d.W === P, d.kim); } catch (er) { coachNote = null; }
+    try { coachNote = gx() ? null : exchangeCard(d.W === P,d.kim)+(coachBuild(d.W === P, d.kim)||''); } catch (er) { coachNote = null; }
     const win = d.W === (gx() ? E : P);
     if (mode === 'online') {
       if (net.role === 'host') net.score[d.W === P ? 0 : 1]++;
@@ -5916,7 +6123,23 @@ function boot() {
   function ring(x, y) { fx.push({ k: 'ring', x, y, z: 0, vx: 0, vy: 0, vz: 0, life: 0.4, still: 1 }); }
   function floatTxt(w, t, col, force) { if (!tipsOn() && !force) return; fx.push({ k: 'txt', x: w.x, y: w.y, z: 1.9, vx: 0, vy: 0, vz: 0.5, life: 0.9, t, c: col || (w === P ? '#ffd97a' : '#ffffff'), still: 1 }); }
   const LABEL = { tug: 'Tug', nodowa: 'Nodowa!', shoot: 'Shoot!', blocked: 'Blocked!', counter: 'Counter!', gaburi: 'Gaburi!', shove: 'Morotezuki!', slap: 'Hataki!', makikae: 'Makikae!', lift: 'Tsuri!', liftfail: 'Lift stalled', slam: 'Slam!' };
+  // Mass lowers the body resonance. Speed controls the sharp transient.
+  // Use the same mix for loaded samples and the offline synth.
+  function collisionSound(a,b,speed,force,body){
+    const mass=clamp((a.mass+b.mass-210)/180,0,1);
+    const energy=clamp(speed/(body?6:3.2),0,1);
+    const pitch=1.07-.24*mass+.09*energy;
+    const gain=clamp(force,.08,1)*(.48+.52*energy);
+    if(body){
+      if(SMP.clash)playS('clash',.85*gain,pitch);
+      else noise(.105,.39*gain,320*pitch);
+    }else if(SMP.slap)playS('slap',.66*gain,pitch);
+    else noise(.058,.54*gain,1800*pitch);
+    tone((body?106:158)*pitch,.13+.09*mass,'sine',gain*(body?.38:.2),49*pitch);
+    if(energy>.6)tone(260*pitch,.054,'triangle',.093*gain,93);
+  }
   function events() {
+    recordExchange();
     if (net.role === 'host' && mode === 'online') for (const e of g.ev) { net.evBuf.push({ i: ++net.evId, t: e.t, s: e.w === P ? 'a' : 'b', v: e.v != null ? r3(e.v) : undefined, n: e.name, k: e.k, c: e.sp ? r3(e.sp.charge || 0) : undefined, p: e.sp ? e.sp.t : undefined }); if (net.evBuf.length > 14) net.evBuf.shift(); }
     for (const e of g.ev) {
       const w = e.w;
@@ -5932,10 +6155,10 @@ function boot() {
           if (e.t === 'recover' && e.fast) cb.evidence.add('recover');
         } else if (w === E && e.t === 'read' && ['perfect','denied','rode'].includes(e.k)) cb.evidence.add('defend');
       }
-      if (e.t === 'clash') { hitStop = 0.07; shake = Math.min(14, 4 + e.v * 2); sfx.thud(1.2); buzz(50); puff((P.x + E.x) / 2, (P.y + E.y) / 2, 12); ring((P.x + E.x) / 2, (P.y + E.y) / 2); fx.push({ k: 'burst', x: (P.x + E.x) / 2, y: (P.y + E.y) / 2, z: 0.9, vx: 0, vy: 0, vz: 0, life: 0.3, still: 1 }); excite = 1; flash = 0.5; }
+      if (e.t === 'clash') { hitStop = 0.07; shake = Math.min(14, 4 + e.v * 2); collisionSound(P,E,e.v,1,true); buzz(50); puff((P.x + E.x) / 2, (P.y + E.y) / 2, 12); ring((P.x + E.x) / 2, (P.y + E.y) / 2); fx.push({ k: 'burst', x: (P.x + E.x) / 2, y: (P.y + E.y) / 2, z: 0.9, vx: 0, vy: 0, vz: 0, life: 0.3, still: 1 }); excite = 1; flash = 0.5; }
       else if (e.t === 'tachi') { const L = w === P ? E : P; hitStop = Math.max(hitStop, 0.09 + 0.05 * e.v); shake = Math.max(shake, 10 + 6 * e.v); flash = 0.7; sfx.taiko(1); sfx.gasp(); excite = 1; L.sqv = (L.sqv || 0) + 5; L.vrx = w.nx * 12; L.vhx = w.nx * 14; L.vhy = -5; for (let i = 0; i < 14; i++) fx.push({ k: 'sweat', x: L.x, y: L.y, z: 1.3, vx: w.nx * 2.5 + (Math.random() - 0.5) * 3, vy: w.ny * 2.5 + (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.6 }); ring(L.x, L.y); floatTxt(w, w === P ? 'You won the charge!' : 'He won the charge', '#ffd97a'); if (w !== P) buzz(60); }
       else if (e.t === 'kachi') { const L = w === P ? E : P; sfx.thud(1.3); shake = Math.max(shake, 9); L.vhy = -9 * e.v; L.vhx = w.nx * 6; for (let i = 0; i < 6; i++) fx.push({ k: 'star', x: L.x, y: L.y, z: 1.5, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 2, vz: 1.5 + Math.random() * 2, life: 0.45 }); floatTxt(w, 'Forearm!', '#ffd97a'); }
-      else if (e.t === 'hit') { const power=e.transfer??1; sfx.slap(); shake = Math.max(shake, 3*power + e.v); if (e.v > 2.6) { hitStop = Math.max(hitStop, 0.05); for (let i = 0; i < 5; i++) fx.push({ k: 'star', x: w.x, y: w.y, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.4 }); } fx.push({ k: 'star', x: w.x, y: w.y, z: 1.0, vx: (Math.random() - 0.5) * 2, vy: 0, vz: 1.5, life: 0.35 }); const o = w === P ? E : P; w.sqv = (w.sqv || 0) + Math.min(5, 1.5*power + e.v); w.vrx = o.nx * 7*power; w.vry = o.ny * 5*power; w.vhx = o.nx * 9*power; w.vhy = (o.ny * 6 - 3)*power; if (e.v > 1.6) fx.push({ k: 'rip', x: w.x, y: w.y, z: 0.95, vx: 0, vy: 0, vz: 0, life: 0.28, still: 1, r: w.rad }); for (let i = 0, n9 = 3 + Math.min(9, Math.floor(e.v * 2.2)); i < n9; i++) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.4, vx: o.nx * 1.5 + (Math.random() - 0.5) * 1.5, vy: o.ny * 1.5 + (Math.random() - 0.5), vz: 1 + Math.random(), life: 0.5 }); if (w === P) buzz(15); }
+      else if (e.t === 'hit') { const power=e.transfer??1; collisionSound(P,E,e.v,power,false); shake = Math.max(shake, 3*power + e.v); if (e.v > 2.6) { hitStop = Math.max(hitStop, 0.05); for (let i = 0; i < 5; i++) fx.push({ k: 'star', x: w.x, y: w.y, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.4 }); } fx.push({ k: 'star', x: w.x, y: w.y, z: 1.0, vx: (Math.random() - 0.5) * 2, vy: 0, vz: 1.5, life: 0.35 }); const o = w === P ? E : P; w.sqv = (w.sqv || 0) + Math.min(5, 1.5*power + e.v); w.vrx = o.nx * 7*power; w.vry = o.ny * 5*power; w.vhx = o.nx * 9*power; w.vhy = (o.ny * 6 - 3)*power; if (e.v > 1.6) fx.push({ k: 'rip', x: w.x, y: w.y, z: 0.95, vx: 0, vy: 0, vz: 0, life: 0.28, still: 1, r: w.rad }); for (let i = 0, n9 = 3 + Math.min(9, Math.floor(e.v * 2.2)); i < n9; i++) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.4, vx: o.nx * 1.5 + (Math.random() - 0.5) * 1.5, vy: o.ny * 1.5 + (Math.random() - 0.5), vz: 1 + Math.random(), life: 0.5 }); if (w === P) buzz(15); }
       else if (e.t === 'tech') { if (e.name !== 'thrust' && e.name !== 'tug' && e.name !== 'blocked' && e.name !== 'counter') w.sqv = (w.sqv || 0) - 3.4; else if (e.name === 'thrust') w.sqv = (w.sqv || 0) - 1.2;
         const n = e.name, o = w === P ? E : P, sgn = w.nx >= 0 ? 1 : -1;
         if(n==='gaburi'&&w.last?.transfer<1)floatTxt(w,'Weak surge','#ffe190');
@@ -6592,6 +6815,14 @@ function boot() {
     }
 
     { const f = w.ft, fz = f ? Math.max(f.l.z || 0, f.r.z || 0) : 0; if (fz > 0 && w.state === 'stand') { c_y -= fz * S * 0.3; rot += (f.l.z > f.r.z ? 1 : -1) * fz * 0.5; } } // the body rides an arc over each step
+    // Move the pelvis toward the bearing leg while the other foot is
+    // in flight. Leave the sole in clay coordinates throughout the step.
+    if(w.ft && w.state==='stand' && w.launched && !w.lifted && !w.outT && !w.leg){
+      const load=clamp(((w.ft.l.z||0)-(w.ft.r.z||0))/.14,-1,1);
+      c_x-=hipY*br*.13*load;
+      c_y+=hipX*br*KY*.13*load;
+      rot+=.064*hipY*load;
+    }
     const transfer=(w.rollLoad||0), plant=(w.plantLoad||0), miss=(w.reachLoad||0);
     c_x += br*(rx*transfer*.18+fx_*miss*.15);
     c_y += br*(Math.abs(transfer)*.14+plant*.055+miss*.14);
@@ -6646,8 +6877,11 @@ function boot() {
       if (f.x == null || free) { if (phase === 'walk' || phase === 'reset') { const ph = time * 9 + (s > 0 ? 0 : Math.PI); f.x = ix + fx_ * Math.sin(ph) * 0.1; f.y = iy + fy * Math.sin(ph) * 0.1; f.z = Math.max(0, Math.cos(ph)) * 0.06; } else { f.x = ix; f.y = iy; f.z = 0; } f.t = -1; continue; }
       const err = hyp(ix - f.x, iy - f.y);
       if (f.t >= 0) { const dur = clamp(0.16 - sp * 0.03, 0.07, 0.16); f.t += dt / dur; const e = Math.min(1, f.t), q = e * e * (3 - 2 * e); f.x = lerp(f.sx, ix, q); f.y = lerp(f.sy, iy, q); f.z = Math.sin(Math.PI * e) * (0.07 + Math.min(0.08, sp * 0.04)); if (e >= 1) { f.t = -1; f.z = 0; if(live)footmark(w,k,f); if (sp > 1.3) { puff(f.x, f.y, 2); w.plantLoad=clamp(sp*.33,0,1); } } }
-      else if (err > 0.5) { f.x = ix; f.y = iy; }
-      else if (err > 0.15 && ot.t < 0) { f.t = 0; f.sx = f.x; f.sy = f.y; }
+      else if (err > .15 && (ot.t < 0 || err > .5)) {
+        // A recovering foot can leave the clay before the other lands.
+        // Preserve its takeoff point even during a long emergency step.
+        f.t = 0; f.sx = f.x; f.sy = f.y;
+      }
     }
     { const d2 = Math.min(dt, 0.03), tx = -w.vx * S * 0.03, ty = Math.abs(w.sqv || 0) * 0.6; w.lagvx = (w.lagvx || 0) + (-150 * ((w.lagx || 0) - tx) - 10 * (w.lagvx || 0)) * d2; w.lagx = (w.lagx || 0) + w.lagvx * d2; w.lagvy = (w.lagvy || 0) + (-150 * ((w.lagy || 0) - ty) - 11 * (w.lagvy || 0)) * d2; w.lagy = (w.lagy || 0) + w.lagvy * d2; }
     // belly and body spring after a hit
@@ -7962,11 +8196,41 @@ function boot() {
       uniform float outline;
       varying vec3 n,col,local;
       varying float pattern;
+      // Skin each limb as a single ring mesh over the two bones. The rings
+      // swing through the joint on a common bend axis, with a softer crease
+      // on the inside of the elbow and a round cap on the outside.
+      vec3 skinLimb(){
+        vec3 a=X-center,b=Y-X;
+        float la=max(.001,length(a)),lb=max(.001,length(b));
+        vec3 u=a/la,v=b/lb;
+        vec3 hinge=cross(u,v);
+        if(dot(hinge,hinge)<.00001)
+          hinge=cross(u,abs(u.z)<.8?vec3(0.,0.,1.):vec3(1.,0.,0.));
+        hinge=normalize(hinge);
+        float t=pos.y,r=Z.x;
+        float turn=smoothstep(.57,1.43,t);
+        vec3 tangent=normalize(mix(u,v,turn)+.0001*hinge);
+        vec3 base=center+a*min(t,1.)+b*max(t-1.,0.);
+        if(t<0.)base=center+u*(r*t);
+        if(t>2.)base=Y+v*(r*(t-2.));
+        float bend=1.-max(0.,dot(u,v));
+        float inside=bend*4.*turn*(1.-turn)*max(0.,normal.x);
+        vec3 radial=cross(hinge,tangent);
+        vec3 side=radial*normal.x+hinge*normal.z;
+        float slope=normal.y*r/(t<0.||t>2.?r:(t<1.?la:lb));
+        n=normalize(side-tangent*slope);
+        return base+r*(hinge*pos.z+radial*pos.x*(1.-.36*inside));
+      }
       void main(){
-        vec3 p=center+mat3(X,Y,Z)*pos;
-        // Inverse transpose, including mirrored and sheared joints.
-        vec3 a=cross(Y,Z);
-        n=normalize(mat3(a,cross(Z,X),cross(X,Y))*normal*sign(dot(X,a)));
+        vec3 p;
+        if(motif< -1.5){
+          p=skinLimb();
+        }else{
+          p=center+mat3(X,Y,Z)*pos;
+          // Inverse transpose, including mirrored and sheared joints.
+          vec3 a=cross(Y,Z);
+          n=normalize(mat3(a,cross(Z,X),cross(X,Y))*normal*sign(dot(X,a)));
+        }
         p.xy+=n.xy*outline;
         p.z-=outline*32.;
         gl_Position=vec4(p.x*2./size.x-1.,1.-p.y*2./size.y,-p.z/4096.,1.);
@@ -7982,6 +8246,20 @@ function boot() {
         vec3 N=normalize(n),L=normalize(vec3(-.48,-.78,.68));
         float key=dot(N,L);
         vec3 base=col;
+        if(pattern< -1.5){
+          // The inside of a flexed joint and the shoulder catch less sky.
+          base*=.89+.11*smoothstep(-.32,.32,local.y);
+          base*=1.-.105*max(0.,local.x)*(1.-smoothstep(.0,.18,abs(local.y-1.)));
+        }else if(pattern<-.5){
+          float h=local.y, x=abs(local.x);
+          float chest=smoothstep(.04,.55,local.z);
+          float fold=1.-smoothstep(.0,.055,abs(h-.658-.15*x*x));
+          float neck=smoothstep(.94,1.21,h)*(1.-smoothstep(.24,.79,x));
+          float side=smoothstep(.67,.97,x)*smoothstep(.23,.77,h);
+          float waist=1.-smoothstep(.15,.32,h);
+          float navel=1.-smoothstep(.014,.055,length(vec2(x,1.6*(h-.387))));
+          base*=1.-.149*neck-.095*side-.16*waist-chest*(.095*fold+.32*navel);
+        }
         if(pattern>0.){
           float u=atan(local.x,local.z)*3.1831;
           float v=local.y;
@@ -8028,8 +8306,31 @@ function boot() {
       }),2*n,capacity);
     }
     const fine=sphere(14,384),small=sphere(7,384);
-    const trunk=lathe([[-.34,.45,.48],[-.21,.81,.80],[0,.91,.92],[.21,.997,1],[.39,1,1.02],
-      [.55,.966,.95],[.73,.974,.87],[.89,.97,.79],[1,.862,.72],[1.12,.64,.59],[1.22,.32,.41]],36,2);
+    const trunk=lathe([[-.34,.45,.48],[-.21,.81,.80],[0,.91,.92],[.21,.997,1],[.39,1,1.035],
+      [.55,.966,.982],[.65,.959,.934],[.72,.974,.921],[.82,.99,.905],[.93,.94,.842],
+      [1,.89,.74],[1.12,.68,.625],[1.22,.46,.49],[1.32,.385,.422]],40,2);
+    // Two longitudinal coordinates per bone and rounded end caps. Negative
+    // and >2 positions measure cap length in radii, independent of stride.
+    function limbProfile(profile){
+      const group=lathe(profile.map(([t,r])=>[t,r,r]),20,4);
+      const start=vertices.length-profile.length*20*6;
+      profile.forEach(([t,r],i)=>{
+        const [a,ra]=profile[Math.max(0,i-1)],[b,rb]=profile[Math.min(profile.length-1,i+1)];
+        for(let k=0;k<20;k++){
+          const index=start+(i*20+k)*6;
+          vertices[index+3]=vertices[index]/r;
+          vertices[index+4]=(rb-ra)/(b-a);
+          vertices[index+5]=vertices[index+2]/r;
+        }
+      });
+      return group;
+    }
+    const armSkin=limbProfile([[-1.06,.01],[-.91,.56],[-.61,.92],[-.24,1.073],[0,1.11],
+      [.24,1.105],[.48,1.029],[.71,.932],[.9,.891],[1,.875],[1.12,.874],[1.28,.885],
+      [1.46,.835],[1.76,.708],[2,.59],[2.41,.414],[2.56,.01]]);
+    const legSkin=limbProfile([[-.8,.01],[-.56,.764],[0,1.055],[.27,1.11],[.46,1.067],
+      [.68,.958],[.88,.833],[1,.803],[1.11,.777],[1.35,.766],[1.52,.723],[1.75,.57],
+      [2,.464],[2.29,.345],[2.4,.01]]);
     const band=lathe([[-1,.86,.86],[-.95,.982,.982],[-.8,1,1],[.8,1,1],[.96,.99,.99],[1,.88,.88]],40,32);
     const buffer=gl.createBuffer();
     function field(name,n,stride,offset,divisor){
@@ -8264,10 +8565,10 @@ function boot() {
       const skin=w.skin,cloth=w.color,spine=sub(shoulder,belt),u=top||unit(spine);
       const normal=top||unit(mix(up,u,.42)), across=unit(mix(side,bs,.45));
       const face=top?front:unit(cross(across,u));
-      mesh(trunk,belt,mul(across,breadth*r*.96),spine,mul(face,depth),skin);
+      mesh(trunk,belt,mul(across,breadth*r*.96),spine,mul(face,depth),skin,-1);
       const neck=mix(head,shoulder,.49);
-      segment(shoulder,neck,.48*r,skin);
-      ball(neck,.41*r,skin);
+      segment(shoulder,neck,.438*r,skin);
+      ball(neck,.388*r,skin);
       // Wrapped mawashi, back knot, front panel and individual sagari.
       const place=(x,y,z)=>off(belt,bs,r*x,normal,r*y,bf,depth*z);
       const clothW=.98*width*r;
@@ -8289,8 +8590,7 @@ function boot() {
     }
     function leg(m,a,j,b,toe,s){
       const {w,r,top}=m,t=r*.393*(w.shp?.leg||1);
-      segment(a,j,t*1.065,w.skin);ball(j,t*.82,w.skin);
-      segment(j,b,t*.748,w.skin);ball(b,.198*r,w.skin);
+      mesh(legSkin,a,j,b,[t,0,0],w.skin,-2);
       const across=unit(cross(toe,top||up)),vertical=unit(cross(across,toe));
       const heel=add(b,mul(vertical,-.065*r));
       orb(add(heel,mul(toe,.109*r)),mul(across,.276*r),mul(vertical,.164*r),mul(toe,.422*r),w.skin);
@@ -8302,8 +8602,7 @@ function boot() {
     function arm(m,a,j,b,open,s,grip){
       const {w,r,side,front}=m,t=r*.289*(.74+.26*(w.shp?.chest||1));
       const v=unit(sub(b,j)),[x,z]=basis(v);
-      segment(add(a,mul(unit(sub(a,j)),.43*t)),j,t*1.097,w.skin);
-      ball(j,.874*t,w.skin);segment(j,b,.87*t,w.skin);
+      mesh(armSkin,a,j,b,[t,0,0],w.skin,-2);
       if(w.wraps!==0&&len(sub(b,j))>.26*r){
         const cloth=grip?(grip==='in'?0xffcc54:0x56a4fc):w.wraps===3?w.color:w.wraps===2?0x25344a:0xfff0d7;
         mesh(band,add(b,mul(v,-.237*r)),mul(x,.239*r),mul(v,.103*r),mul(z,.239*r),cloth);
@@ -8311,8 +8610,16 @@ function boot() {
       const lateral=unit(cross(v,Math.abs(dot(v,side))>.91?front:side)),palm=unit(cross(lateral,v));
       orb(b,mul(lateral,.213*r),mul(v,.22*r),mul(palm,.165*r),w.skin);
       for(let i=0;i<4;i++){
-        const finger=off(b,lateral,(i-1.5)*r*.089,v,(.135+.104*open)*r,palm,-.051*r*s);
-        orb(finger,mul(lateral,.061*r),mul(v,(.112+.08*open)*r),mul(palm,.093*r),w.skin);
+        const curl=grip?1:1-open;
+        const span=(i-1.5)*(.079+.028*open);
+        const reach=.158+.108*open-.012*Math.abs(i-1);
+        const finger=off(b,lateral,span*r,v,reach*r,palm,-(.037+.039*curl)*r*s);
+        const flex=(.11+.081*open-.009*Math.abs(i-1))*r;
+        orb(finger,mul(lateral,.058*r),mul(v,flex),mul(palm,.083*r),w.skin);
+        if(grip){
+          const hook=off(finger,lateral,0,v,.028*r,palm,-.093*r*s);
+          orb(hook,mul(lateral,.052*r),mul(v,.075*r),mul(palm,.088*r),w.skin);
+        }
       }
       ball(off(b,lateral,-s*.164*r,v,.006*r,palm,-s*.072*r),.104*r,w.skin);
     }
@@ -8338,10 +8645,13 @@ function boot() {
         const foot=proj(f.x,f.y,f.z);
         const hip=add(belt,mul(bs,s*.481*r));
         const ankle=add([foot.x,foot.y,(f.y-camy)*S*.866+(f.z||0)*S*.5],mul(up,.202*r));
-        const toe=unit(add(m.bf,mul(bs,s*.34)));
+        const step=w.ft[k],stride=clamp(step.t,0,1);
+        const roll=step.t<0?0:-.36*Math.sin(stride*TAU)*Math.min(1,(f.z||0)*22);
+        const toe=unit(add(add(m.bf,mul(bs,s*.34)),mul(up,roll)));
         const knee=joint(hip,ankle,add(toe,mul(bs,s*.56)),.748*r);
         leg(m,hip,knee,ankle,toe,s);
-        const sh=add(shoulder,mul(side,s*.817*r*m.breadth));
+        const thrust=p.stroke&&p.stroke.side===k?p.stroke.drive:0;
+        const sh=off(shoulder,side,s*.806*r*m.breadth,front,.115*r*thrust,up,-.047*r*thrust);
         const hand2=bodyPoint(handPt(w,o.w,k),p);
         let wrist=[hand2.x,hand2.y,sh[2]+r*(.64*front[2]+.15*side[2]*s-.25)];
         let open=w.launched?.51:0;
@@ -8362,11 +8672,25 @@ function boot() {
             }else wrist=mix(wrist,grip,hd.g?1:clamp((hd.reach||0)/.34,0,1));
             open=hd.g?0:.7;
           }else if(p.stroke||w.armT>0||w.ott?.[k]||w.pin===k){
-            const chin=target==='chin'||target==='nape'||target==='twist';
-            const aim=chin?o.head:['belt','scoop','thigh','hook','sweep','arch'].includes(target)?grip:
-              add(o.shoulder,mul(o.side,-s*o.r*.59));
-            wrist[2]=lerp(wrist[2],aim[2],p.stroke?.shoulder??.82);
-            open=.93;
+            // Resolve the final palm against the corrected 3D rig after
+            // compression. Only the working arm extends on a single hit.
+            const both=['both','clamp','belt','arch','twist'].includes(target);
+            const active=p.stroke?both||p.stroke.side===k:w.armBoth||w.armSide===s;
+            const pin=w.ott?.[k]||w.pin===k;
+            const amount=pin?.84:!active?0:p.stroke?p.stroke.shoulder:
+              Math.sin(Math.PI*clamp(w.armT/.18,0,1));
+            let aim=off(o.shoulder,o.side,-s*o.r*.448,o.front,o.depth*.79,up,-o.r*.126);
+            if(target==='chin')aim=off(o.head,o.front,o.r*.39,up,-o.r*.37,o.side,-s*.13*o.r);
+            if(target==='nape'||target==='twist')aim=off(o.head,o.side,-s*.38*o.r,up,.23*o.r,o.front,-.16*o.r);
+            if(['belt','scoop','thigh','hook','sweep','arch'].includes(target))aim=grip;
+            if(target==='shoulder'||target==='clamp'||pin)
+              aim=off(o.shoulder,o.side,-s*o.r*.795*o.breadth,o.front,.27*o.r,up,pin?-.24*o.r:0);
+            if(target==='ankle'){
+              const f=o.p.footW(OTH[k]),pt=proj(f.x,f.y,f.z);
+              aim=add([pt.x,pt.y,(f.y-camy)*S*.866+(f.z||0)*S*.5],mul(up,.31*o.r));
+            }
+            if(target!=='draw')wrist=mix(wrist,aim,amount);
+            open=.42+.51*amount;
           }else if(!w.wind&&!w.stagger&&!w.open&&w.h<.62&&w.teeter<.35&&w.reachLoad<.01){
             const engage=clamp((1.47-len(sub(shoulder,o.shoulder))/(r+o.r))/.62,0,1);
             const palm=off(o.shoulder,o.side,-s*.57*o.r,o.front,.67*o.depth,up,(-.22+s*.09)*o.r);
@@ -8567,6 +8891,25 @@ function boot() {
       text(cb && cb.o.label ? cb.o.label : mode === 'basho' ? 'Day ' + Math.min(15, save.day) + ' of 15' : 'Mochi Basho', DEV.cx, STRIP.y + 38, 13, 'rgba(255,255,255,0.75)', 'center', false); text(P.name + '  ·  ' + E.name, DEV.cx, STRIP.y + 58, 11, 'rgba(255,255,255,0.45)', 'center', false); return; }
     if (g?.trial) {
       const t=g.trial, i=t.scores.length+(t.outcome?0:1);
+      if (t.slip) {
+        const stepCue=padOn?'RT + stick ↑ or ↓':kbd?'Shift + W or S':'Flick ↑ or ↓';
+        const canSlip=E.wind && E.wind.dur-E.wind.t<TUNE.slipWin;
+        const tip=t.outcome||(t.slipped!=null?'Tap '+kt('PUSH')+' now!':canSlip?stepCue:E.wind?'Wait for the step cue':'Watch his shoulders');
+        const col=t.outcome?(t.outcome==='Clean counter'?'#9be58f':'#ffad92'):t.slipped!=null?'#ffd97a':canSlip?'#ff9484':'#fff';
+        text('SLIP & STRIKE   '+i+' / 5',gx,gy-11,11,'#ffd97a');
+        text(tip,gx,gy+10,Math.min(15,(STRIP.w-20)/(.62*tip.length)),col);
+        const width=Math.min(44,(STRIP.w-36)/5);
+        for (let k=0;k<5;k++) {
+          const x=gx+(k-2)*(width+4)-width/2;
+          ctx.fillStyle=t.scores[k]?(t.scores[k]==='Clean counter'?'#9be58f':'#ffad92'):'#405467';
+          ctx.fillRect(x,gy+22,width,4);
+          if (!t.outcome && k===i-1) {
+            const left=t.slipped!=null?1-(g.t-t.slipped)/TUNE.whiffWin:E.wind?1-E.wind.t/E.wind.dur:1;
+            ctx.fillStyle=col; ctx.fillRect(x,gy+22,width*clamp(left,0,1),4);
+          }
+        }
+        return;
+      }
       if (t.kind) {
         const ok=t.scores[t.i], col=t.outcome?(ok?'#9be58f':'#ffad92'):t.gold?'#ffd97a':'#fff';
         const label={teppo:'PALMS',belt:'BELT',feet:'FOOTWORK',push:'DRIVE'}[t.kind];

@@ -336,6 +336,13 @@ button.wrestler-link{min-height:40px;padding:6px 2px;background:none;border:0;bo
 @media(min-width:620px){.tiers{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(orientation:landscape) and (max-height:560px){#panel:has(.walk){width:94vw}.walk{display:grid;grid-template-columns:min(55%,86vh) 1fr;column-gap:16px}.grounds-map{grid-column:1;grid-row:1/6}.walk>*:not(.grounds-map){grid-column:2}}
 @media(prefers-reduced-motion:no-preference){.steam{animation:pot 3.5s ease-in-out infinite alternate}@keyframes pot{from{opacity:.35;transform:translateY(5px)}to{opacity:.87;transform:translateY(-6px)}}}
+.exchange{margin:12px auto;background:#fff6dc;color:#382638;border:1px solid #b28b5f;border-radius:10px;text-align:left;overflow:hidden}
+.exchange summary{padding:12px 14px;font-size:14px;font-weight:800;cursor:pointer;color:#fff5db;background:#25213a}
+.exchange ol{list-style:none;margin:0;padding:5px 12px}
+.exchange li{display:grid;grid-template-columns:4.4em 3.2em 1fr;align-items:baseline;font-size:13px;padding:6px 0;border-bottom:1px solid #93623833}
+.exchange li:last-child{border:0;color:#a53118;font-weight:800}
+.exchange time{font-variant-numeric:tabular-nums;color:#6f5247}
+#panel .exchange p{padding:10px 12px;margin:0;background:#f0ddb4;font-size:14px;line-height:1.45}
 </style>
 </head>
 <body>

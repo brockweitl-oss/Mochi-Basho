@@ -274,7 +274,7 @@ function boot() {
   function loadSmp() { if (smpTried || !AC || typeof fetch !== 'function') return;
     const base = window.claude ? 'https://brockweitl-oss.github.io/Mochi-Basho/snd/' : 'snd/';
     smpTried = true; for (const n of SMPN) { fetch(base + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b ? AC.decodeAudioData(b) : null).then(buf => { if (buf) SMP[n] = buf; }).catch(() => { }); } }
-  function playS(n, v) { try { const s2 = AC.createBufferSource(), g2 = AC.createGain(); s2.buffer = SMP[n]; g2.gain.value = v; s2.connect(g2); g2.connect(MG); s2.start(); } catch (e) { } }
+  function playS(n, v, rate=1) { try { const s2 = AC.createBufferSource(), g2 = AC.createGain(); s2.buffer = SMP[n]; s2.playbackRate.value=rate; g2.gain.value = v; s2.connect(g2); g2.connect(MG); s2.start(); } catch (e) { } }
   function noise(d, v, fq) { if (!AC) return; try { const n = Math.floor(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0); let b0 = 0, b1 = 0, b2 = 0; const at = Math.min(n * 0.08, AC.sampleRate * 0.006); for (let i = 0; i < n; i++) { const w0 = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w0 * 0.099046; b1 = 0.963 * b1 + w0 * 0.2965164; b2 = 0.57 * b2 + w0 * 1.0526913; const e0 = 1 - i / n; a[i] = (b0 + b1 + b2 + w0 * 0.1848) * 0.32 * e0 * e0 * Math.min(1, i / at); } const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); f.type = 'bandpass'; f.Q.value = 0.9; f.frequency.value = fq || 800; g.gain.value = v || 0.2; s.buffer = b; s.connect(f); f.connect(g); g.connect(MG); s.start(); } catch (e) { } }
   // a sung call: a reedy voice with a slow wobble, for the caller and the referee
   function voice(pts, d, v) { if (!AC) return; try { const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain(), t = AC.currentTime; o.type = 'sawtooth'; pts.forEach((p, i) => o.frequency.linearRampToValueAtTime(p, t + d * i / Math.max(1, pts.length - 1))); o.frequency.setValueAtTime(pts[0], t); f.type = 'bandpass'; f.frequency.value = 950; f.Q.value = 3; l.frequency.value = 6; lg.gain.value = 7; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(v || 0.25, t + 0.05); g.gain.setValueAtTime(v || 0.25, t + d * 0.8); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(f); f.connect(g); g.connect(MG); o.start(t); l.start(t); o.stop(t + d); l.stop(t + d); } catch (e) { } }
@@ -1609,6 +1609,51 @@ function boot() {
     join.addEventListener('click', () => { if (letters(input.value).length === 4) return; input.setAttribute('aria-invalid', 'true'); hint.textContent = 'Enter all 4 letters to join.'; input.focus(); });
   }
   /* panels */
+  // A small, local-only record of the last exchange. Keep simulation
+  // objects, replay snapshots and saved careers free of display data.
+  let exchange=null;
+  function recordExchange(){
+    if(phase!=='bout'||!['quick','basho','career'].includes(mode)||lesson||g.trial||cb?.o?.spar||cb?.o?.drill)return;
+    if(!exchange||exchange.game!==g)exchange={game:g,rows:[],last:[null,null]};
+    const {rows,last}=exchange;
+    function log(w,label,note){
+      const t=Math.max(0,g.t-(g.startT||0)),prev=rows[rows.length-1];
+      if(prev&&prev.label===label&&prev.me===(w===P)&&t-prev.t<.22)return;
+      rows.push({t,me:w===P,label,note});
+      if(rows.length>6)rows.shift();
+    }
+    for(const e of g.ev){
+      const w=e.w;
+      if(w!==P&&w!==E)continue;
+      if(e.t==='tachi')log(w,'Won the charge');
+      if(e.t==='grip')log(w,(e.k==='l'?'Left':'Right')+' hand on belt');
+      if(e.t==='pos')log(w,e.k==='behind'?'Got behind':'Both hands inside');
+      if(e.t==='recover')log(w,e.fast?'Quick recovery':'Regained balance');
+      if(e.t==='punish')log(w,'Countered a miss',w===P?'You struck during his recovery. Keep that timing.':'Try Slip &amp; Strike in Practice to learn the counter window.');
+      if(e.t==='tech'&&e.name==='gaburi'&&w.last?.transfer<1)
+        log(w,'Weak surge',w===P?'Close the gap and wait for SET on SURGE before you drive.':null);
+    }
+    for(const [i,target] of [P,E].entries()){
+      const kz=target.kz;
+      if(!kz||last[i]===kz)continue;
+      last[i]=kz;
+      const label={wheel:'Turned the drive',circle:'Escaped at the straw',slip:'Slipped the shove',
+        reversal:'Reversed at the edge',step:'Surged and turned',bump:'Rocked him back',tug:'Drew him forward'}[kz.src];
+      if(label)log(i?P:E,label,i?null:{
+        wheel:'Release the drive as he pivots, then step toward him.',
+        step:'Step toward him after the surge to square up.',
+        bump:'Step across the ring to regain your balance after a bump.',
+        tug:'Ease off your drive when he tugs on the belt.'
+      }[kz.src]);
+    }
+  }
+  function exchangeCard(win,kim){
+    if(!exchange||exchange.game!==g||!exchange.rows.length)return '';
+    const rows=exchange.rows,tip=rows.slice().reverse().find(r=>r.note);
+    const finish={t:Math.max(rows[rows.length-1].t,(dec?.finishTime??g.t)-(g.startT||0)),me:win,label:kim};
+    const lines=[...rows,finish].map(r=>`<li><time>${r.t.toFixed(2)}s</time><b>${r.me?'You':'Rival'}</b><span>${r.label}</span></li>`).join('');
+    return `<details class="exchange"><summary>Last exchange · ${finish.t.toFixed(2)}s</summary><ol>${lines}</ol>${tip?'<p>'+tip.note+'</p>':''}</details>`;
+  }
   // The coach: a log of who read whom during the bout, turned into plain advice on the result card.
   let coach = { g: null, log: [], pun: 0 }, coachNote = null;
   const coachLog = o => { if (coach.g !== g) coach = { g, log: [], pun: 0 }; if (o === 'pun') coach.pun++; else coach.log.push(o); };
@@ -1657,6 +1702,7 @@ function boot() {
       save.dummy=DUMMY[(i+1)%DUMMY.length][0]; store(); practiceMenu();
     }
     else if (a === 'rimTrial') startRimTrial([]);
+    else if (a === 'slipTrial') startSlipTrial([]);
     else if (a === 'full') goFull();
     else if (a === 'look' || a === 'look:c') { lookFrom = a === 'look:c' ? 'c' : 't'; fitting=0; toLook(); }
     else if (a.slice(0, 3) === 'nb:') nbAct(a.slice(3));
@@ -1739,6 +1785,9 @@ function boot() {
     show(`<p class="eyebrow">Stable training</p><h2>Practice ring</h2>
       <div class="btns"><button data-a="freePractice" class="primary">Free practice</button>
       <button data-a="practicePartner">Partner · ${partner[1]} ↻</button></div>
+      <hr><p class="lbl">Slip &amp; Strike · Five attempts</p>
+      <p class="lede">Keep both hands free. As the red shove winds up, ${padOn?'press RT with the left stick up or down':kbd?'press Shift with W or S':'flick the movement stick up or down and release'}. Tap ${kt('PUSH')} as he misses.</p>
+      <div class="btns"><button data-a="slipTrial">Slip &amp; Strike<small>Best · ${save.slipBest||0} / 5</small></button></div>
       <hr><p class="lbl">Straw reversal · Five attempts</p>
       <p class="lede">Keiko will drive you to the edge. Let go of both movement and the push button. When the straw glows gold, ${padOn?'move the left stick right':kbd?'press D':'slide the stick right'} to turn him back.</p>
       <div class="btns"><button data-a="rimTrial">Train the reversal<small>Best · ${save.rimBest||0} / 5</small></button>
@@ -1752,6 +1801,49 @@ function boot() {
     P.x=-1.82; E.x=P.x+P.rad+E.rad; P.launched=E.launched=true;
     P.launchT=E.launchT=-2; E.str=1;
     acc=0; stall=0;
+  }
+  function startSlipTrial(scores) {
+    mode='practice'; lesson=null; startBout(true);
+    sk=null; phase='bout'; banner=null; guide=pend=null; acc=stall=0;
+    g.tachi=1; g.trial={slip:true,scores,delay:[1.65,1.12,1.86,.92,1.42][scores.length]};
+    P.x=-.45; E.x=P.x+P.rad+E.rad;
+    P.launched=E.launched=true; P.launchT=E.launchT=-2;
+    step(g,0);
+  }
+  function slipTick(t,dt) {
+    if (!t.outcome) {
+      if (!t.sent && g.t>=t.delay) t.sent=cmd(g,E,P,{t:'shove',charge:1});
+      return;
+    }
+    t.wait-=dt;
+    if (t.wait>0) return;
+    if (t.scores.length<5) return startSlipTrial(t.scores);
+    const score=t.scores.filter(s=>s==='Clean counter').length;
+    save.slipBest=Math.max(score,save.slipBest||0); store();
+    phase='title'; g=null; skipBtn.hidden=pauseBtn.hidden=true; ptr.clear();
+    show(`<p class="eyebrow">Slip &amp; Strike · Best ${save.slipBest} / 5</p>
+      <h2>${score} of 5 countered</h2>
+      <p class="lede">${t.scores.map((s,i)=>`${i+1} · ${s}`).join('<br>')}</p>
+      <p>${score===5?'Five clean counters! Try it in a bout.':'Step across his path just before impact. Tap '+kt('PUSH')+' as he pitches forward.'}</p>
+      <div class="btns"><button data-a="slipTrial" class="primary">Try again</button>
+      <button data-a="practice">Practice ring</button><button data-a="title">Title</button></div>`);
+  }
+  function scoreSlip(t) {
+    if (t.outcome) return;
+    // A thrust can overwrite the slip setup. Remember it before the next input
+    // and let the simulation decide whether the counter landed in time.
+    if (E.kz?.src==='slip') t.slipped=E.kz.t;
+    if (t.slipped!=null) {
+      if (g.ev.some(e=>e.t==='punish' && e.w===P)) t.outcome='Clean counter';
+      else if (g.t-t.slipped>=TUNE.whiffWin) t.outcome='Slipped · tap '+kt('PUSH')+' sooner';
+    } else if (grips(P)+grips(E)) t.outcome='Keep both hands free';
+    else if (P.dashCD>0 && P.sideT<0) t.outcome='Step up or down';
+    else if (P.sideT>=0 && (!t.sent || E.wind && E.wind.dur-E.wind.t>=TUNE.slipWin)) t.outcome='Stepped too early';
+    else if (t.sent && !E.wind) t.outcome=P.thrustCD>0?'Strike after the slip':'Missed · step sooner';
+    if (!t.outcome && (P.loseT!=null || E.loseT!=null || g.t>t.delay+2)) t.outcome='Stay close';
+    if (!t.outcome) return;
+    t.scores.push(t.outcome); t.wait=1.25;
+    if (t.outcome==='Clean counter') sfx.ki();
   }
   // Stable mornings use live controls and the same 120 Hz physics as a bout.
   // Keep the score on the drill, never on the wrestler or the network state.
@@ -1856,6 +1948,7 @@ function boot() {
   }
   function trialTick(dt) {
     const run=g.trial;
+    if (run.slip) return slipTick(run,dt);
     if (run.kind) return morningTick(run,dt);
     if(run.outcome) {
       run.wait-=dt;
@@ -1876,6 +1969,7 @@ function boot() {
   }
   function scoreTrial() {
     const t=g.trial;
+    if (t.slip) return scoreSlip(t);
     if (t.kind) return scoreMorning(t);
     if(t.outcome) return;
     if(P.plantReady) t.sawGold=true;
@@ -2125,7 +2219,7 @@ function boot() {
   }
   function beginBout() { if (phase !== 'bout') { phase = 'bout'; gyoji_('Nokotta!'); sfx.shout(); sfx.cheer(0.6); excite = 0.7; } }
   function finish() {
-    const d = decide(g); dec = { d, t: 0, shown: false }; phase = 'decision'; ptr.clear(); ptr2.clear(); E.pushing = false; P.sx = P.sy = 0; P.pushing = false; release(P, 'l'); release(P, 'r');
+    const d = decide(g); dec = { d, t: 0, shown: false, finishTime:g.t }; phase = 'decision'; ptr.clear(); ptr2.clear(); E.pushing = false; P.sx = P.sy = 0; P.pushing = false; release(P, 'l'); release(P, 'r');
     if (d.mono) say('Mono-ii!', 'The judges are conferring…', 1.7); else announce();
   }
   function announce() {
@@ -2137,7 +2231,7 @@ function boot() {
       net.announcedBout = boutId;
     }
     if (!gx()) for (const w of [P, E]) { release(w, 'l'); release(w, 'r'); }
-    try { coachNote = gx() ? null : coachBuild(d.W === P, d.kim); } catch (er) { coachNote = null; }
+    try { coachNote = gx() ? null : exchangeCard(d.W === P,d.kim)+(coachBuild(d.W === P, d.kim)||''); } catch (er) { coachNote = null; }
     const win = d.W === (gx() ? E : P);
     if (mode === 'online') {
       if (net.role === 'host') net.score[d.W === P ? 0 : 1]++;
@@ -2412,7 +2506,23 @@ function boot() {
   function ring(x, y) { fx.push({ k: 'ring', x, y, z: 0, vx: 0, vy: 0, vz: 0, life: 0.4, still: 1 }); }
   function floatTxt(w, t, col, force) { if (!tipsOn() && !force) return; fx.push({ k: 'txt', x: w.x, y: w.y, z: 1.9, vx: 0, vy: 0, vz: 0.5, life: 0.9, t, c: col || (w === P ? '#ffd97a' : '#ffffff'), still: 1 }); }
   const LABEL = { tug: 'Tug', nodowa: 'Nodowa!', shoot: 'Shoot!', blocked: 'Blocked!', counter: 'Counter!', gaburi: 'Gaburi!', shove: 'Morotezuki!', slap: 'Hataki!', makikae: 'Makikae!', lift: 'Tsuri!', liftfail: 'Lift stalled', slam: 'Slam!' };
+  // Mass lowers the body resonance. Speed controls the sharp transient.
+  // Use the same mix for loaded samples and the offline synth.
+  function collisionSound(a,b,speed,force,body){
+    const mass=clamp((a.mass+b.mass-210)/180,0,1);
+    const energy=clamp(speed/(body?6:3.2),0,1);
+    const pitch=1.07-.24*mass+.09*energy;
+    const gain=clamp(force,.08,1)*(.48+.52*energy);
+    if(body){
+      if(SMP.clash)playS('clash',.85*gain,pitch);
+      else noise(.105,.39*gain,320*pitch);
+    }else if(SMP.slap)playS('slap',.66*gain,pitch);
+    else noise(.058,.54*gain,1800*pitch);
+    tone((body?106:158)*pitch,.13+.09*mass,'sine',gain*(body?.38:.2),49*pitch);
+    if(energy>.6)tone(260*pitch,.054,'triangle',.093*gain,93);
+  }
   function events() {
+    recordExchange();
     if (net.role === 'host' && mode === 'online') for (const e of g.ev) { net.evBuf.push({ i: ++net.evId, t: e.t, s: e.w === P ? 'a' : 'b', v: e.v != null ? r3(e.v) : undefined, n: e.name, k: e.k, c: e.sp ? r3(e.sp.charge || 0) : undefined, p: e.sp ? e.sp.t : undefined }); if (net.evBuf.length > 14) net.evBuf.shift(); }
     for (const e of g.ev) {
       const w = e.w;
@@ -2428,10 +2538,10 @@ function boot() {
           if (e.t === 'recover' && e.fast) cb.evidence.add('recover');
         } else if (w === E && e.t === 'read' && ['perfect','denied','rode'].includes(e.k)) cb.evidence.add('defend');
       }
-      if (e.t === 'clash') { hitStop = 0.07; shake = Math.min(14, 4 + e.v * 2); sfx.thud(1.2); buzz(50); puff((P.x + E.x) / 2, (P.y + E.y) / 2, 12); ring((P.x + E.x) / 2, (P.y + E.y) / 2); fx.push({ k: 'burst', x: (P.x + E.x) / 2, y: (P.y + E.y) / 2, z: 0.9, vx: 0, vy: 0, vz: 0, life: 0.3, still: 1 }); excite = 1; flash = 0.5; }
+      if (e.t === 'clash') { hitStop = 0.07; shake = Math.min(14, 4 + e.v * 2); collisionSound(P,E,e.v,1,true); buzz(50); puff((P.x + E.x) / 2, (P.y + E.y) / 2, 12); ring((P.x + E.x) / 2, (P.y + E.y) / 2); fx.push({ k: 'burst', x: (P.x + E.x) / 2, y: (P.y + E.y) / 2, z: 0.9, vx: 0, vy: 0, vz: 0, life: 0.3, still: 1 }); excite = 1; flash = 0.5; }
       else if (e.t === 'tachi') { const L = w === P ? E : P; hitStop = Math.max(hitStop, 0.09 + 0.05 * e.v); shake = Math.max(shake, 10 + 6 * e.v); flash = 0.7; sfx.taiko(1); sfx.gasp(); excite = 1; L.sqv = (L.sqv || 0) + 5; L.vrx = w.nx * 12; L.vhx = w.nx * 14; L.vhy = -5; for (let i = 0; i < 14; i++) fx.push({ k: 'sweat', x: L.x, y: L.y, z: 1.3, vx: w.nx * 2.5 + (Math.random() - 0.5) * 3, vy: w.ny * 2.5 + (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.6 }); ring(L.x, L.y); floatTxt(w, w === P ? 'You won the charge!' : 'He won the charge', '#ffd97a'); if (w !== P) buzz(60); }
       else if (e.t === 'kachi') { const L = w === P ? E : P; sfx.thud(1.3); shake = Math.max(shake, 9); L.vhy = -9 * e.v; L.vhx = w.nx * 6; for (let i = 0; i < 6; i++) fx.push({ k: 'star', x: L.x, y: L.y, z: 1.5, vx: (Math.random() - 0.5) * 3, vy: (Math.random() - 0.5) * 2, vz: 1.5 + Math.random() * 2, life: 0.45 }); floatTxt(w, 'Forearm!', '#ffd97a'); }
-      else if (e.t === 'hit') { const power=e.transfer??1; sfx.slap(); shake = Math.max(shake, 3*power + e.v); if (e.v > 2.6) { hitStop = Math.max(hitStop, 0.05); for (let i = 0; i < 5; i++) fx.push({ k: 'star', x: w.x, y: w.y, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.4 }); } fx.push({ k: 'star', x: w.x, y: w.y, z: 1.0, vx: (Math.random() - 0.5) * 2, vy: 0, vz: 1.5, life: 0.35 }); const o = w === P ? E : P; w.sqv = (w.sqv || 0) + Math.min(5, 1.5*power + e.v); w.vrx = o.nx * 7*power; w.vry = o.ny * 5*power; w.vhx = o.nx * 9*power; w.vhy = (o.ny * 6 - 3)*power; if (e.v > 1.6) fx.push({ k: 'rip', x: w.x, y: w.y, z: 0.95, vx: 0, vy: 0, vz: 0, life: 0.28, still: 1, r: w.rad }); for (let i = 0, n9 = 3 + Math.min(9, Math.floor(e.v * 2.2)); i < n9; i++) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.4, vx: o.nx * 1.5 + (Math.random() - 0.5) * 1.5, vy: o.ny * 1.5 + (Math.random() - 0.5), vz: 1 + Math.random(), life: 0.5 }); if (w === P) buzz(15); }
+      else if (e.t === 'hit') { const power=e.transfer??1; collisionSound(P,E,e.v,power,false); shake = Math.max(shake, 3*power + e.v); if (e.v > 2.6) { hitStop = Math.max(hitStop, 0.05); for (let i = 0; i < 5; i++) fx.push({ k: 'star', x: w.x, y: w.y, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 2, vz: 1 + Math.random() * 2.5, life: 0.4 }); } fx.push({ k: 'star', x: w.x, y: w.y, z: 1.0, vx: (Math.random() - 0.5) * 2, vy: 0, vz: 1.5, life: 0.35 }); const o = w === P ? E : P; w.sqv = (w.sqv || 0) + Math.min(5, 1.5*power + e.v); w.vrx = o.nx * 7*power; w.vry = o.ny * 5*power; w.vhx = o.nx * 9*power; w.vhy = (o.ny * 6 - 3)*power; if (e.v > 1.6) fx.push({ k: 'rip', x: w.x, y: w.y, z: 0.95, vx: 0, vy: 0, vz: 0, life: 0.28, still: 1, r: w.rad }); for (let i = 0, n9 = 3 + Math.min(9, Math.floor(e.v * 2.2)); i < n9; i++) fx.push({ k: 'sweat', x: w.x, y: w.y, z: 1.4, vx: o.nx * 1.5 + (Math.random() - 0.5) * 1.5, vy: o.ny * 1.5 + (Math.random() - 0.5), vz: 1 + Math.random(), life: 0.5 }); if (w === P) buzz(15); }
       else if (e.t === 'tech') { if (e.name !== 'thrust' && e.name !== 'tug' && e.name !== 'blocked' && e.name !== 'counter') w.sqv = (w.sqv || 0) - 3.4; else if (e.name === 'thrust') w.sqv = (w.sqv || 0) - 1.2;
         const n = e.name, o = w === P ? E : P, sgn = w.nx >= 0 ? 1 : -1;
         if(n==='gaburi'&&w.last?.transfer<1)floatTxt(w,'Weak surge','#ffe190');
@@ -3088,6 +3198,14 @@ function boot() {
     }
 
     { const f = w.ft, fz = f ? Math.max(f.l.z || 0, f.r.z || 0) : 0; if (fz > 0 && w.state === 'stand') { c_y -= fz * S * 0.3; rot += (f.l.z > f.r.z ? 1 : -1) * fz * 0.5; } } // the body rides an arc over each step
+    // Move the pelvis toward the bearing leg while the other foot is
+    // in flight. Leave the sole in clay coordinates throughout the step.
+    if(w.ft && w.state==='stand' && w.launched && !w.lifted && !w.outT && !w.leg){
+      const load=clamp(((w.ft.l.z||0)-(w.ft.r.z||0))/.14,-1,1);
+      c_x-=hipY*br*.13*load;
+      c_y+=hipX*br*KY*.13*load;
+      rot+=.064*hipY*load;
+    }
     const transfer=(w.rollLoad||0), plant=(w.plantLoad||0), miss=(w.reachLoad||0);
     c_x += br*(rx*transfer*.18+fx_*miss*.15);
     c_y += br*(Math.abs(transfer)*.14+plant*.055+miss*.14);
@@ -3142,8 +3260,11 @@ function boot() {
       if (f.x == null || free) { if (phase === 'walk' || phase === 'reset') { const ph = time * 9 + (s > 0 ? 0 : Math.PI); f.x = ix + fx_ * Math.sin(ph) * 0.1; f.y = iy + fy * Math.sin(ph) * 0.1; f.z = Math.max(0, Math.cos(ph)) * 0.06; } else { f.x = ix; f.y = iy; f.z = 0; } f.t = -1; continue; }
       const err = hyp(ix - f.x, iy - f.y);
       if (f.t >= 0) { const dur = clamp(0.16 - sp * 0.03, 0.07, 0.16); f.t += dt / dur; const e = Math.min(1, f.t), q = e * e * (3 - 2 * e); f.x = lerp(f.sx, ix, q); f.y = lerp(f.sy, iy, q); f.z = Math.sin(Math.PI * e) * (0.07 + Math.min(0.08, sp * 0.04)); if (e >= 1) { f.t = -1; f.z = 0; if(live)footmark(w,k,f); if (sp > 1.3) { puff(f.x, f.y, 2); w.plantLoad=clamp(sp*.33,0,1); } } }
-      else if (err > 0.5) { f.x = ix; f.y = iy; }
-      else if (err > 0.15 && ot.t < 0) { f.t = 0; f.sx = f.x; f.sy = f.y; }
+      else if (err > .15 && (ot.t < 0 || err > .5)) {
+        // A recovering foot can leave the clay before the other lands.
+        // Preserve its takeoff point even during a long emergency step.
+        f.t = 0; f.sx = f.x; f.sy = f.y;
+      }
     }
     { const d2 = Math.min(dt, 0.03), tx = -w.vx * S * 0.03, ty = Math.abs(w.sqv || 0) * 0.6; w.lagvx = (w.lagvx || 0) + (-150 * ((w.lagx || 0) - tx) - 10 * (w.lagvx || 0)) * d2; w.lagx = (w.lagx || 0) + w.lagvx * d2; w.lagvy = (w.lagvy || 0) + (-150 * ((w.lagy || 0) - ty) - 11 * (w.lagvy || 0)) * d2; w.lagy = (w.lagy || 0) + w.lagvy * d2; }
     // belly and body spring after a hit
@@ -4458,11 +4579,41 @@ function boot() {
       uniform float outline;
       varying vec3 n,col,local;
       varying float pattern;
+      // Skin each limb as a single ring mesh over the two bones. The rings
+      // swing through the joint on a common bend axis, with a softer crease
+      // on the inside of the elbow and a round cap on the outside.
+      vec3 skinLimb(){
+        vec3 a=X-center,b=Y-X;
+        float la=max(.001,length(a)),lb=max(.001,length(b));
+        vec3 u=a/la,v=b/lb;
+        vec3 hinge=cross(u,v);
+        if(dot(hinge,hinge)<.00001)
+          hinge=cross(u,abs(u.z)<.8?vec3(0.,0.,1.):vec3(1.,0.,0.));
+        hinge=normalize(hinge);
+        float t=pos.y,r=Z.x;
+        float turn=smoothstep(.57,1.43,t);
+        vec3 tangent=normalize(mix(u,v,turn)+.0001*hinge);
+        vec3 base=center+a*min(t,1.)+b*max(t-1.,0.);
+        if(t<0.)base=center+u*(r*t);
+        if(t>2.)base=Y+v*(r*(t-2.));
+        float bend=1.-max(0.,dot(u,v));
+        float inside=bend*4.*turn*(1.-turn)*max(0.,normal.x);
+        vec3 radial=cross(hinge,tangent);
+        vec3 side=radial*normal.x+hinge*normal.z;
+        float slope=normal.y*r/(t<0.||t>2.?r:(t<1.?la:lb));
+        n=normalize(side-tangent*slope);
+        return base+r*(hinge*pos.z+radial*pos.x*(1.-.36*inside));
+      }
       void main(){
-        vec3 p=center+mat3(X,Y,Z)*pos;
-        // Inverse transpose, including mirrored and sheared joints.
-        vec3 a=cross(Y,Z);
-        n=normalize(mat3(a,cross(Z,X),cross(X,Y))*normal*sign(dot(X,a)));
+        vec3 p;
+        if(motif< -1.5){
+          p=skinLimb();
+        }else{
+          p=center+mat3(X,Y,Z)*pos;
+          // Inverse transpose, including mirrored and sheared joints.
+          vec3 a=cross(Y,Z);
+          n=normalize(mat3(a,cross(Z,X),cross(X,Y))*normal*sign(dot(X,a)));
+        }
         p.xy+=n.xy*outline;
         p.z-=outline*32.;
         gl_Position=vec4(p.x*2./size.x-1.,1.-p.y*2./size.y,-p.z/4096.,1.);
@@ -4478,6 +4629,20 @@ function boot() {
         vec3 N=normalize(n),L=normalize(vec3(-.48,-.78,.68));
         float key=dot(N,L);
         vec3 base=col;
+        if(pattern< -1.5){
+          // The inside of a flexed joint and the shoulder catch less sky.
+          base*=.89+.11*smoothstep(-.32,.32,local.y);
+          base*=1.-.105*max(0.,local.x)*(1.-smoothstep(.0,.18,abs(local.y-1.)));
+        }else if(pattern<-.5){
+          float h=local.y, x=abs(local.x);
+          float chest=smoothstep(.04,.55,local.z);
+          float fold=1.-smoothstep(.0,.055,abs(h-.658-.15*x*x));
+          float neck=smoothstep(.94,1.21,h)*(1.-smoothstep(.24,.79,x));
+          float side=smoothstep(.67,.97,x)*smoothstep(.23,.77,h);
+          float waist=1.-smoothstep(.15,.32,h);
+          float navel=1.-smoothstep(.014,.055,length(vec2(x,1.6*(h-.387))));
+          base*=1.-.149*neck-.095*side-.16*waist-chest*(.095*fold+.32*navel);
+        }
         if(pattern>0.){
           float u=atan(local.x,local.z)*3.1831;
           float v=local.y;
@@ -4524,8 +4689,31 @@ function boot() {
       }),2*n,capacity);
     }
     const fine=sphere(14,384),small=sphere(7,384);
-    const trunk=lathe([[-.34,.45,.48],[-.21,.81,.80],[0,.91,.92],[.21,.997,1],[.39,1,1.02],
-      [.55,.966,.95],[.73,.974,.87],[.89,.97,.79],[1,.862,.72],[1.12,.64,.59],[1.22,.32,.41]],36,2);
+    const trunk=lathe([[-.34,.45,.48],[-.21,.81,.80],[0,.91,.92],[.21,.997,1],[.39,1,1.035],
+      [.55,.966,.982],[.65,.959,.934],[.72,.974,.921],[.82,.99,.905],[.93,.94,.842],
+      [1,.89,.74],[1.12,.68,.625],[1.22,.46,.49],[1.32,.385,.422]],40,2);
+    // Two longitudinal coordinates per bone and rounded end caps. Negative
+    // and >2 positions measure cap length in radii, independent of stride.
+    function limbProfile(profile){
+      const group=lathe(profile.map(([t,r])=>[t,r,r]),20,4);
+      const start=vertices.length-profile.length*20*6;
+      profile.forEach(([t,r],i)=>{
+        const [a,ra]=profile[Math.max(0,i-1)],[b,rb]=profile[Math.min(profile.length-1,i+1)];
+        for(let k=0;k<20;k++){
+          const index=start+(i*20+k)*6;
+          vertices[index+3]=vertices[index]/r;
+          vertices[index+4]=(rb-ra)/(b-a);
+          vertices[index+5]=vertices[index+2]/r;
+        }
+      });
+      return group;
+    }
+    const armSkin=limbProfile([[-1.06,.01],[-.91,.56],[-.61,.92],[-.24,1.073],[0,1.11],
+      [.24,1.105],[.48,1.029],[.71,.932],[.9,.891],[1,.875],[1.12,.874],[1.28,.885],
+      [1.46,.835],[1.76,.708],[2,.59],[2.41,.414],[2.56,.01]]);
+    const legSkin=limbProfile([[-.8,.01],[-.56,.764],[0,1.055],[.27,1.11],[.46,1.067],
+      [.68,.958],[.88,.833],[1,.803],[1.11,.777],[1.35,.766],[1.52,.723],[1.75,.57],
+      [2,.464],[2.29,.345],[2.4,.01]]);
     const band=lathe([[-1,.86,.86],[-.95,.982,.982],[-.8,1,1],[.8,1,1],[.96,.99,.99],[1,.88,.88]],40,32);
     const buffer=gl.createBuffer();
     function field(name,n,stride,offset,divisor){
@@ -4760,10 +4948,10 @@ function boot() {
       const skin=w.skin,cloth=w.color,spine=sub(shoulder,belt),u=top||unit(spine);
       const normal=top||unit(mix(up,u,.42)), across=unit(mix(side,bs,.45));
       const face=top?front:unit(cross(across,u));
-      mesh(trunk,belt,mul(across,breadth*r*.96),spine,mul(face,depth),skin);
+      mesh(trunk,belt,mul(across,breadth*r*.96),spine,mul(face,depth),skin,-1);
       const neck=mix(head,shoulder,.49);
-      segment(shoulder,neck,.48*r,skin);
-      ball(neck,.41*r,skin);
+      segment(shoulder,neck,.438*r,skin);
+      ball(neck,.388*r,skin);
       // Wrapped mawashi, back knot, front panel and individual sagari.
       const place=(x,y,z)=>off(belt,bs,r*x,normal,r*y,bf,depth*z);
       const clothW=.98*width*r;
@@ -4785,8 +4973,7 @@ function boot() {
     }
     function leg(m,a,j,b,toe,s){
       const {w,r,top}=m,t=r*.393*(w.shp?.leg||1);
-      segment(a,j,t*1.065,w.skin);ball(j,t*.82,w.skin);
-      segment(j,b,t*.748,w.skin);ball(b,.198*r,w.skin);
+      mesh(legSkin,a,j,b,[t,0,0],w.skin,-2);
       const across=unit(cross(toe,top||up)),vertical=unit(cross(across,toe));
       const heel=add(b,mul(vertical,-.065*r));
       orb(add(heel,mul(toe,.109*r)),mul(across,.276*r),mul(vertical,.164*r),mul(toe,.422*r),w.skin);
@@ -4798,8 +4985,7 @@ function boot() {
     function arm(m,a,j,b,open,s,grip){
       const {w,r,side,front}=m,t=r*.289*(.74+.26*(w.shp?.chest||1));
       const v=unit(sub(b,j)),[x,z]=basis(v);
-      segment(add(a,mul(unit(sub(a,j)),.43*t)),j,t*1.097,w.skin);
-      ball(j,.874*t,w.skin);segment(j,b,.87*t,w.skin);
+      mesh(armSkin,a,j,b,[t,0,0],w.skin,-2);
       if(w.wraps!==0&&len(sub(b,j))>.26*r){
         const cloth=grip?(grip==='in'?0xffcc54:0x56a4fc):w.wraps===3?w.color:w.wraps===2?0x25344a:0xfff0d7;
         mesh(band,add(b,mul(v,-.237*r)),mul(x,.239*r),mul(v,.103*r),mul(z,.239*r),cloth);
@@ -4807,8 +4993,16 @@ function boot() {
       const lateral=unit(cross(v,Math.abs(dot(v,side))>.91?front:side)),palm=unit(cross(lateral,v));
       orb(b,mul(lateral,.213*r),mul(v,.22*r),mul(palm,.165*r),w.skin);
       for(let i=0;i<4;i++){
-        const finger=off(b,lateral,(i-1.5)*r*.089,v,(.135+.104*open)*r,palm,-.051*r*s);
-        orb(finger,mul(lateral,.061*r),mul(v,(.112+.08*open)*r),mul(palm,.093*r),w.skin);
+        const curl=grip?1:1-open;
+        const span=(i-1.5)*(.079+.028*open);
+        const reach=.158+.108*open-.012*Math.abs(i-1);
+        const finger=off(b,lateral,span*r,v,reach*r,palm,-(.037+.039*curl)*r*s);
+        const flex=(.11+.081*open-.009*Math.abs(i-1))*r;
+        orb(finger,mul(lateral,.058*r),mul(v,flex),mul(palm,.083*r),w.skin);
+        if(grip){
+          const hook=off(finger,lateral,0,v,.028*r,palm,-.093*r*s);
+          orb(hook,mul(lateral,.052*r),mul(v,.075*r),mul(palm,.088*r),w.skin);
+        }
       }
       ball(off(b,lateral,-s*.164*r,v,.006*r,palm,-s*.072*r),.104*r,w.skin);
     }
@@ -4834,10 +5028,13 @@ function boot() {
         const foot=proj(f.x,f.y,f.z);
         const hip=add(belt,mul(bs,s*.481*r));
         const ankle=add([foot.x,foot.y,(f.y-camy)*S*.866+(f.z||0)*S*.5],mul(up,.202*r));
-        const toe=unit(add(m.bf,mul(bs,s*.34)));
+        const step=w.ft[k],stride=clamp(step.t,0,1);
+        const roll=step.t<0?0:-.36*Math.sin(stride*TAU)*Math.min(1,(f.z||0)*22);
+        const toe=unit(add(add(m.bf,mul(bs,s*.34)),mul(up,roll)));
         const knee=joint(hip,ankle,add(toe,mul(bs,s*.56)),.748*r);
         leg(m,hip,knee,ankle,toe,s);
-        const sh=add(shoulder,mul(side,s*.817*r*m.breadth));
+        const thrust=p.stroke&&p.stroke.side===k?p.stroke.drive:0;
+        const sh=off(shoulder,side,s*.806*r*m.breadth,front,.115*r*thrust,up,-.047*r*thrust);
         const hand2=bodyPoint(handPt(w,o.w,k),p);
         let wrist=[hand2.x,hand2.y,sh[2]+r*(.64*front[2]+.15*side[2]*s-.25)];
         let open=w.launched?.51:0;
@@ -4858,11 +5055,25 @@ function boot() {
             }else wrist=mix(wrist,grip,hd.g?1:clamp((hd.reach||0)/.34,0,1));
             open=hd.g?0:.7;
           }else if(p.stroke||w.armT>0||w.ott?.[k]||w.pin===k){
-            const chin=target==='chin'||target==='nape'||target==='twist';
-            const aim=chin?o.head:['belt','scoop','thigh','hook','sweep','arch'].includes(target)?grip:
-              add(o.shoulder,mul(o.side,-s*o.r*.59));
-            wrist[2]=lerp(wrist[2],aim[2],p.stroke?.shoulder??.82);
-            open=.93;
+            // Resolve the final palm against the corrected 3D rig after
+            // compression. Only the working arm extends on a single hit.
+            const both=['both','clamp','belt','arch','twist'].includes(target);
+            const active=p.stroke?both||p.stroke.side===k:w.armBoth||w.armSide===s;
+            const pin=w.ott?.[k]||w.pin===k;
+            const amount=pin?.84:!active?0:p.stroke?p.stroke.shoulder:
+              Math.sin(Math.PI*clamp(w.armT/.18,0,1));
+            let aim=off(o.shoulder,o.side,-s*o.r*.448,o.front,o.depth*.79,up,-o.r*.126);
+            if(target==='chin')aim=off(o.head,o.front,o.r*.39,up,-o.r*.37,o.side,-s*.13*o.r);
+            if(target==='nape'||target==='twist')aim=off(o.head,o.side,-s*.38*o.r,up,.23*o.r,o.front,-.16*o.r);
+            if(['belt','scoop','thigh','hook','sweep','arch'].includes(target))aim=grip;
+            if(target==='shoulder'||target==='clamp'||pin)
+              aim=off(o.shoulder,o.side,-s*o.r*.795*o.breadth,o.front,.27*o.r,up,pin?-.24*o.r:0);
+            if(target==='ankle'){
+              const f=o.p.footW(OTH[k]),pt=proj(f.x,f.y,f.z);
+              aim=add([pt.x,pt.y,(f.y-camy)*S*.866+(f.z||0)*S*.5],mul(up,.31*o.r));
+            }
+            if(target!=='draw')wrist=mix(wrist,aim,amount);
+            open=.42+.51*amount;
           }else if(!w.wind&&!w.stagger&&!w.open&&w.h<.62&&w.teeter<.35&&w.reachLoad<.01){
             const engage=clamp((1.47-len(sub(shoulder,o.shoulder))/(r+o.r))/.62,0,1);
             const palm=off(o.shoulder,o.side,-s*.57*o.r,o.front,.67*o.depth,up,(-.22+s*.09)*o.r);
@@ -5063,6 +5274,25 @@ function boot() {
       text(cb && cb.o.label ? cb.o.label : mode === 'basho' ? 'Day ' + Math.min(15, save.day) + ' of 15' : 'Mochi Basho', DEV.cx, STRIP.y + 38, 13, 'rgba(255,255,255,0.75)', 'center', false); text(P.name + '  ·  ' + E.name, DEV.cx, STRIP.y + 58, 11, 'rgba(255,255,255,0.45)', 'center', false); return; }
     if (g?.trial) {
       const t=g.trial, i=t.scores.length+(t.outcome?0:1);
+      if (t.slip) {
+        const stepCue=padOn?'RT + stick ↑ or ↓':kbd?'Shift + W or S':'Flick ↑ or ↓';
+        const canSlip=E.wind && E.wind.dur-E.wind.t<TUNE.slipWin;
+        const tip=t.outcome||(t.slipped!=null?'Tap '+kt('PUSH')+' now!':canSlip?stepCue:E.wind?'Wait for the step cue':'Watch his shoulders');
+        const col=t.outcome?(t.outcome==='Clean counter'?'#9be58f':'#ffad92'):t.slipped!=null?'#ffd97a':canSlip?'#ff9484':'#fff';
+        text('SLIP & STRIKE   '+i+' / 5',gx,gy-11,11,'#ffd97a');
+        text(tip,gx,gy+10,Math.min(15,(STRIP.w-20)/(.62*tip.length)),col);
+        const width=Math.min(44,(STRIP.w-36)/5);
+        for (let k=0;k<5;k++) {
+          const x=gx+(k-2)*(width+4)-width/2;
+          ctx.fillStyle=t.scores[k]?(t.scores[k]==='Clean counter'?'#9be58f':'#ffad92'):'#405467';
+          ctx.fillRect(x,gy+22,width,4);
+          if (!t.outcome && k===i-1) {
+            const left=t.slipped!=null?1-(g.t-t.slipped)/TUNE.whiffWin:E.wind?1-E.wind.t/E.wind.dur:1;
+            ctx.fillStyle=col; ctx.fillRect(x,gy+22,width*clamp(left,0,1),4);
+          }
+        }
+        return;
+      }
       if (t.kind) {
         const ok=t.scores[t.i], col=t.outcome?(ok?'#9be58f':'#ffad92'):t.gold?'#ffd97a':'#fff';
         const label={teppo:'PALMS',belt:'BELT',feet:'FOOTWORK',push:'DRIVE'}[t.kind];
