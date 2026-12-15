@@ -151,29 +151,137 @@ function mkCareer(api) {
   const need = () => 50 + 30 * c.lvl;
   // a persistent world of wrestlers who climb, age, retire and remember you
   function mkWorld() { const W0 = []; for (let i = 0; i < 110; i++) W0.push(newcomer(Math.pow(Math.random(), 1.15) * 0.94 + 0.02, null)); return W0; }
-  let wid = 0;
-  function newcomer(lv0, age0) { const q = Math.random(); return { id: (Date.now() % 100000) * 100 + (wid++ % 100), name: genName(), arche: q < 0.34 ? 'pusher' : q < 0.68 ? 'belt' : q < 0.86 ? 'tech' : 'giant', lv: lv0, age: age0 || Math.round(16 + lv0 * 13 + Math.random() * 4), color: pick(FOE_COL), trait: pick(TRAITS), seed: Math.random(), skin: pick(['#f3c9a0', '#eebf94', '#f9dcc0', '#d9a06c']), mo: rr(-8, 8), yw: 0, yl: 0, yu: 0 }; }
+  // Persist the serial across reloads. The old clock counter wrapped at 100 in a 110-man draw.
+  function nextWorldId() {
+    if (c.worldSerial == null) c.worldSerial = Math.max(0, ...(c.world || []).map(e => e.id || 0));
+    return ++c.worldSerial;
+  }
+  function newcomer(lv0, age0) { const q = Math.random(); return { id: nextWorldId(), name: genName(), arche: q < 0.34 ? 'pusher' : q < 0.68 ? 'belt' : q < 0.86 ? 'tech' : 'giant', lv: lv0, age: age0 || Math.round(16 + lv0 * 13 + Math.random() * 4), color: pick(FOE_COL), trait: pick(TRAITS), seed: Math.random(), skin: pick(['#f3c9a0', '#eebf94', '#f9dcc0', '#d9a06c']), mo: rr(-8, 8), yw: 0, yl: 0, yu: 0 }; }
   const debut = e => { e.deb = e.age; e.bn = 0; e.kk = 0; return e; };
+  const worldDivision = level => {
+    for (let d = 6; d > 0; d--) if (level >= DIV[d].lo) return d;
+    return 0;
+  };
+  const worldDate = m => 'Y' + m.y + ' ' + BASHO[m.b][0];
+  const decisiveLine = m => m.duel === 1 ? 'He secured his winning record against you.' :
+    m.duel === -1 ? 'You handed him his ' + ({2:'second',4:'fourth',8:'eighth'}[Math.ceil((m.w + m.l) / 2)]) + ' loss.' : '';
+  function worldLine(m) {
+    const story = {
+      salary: 'Earned a salary in Juryo.', top: 'Broke into Makuuchi.',
+      lost: 'Dropped out of Juryo and lost his salary.', down: 'Fell from Makuuchi to Juryo.',
+      back: 'Won his salary back in Juryo.', return: 'Fought his way back to Makuuchi.',
+      sweep: 'Finished unbeaten.', retired: 'Cut his topknot at ' + m.age + '.'
+    }[m.kind];
+    return [m.w + '–' + m.l + '.', decisiveLine(m), story].filter(Boolean).join(' ');
+  }
+  function worldHeadline({m, setback}) {
+    if (!setback) return worldLine(m);
+    return worldLine(m) + ' He fell out of ' + (m.kind === 'back' ? 'Juryo' : 'Makuuchi') +
+      ' in ' + worldDate(setback) + '.' + (setback.duel ? ' ' + decisiveLine(setback) : '');
+  }
+  function rememberWorld(e, from, duel, retired) {
+    const to = worldDivision(e.lv), peak = Math.max(e.highDiv || 0, from);
+    e.highDiv = Math.max(peak, to);
+    const [w,l] = e.rec;
+    const kind = retired ? 'retired' :
+      to === 6 && from < 6 ? (peak === 6 ? 'return' : 'top') :
+      to === 5 && from < 5 ? (peak >= 5 ? 'back' : 'salary') :
+      from >= 5 && to < 5 ? 'lost' : from === 6 && to === 5 ? 'down' :
+      !l && w >= 7 ? 'sweep' : '';
+    if (!kind && !duel) return;
+    const m = {y:c.year, b:c.bi, w, l, kind, duel};
+    if (retired) m.age = e.age;
+    const log = e.moments || (e.moments = []);
+    log.unshift(m);
+    // Keep the last decisive meeting even if we spend years in different divisions.
+    if (log.length > 6) log.splice(log.findIndex(x => x.duel) === 6 ? 5 : 6, 1);
+    return m;
+  }
   function worldTick(q) {
-    const W0 = c.world, aging = c.hist.length % 6 === 0; let told = 0;
-    for (let i = 0; i < W0.length; i++) { const e = W0[i]; if (aging) e.age++; const g2 = e.age < 20 ? rr(0.008, 0.045) : e.age < 25 ? rr(-0.006, 0.03) : e.age < 30 ? rr(-0.016, 0.014) : rr(-0.04, 0.004); grow(e, g2);
-      if ((e.age >= 33 && Math.random() < 0.14 * (e.age - 32)) || (e.age >= 26 && e.lv < 0.12 && Math.random() < 0.25) || (e.arc === 'never' && e.age >= 22 && Math.random() < 0.14)) { if ((e.pk || e.lv) >= 0.8 || e.yw + e.yl >= 4) { (c.hof = c.hof || []).push({ n: e.name, a: e.age, bn: e.bn || 0, kk: e.kk || 0, arc: e.arc, yw: e.yw, yl: e.yl, pk: e.pk || e.lv }); if (c.hof.length > 30) c.hof.shift(); } if (e.yw + e.yl >= 4 && !told && q && !mute) { told = 1; q.push(['The ranking sheet', `${e.name} retires`, `${e.name} has cut his topknot at ${e.age}. You met ${e.yw + e.yl} times: ${e.yw}–${e.yl}. ${e.yw >= e.yl ? 'He told a reporter you were the one he could never solve.' : 'He sent you a short note: "Do not let them push you around."'}`]); } W0[i] = debut(Math.random() < 0.12 ? newcomer(rr(0.28, 0.42), 22) : newcomer(rr(0.01, 0.06), 15 + Math.floor(Math.random() * 3))); } }
+    // Title contenders fight their own schedule. Keep the record displayed
+    // on the final leaderboard, even if the champion needed a playoff.
+    for(const row of c.t?.race||[]){
+      if(row.wid==null)continue;
+      const e=c.world.find(x=>x.id===row.wid && x.name===row.n);
+      if(!e || e.liveRecord)continue;
+      const n=c.t.n,l=Object.keys(row.L).length;
+      e.liveRecord={n,w:n-l,l,duel:0};
+    }
+    const W0 = c.world, aging = c.hist.length % 6 === 0, news = [], seen = new Set();
+    let farewell;
+    for (let i = 0; i < W0.length; i++) {
+      const e = W0[i], from = worldDivision(e.lv), meetings = e.yw + e.yl;
+      // Repair legacy duplicates only after the tournament's saved opponents have settled.
+      if (seen.has(e.id)) e.id = nextWorldId();
+      seen.add(e.id);
+      if (aging) e.age++;
+      const g2 = e.age < 20 ? rr(0.008, 0.045) : e.age < 25 ? rr(-0.006, 0.03) : e.age < 30 ? rr(-0.016, 0.014) : rr(-0.04, 0.004);
+      const duel = grow(e, g2, from);
+      const retired = (e.age >= 33 && Math.random() < 0.14 * (e.age - 32)) || (e.age >= 26 && e.lv < 0.12 && Math.random() < 0.25) || (e.arc === 'never' && e.age >= 22 && Math.random() < 0.14);
+      const m = rememberWorld(e, from, duel, retired);
+      const personal = retired && meetings >= 4;
+      if (personal && !farewell) farewell = e;
+      if (m && (!retired || personal || e.highDiv >= 5 || e.moments.some(x => x.duel))) {
+        const drop = m.kind === 'back' ? 'lost' : m.kind === 'return' ? 'down' : null;
+        const setback = drop ? e.moments.find(x => x.kind === drop) : undefined;
+        const priority = personal ? 5 : duel || setback?.duel ? 4 : meetings ? 3 : drop ? 2 : 1;
+        news.push({id:e.id, name:e.name, m, priority, setback});
+      }
+      if (!retired) continue;
+      if ((e.pk || e.lv) >= 0.8 || personal || e.highDiv >= 5 || e.moments.length > 1 || duel) {
+        (c.hof = c.hof || []).push({ n:e.name, a:e.age, bn:e.bn || 0, kk:e.kk || 0, arc:e.arc, yw:e.yw, yl:e.yl, pk:e.pk || e.lv, moments:e.moments });
+        if (c.hof.length > 30) c.hof.shift();
+      }
+      W0[i] = debut(Math.random() < 0.12 ? newcomer(rr(0.28, 0.42), 22) : newcomer(rr(0.01, 0.06), 15 + Math.floor(Math.random() * 3)));
+    }
+    c.worldNews = news.sort((a,b) => b.priority - a.priority).slice(0, 2);
+    if (!q || mute || !c.worldNews.length) return;
+    if (farewell) {
+      const h = farewell, memory = h.moments.find(x => x.duel);
+      const note = memory ? worldDate(memory) + ' · ' + decisiveLine(memory) : h.yw > h.yl ? 'He told a reporter you were the one he could never solve.' : 'He sent you a short note: "Do not let them push you around."';
+      q.push(['The ranking sheet', h.name + ' retires', h.name + ' has cut his topknot at ' + h.age + '. You met ' + (h.yw + h.yl) + ' times: ' + h.yw + '–' + h.yl + '.¶' + note]);
+      return;
+    }
+    q.push(['The ranking sheet', 'Around the stables', c.worldNews.map(x => '<b>' + x.name + '</b> · ' + worldHeadline(x)).join('¶')]);
   }
   // Every wrestler on the sheet has his own kind of career: some never make it, some are legends, some go up and down.
   function seedHist(e) { if (e.deb != null) return; const d0 = Math.min(e.age, 15 + Math.floor(Math.random() * 4) + (Math.random() < 0.12 ? 4 : 0)), n = Math.round((e.age - d0) * 6 * rr(0.8, 1)); e.deb = d0; e.bn = Math.max(e.bn || 0, n); e.kk = Math.max(e.kk || 0, Math.round(e.bn * clamp(0.3 + e.lv * 0.4, 0.2, 0.75))); }
   function arcOf(e) { seedHist(e); if (!e.arc) { const q = Math.random(); e.arc = e.lv > 0.8 ? (q < 0.5 ? 'legend' : q < 0.8 ? 'prodigy' : 'fade') : q < 0.1 ? 'prodigy' : q < 0.16 ? 'legend' : q < 0.44 ? 'journey' : q < 0.62 ? 'yoyo' : q < 0.74 ? 'late' : q < 0.9 ? 'never' : 'fade'; if (e.arc === 'fade' && e.age < 26) e.arc = 'yoyo'; e.cap = Math.max(e.lv, { prodigy: rr(0.8, 0.97), legend: rr(0.86, 0.975), journey: rr(0.4, 0.7), yoyo: rr(0.5, 0.85), late: rr(0.6, 0.9), never: rr(0.1, 0.35), fade: rr(0.5, 0.8) }[e.arc]); e.pk = Math.max(e.pk || 0, e.lv + (e.arc === 'fade' ? rr(0.08, 0.2) : 0)); } return e.arc; }
-  function grow(e, g2) { const a = arcOf(e); let g3 = g2;
+  function grow(e, g2, from) { const a = arcOf(e); let g3 = g2;
     if (a === 'prodigy') { if (e.age < 24) g3 = rr(0.03, 0.08); } else if (a === 'legend') g3 = e.age < 27 ? rr(0.012, 0.05) : e.age < 34 ? rr(-0.006, 0.01) : g2;
     else if (a === 'journey') g3 = (e.cap - e.lv) * 0.25 + rr(-0.02, 0.02); else if (a === 'yoyo') g3 = rr(-0.07, 0.07) + (e.cap - 0.15 - e.lv) * 0.1;
     else if (a === 'late') g3 = e.age < 24 ? rr(-0.005, 0.012) : e.age < 31 ? rr(0.02, 0.06) : g2; else if (a === 'never') g3 = Math.min(g2, (e.cap - e.lv) * 0.3 + rr(-0.012, 0.012)); else if (a === 'fade' && e.age >= 26) g3 = rr(-0.06, -0.01);
-    e.lv = clamp(e.lv + g3, 0.01, Math.min(0.975, e.cap + 0.03)); e.tr = g3; e.pk = Math.max(e.pk || 0, e.lv); e.bn = (e.bn || 0) + 1; const rw = clamp(Math.round(7.5 + g3 * 70 + rr(-2.5, 2.5)), 0, 15); e.rec = [rw, 15 - rw]; if (rw >= 8) e.kk = (e.kk || 0) + 1; }
+    // A shared card fixes the length and the results already fought. Use the existing
+    // tournament roll for the remaining bouts, including a zero-bout final day.
+    const live = e.liveRecord, n = live?.n || DIV[from].b;
+    const left = n - (live ? live.w + live.l : 0);
+    const expected = left * (0.5 + g3 * 70 / 15);
+    const extra = clamp(Math.round(expected + rr(-2.5, 2.5) * Math.sqrt(left / 15)), 0, left);
+    const w = (live?.w || 0) + extra, l = n - w;
+    delete e.liveRecord;
+    e.rec = [w, l];
+    e.bn = (e.bn || 0) + 1;
+    if (w > l) e.kk = (e.kk || 0) + 1;
+    // Keep the arc's pace, but never promote a losing record or demote a winner.
+    const direction = Math.sign(w - l);
+    const move = direction * Math.max(direction * g3, 0.004 * Math.abs(w - l));
+    const old = e.lv;
+    e.lv = clamp(old + move, 0.01, Math.min(0.975, e.cap + 0.03));
+    e.tr = e.lv - old;
+    e.pk = Math.max(e.pk || 0, e.lv);
+    return live?.duel || 0;
+  }
   // What this bout means to him: his record so far this tournament, and whether today decides it. A man fighting for his record fights harder.
   function stakeOf(f, e) { const t = c.t, need = Math.floor(t.n / 2) + 1, p = clamp(0.5 + (e.tr || 0) * 3, 0.25, 0.75); let w = 0; for (let i = 0; i < t.i; i++) if (Math.random() < p) w++; const l = t.i - w;
     f.rec = [w, l]; f.arc = arcOf(e); f.pk = e.pk; f.bn = e.bn || 0; f.kk = e.kk || 0; f.deb = e.deb; f.tr = e.tr || 0; f.lvw = e.lv; f.stake = w === need - 1 ? 'kk' : l === need - 1 ? 'mk' : w >= need && l <= 1 && t.i >= need ? 'title' : null;
     if (f.stake) f.hot = 1; return f; }
   function tale(f) { const t = c.t, need = Math.floor(t.n / 2) + 1, out = [], a = f.arc, ag = f.age || 24, bn = f.bn || 0;
     if (a) { const fell = (f.pk || 0) - (f.lvw || 0) > 0.1;
-      out.push('<b>' + { prodigy: 'Prodigy', legend: ag < 25 ? 'Marked for the top' : 'A legend of the sheet', journey: 'Journeyman', yoyo: 'Up and down', late: 'Late bloomer', never: 'Still waiting to make it', fade: 'A fading name' }[a] + '.</b> ' + ({
+      const moments = c.world?.find(e => e.id === f.wid && e.name === f.name)?.moments;
+      const shared = moments?.find(m => m.duel);
+      if (shared) out.push('<b>Your last decisive meeting · ' + worldDate(shared) + '</b> ' + worldLine(shared));
+      if (moments?.length && moments[0] !== shared) out.push('<b>' + worldDate(moments[0]) + '</b> ' + worldLine(moments[0]));
+      if (!moments?.length) out.push('<b>' + { prodigy: 'Prodigy', legend: ag < 25 ? 'Marked for the top' : 'A legend of the sheet', journey: 'Journeyman', yoyo: 'Up and down', late: 'Late bloomer', never: 'Still waiting to make it', fade: 'A fading name' }[a] + '.</b> ' + ({
         prodigy: `${ag} years old and climbing every tournament. Nobody has slowed him down yet, and people are starting to buy tickets to see him.`,
         legend: ag < 25 ? `The coaches talk about him the way they talk about very few. He expects to win, and usually does.` : `${bn > 3 ? bn + ' tournaments, ' + (f.kk || 0) + ' winning records. ' : ''}He has been near the top for years and the whole hall knows his name.`,
         journey: `${bn > 3 ? bn + ' tournaments on the sheet. ' : ''}Never a star, never gone. He knows every way there is to survive a bout, and he will make you earn it.`,
@@ -1009,6 +1117,18 @@ function mkCareer(api) {
   function profileButton(e, from) {
     return `<button class="wrestler-link" data-a="c:folio:${from}:${c.world.indexOf(e)}">${e.name}</button>`;
   }
+  function worldJournal(e) {
+    return e.moments.map(m => '<p class="small story"><b>' + worldDate(m) + '</b> · ' + worldLine(m) + '</p>').join('');
+  }
+  function worldHeadlines() {
+    if (!c.worldNews?.length) return '';
+    const rows = c.worldNews.map(row => {
+      const {id,name,m} = row;
+      const e = c.world.find(x => x.id === id && x.name === name);
+      return '<div class="got"><b>' + (e ? profileButton(e, 'rivals') : name) + '</b><span>' + worldDate(m) + ' · ' + worldHeadline(row) + '</span></div>';
+    });
+    return '<h3>Around the stables</h3><div class="book one">' + rows.join('') + '</div>';
+  }
   function wrestlerProfile(from, slot) {
     const e = c.world && c.world[slot], back = from === 'sheet' ? 'sheet' : from === 'tour' ? 'tour' : 'rivals';
     if (!e) return rivals();
@@ -1017,8 +1137,10 @@ function mkCareer(api) {
       <p class="small">${arc ? arcNames[arc] + ' · ' : ''}${STYLE[e.arche]} · ${f.mass} kg</p>
       <dl class="folio"><div><dt>Your head-to-head</dt><dd>${e.yw + e.yl ? e.yw + '–' + e.yl : 'Yet to meet'}</dd></div><div><dt>Age / pro debut</dt><dd>${e.age} / ${e.deb ?? 'unrecorded'}</dd></div>
       <div><dt>Winning records</dt><dd>${e.bn == null ? 'Unrecorded' : (e.kk || 0) + ' of ' + e.bn}</dd></div>
+      ${e.liveRecord ? `<div><dt>After your bout</dt><dd>${e.liveRecord.w}–${e.liveRecord.l}</dd></div>` : ''}
       ${e.rec ? `<div><dt>Last tournament</dt><dd>${e.rec[0]}–${e.rec[1]}</dd></div>` : ''}
       </dl>
+      ${e.moments?.length ? '<h3>Career highlights</h3>' + worldJournal(e) : ''}
       ${studyHint(f)}<p class="small">${SCOUT[e.arche] || ''}</p><div class="btns"><button class="primary" data-a="c:${back}">Back to ${back === 'sheet' ? 'rankings' : back === 'tour' ? 'bout card' : 'rivals'}</button></div>`);
   }
   // Store finish families only for wins. A slip, a default or an unknown result teaches no counter.
@@ -1038,9 +1160,20 @@ function mkCareer(api) {
     }
     return best;
   }
-  function worldResult(f,win,kim,lines) {
+  function worldResult(f,win,kim,lines,byDefault=false) {
     const e=c.world?.find(x=>x.id===f.wid && x.name===f.name);
     if(!e)return;
+    // Only a settled regular bout counts toward the record. A playoff still
+    // counts in the head-to-head below, never as an extra scheduled day.
+    if (c.t?.opp === f && f.rec) {
+      const n = c.t.n, need = Math.ceil(n / 2);
+      const w = f.rec[0] + (win ? 0 : 1), l = f.rec[1] + (win ? 1 : 0);
+      const duel = byDefault ? 0 : win && l === need ? -1 : !win && w === need ? 1 : 0;
+      e.liveRecord = {n, w, l, duel};
+      if (duel) lines.push(f.name + ' is ' + w + '–' + l + (win ? '. Your win sealed his losing record.' : '. He secured his winning record against you.'));
+    }
+    // A default affects the standings, but the two men never faced each other.
+    if(byDefault)return;
     const before=studied(e.reads);
     if(win){e.yw++; e.reads=[studyTag(kim),...(e.reads||[])].slice(0,3);}
     else {e.yl++; if(e.reads)e.reads.pop();}
@@ -1261,7 +1394,8 @@ function mkCareer(api) {
     const r = c.rival, warm = c.arc.resp > 0, spec = encodeURIComponent(JSON.stringify({ bg: 'duel', figs: [Object.assign(castFig('rival', warm ? 'grin' : 'angry'), { x: c.bv[0] + c.bv[1] ? 0.28 : 0.5 })].concat(c.bv[0] + c.bv[1] ? [Object.assign(castFig('boss', 'neutral'), { x: 0.72 })] : []) }));
     const nem = (c.world || []).filter(e => e.yw + e.yl > 0).sort((a, b) => (b.yw + b.yl) - (a.yw + a.yl)).slice(0, 6);
     const ARCN = arcNames, topW = (c.world || []).slice().sort((a, b) => b.lv - a.lv).slice(0, 8); topW.forEach(arcOf);
-    const who = (topW.length ? `<h3>Who's who at the top</h3><div class="book one">${topW.map(e => `<div class="got"><b>${profileButton(e, 'rivals')} · ${ARCN[e.arc] || ''}</b><span>${e.age} years old · turned professional at ${e.deb} · ${e.bn || 0} tournaments, ${e.kk || 0} winning records${e.yw + e.yl ? ` · you ${e.yw}–${e.yl}` : ' · not yet met'}</span></div>`).join('')}</div>` : '') + ((c.hof || []).length ? `<h3>Hall of fame</h3><div class="book one">${c.hof.slice().reverse().slice(0, 10).map(h => `<div class="got"><b>${h.n} · retired at ${h.a}</b><span>${ARCN[h.arc] || 'Wrestler'} · ${h.bn} tournaments, ${h.kk} winning records${h.yw + h.yl ? ` · you ${h.yw}–${h.yl}` : ''}</span></div>`).join('')}</div>` : '');
+    const who = worldHeadlines() + (topW.length ? `<h3>Who's who at the top</h3><div class="book one">${topW.map(e => `<div class="got"><b>${profileButton(e, 'rivals')} · ${ARCN[e.arc] || ''}</b><span>${e.age} years old · turned professional at ${e.deb} · ${e.bn || 0} tournaments, ${e.kk || 0} winning records${e.yw + e.yl ? ` · you ${e.yw}–${e.yl}` : ' · not yet met'}</span></div>`).join('')}</div>` : '')
+      + ((c.hof || []).length ? `<h3>Hall of fame</h3><div class="book one">${c.hof.slice().reverse().map(h => `<div class="got"><b>${h.n} · retired at ${h.a}</b><span>${ARCN[h.arc] || 'Wrestler'} · ${h.bn} tournaments, ${h.kk} winning records${h.yw + h.yl ? ` · you ${h.yw}–${h.yl}` : ''}</span>${h.moments?.length ? `<details><summary>Career highlights</summary>${worldJournal(h)}</details>` : ''}</div>`).join('')}</div>` : '');
     const directory = `<details class="bout-detail"><summary>All active world wrestlers (${c.world.length})</summary><div class="folio-list">${c.world.slice().sort((a,b) => a.name.localeCompare(b.name)).map(e => profileButton(e, 'rivals')).join('')}</div></details>`;
     const show = h => { if (mute) return; const k = h.lastIndexOf('<div class="btns">'); api.show(k >= 0 ? h.slice(0, k) + who + directory + h.slice(k) : h + who + directory); };
     show(`<h2>Rivals</h2><canvas class="cast" width="640" height="300" data-spec="${spec}"></canvas>
@@ -1388,6 +1522,7 @@ function mkCareer(api) {
     show(`<p class="eyebrow">Career · ${c.name}</p><h2>Your wrestling style</h2>
       <p class="small">Equip up to two habits before entering a tournament. Earn each with a perfect three-round set. Higher medals earn one-time XP.</p>
       <div class="habits">${rows}</div>
+      ${cornerBook()}
       <div class="btns">${c.wk<=4?'<button data-a="c:plan" class="primary">Plan this week</button>':''}
       <button data-a="c:moves">Technique notebook</button><button data-a="c:hub">Back to the stable</button></div>`);
   }
@@ -1581,17 +1716,48 @@ function mkCareer(api) {
   /* the tournament */
   function enter() {
     const D = DIV[c.rank.d];
-    const mkRace = t => { const n = t.n, names = []; if (!(c.rival.out > 0)) names.push([c.rival.name, 1]); if (c.boss && !c.boss.ret && c.rank.d >= 5) names.push([c.boss.name, 2]); while (names.length < 4) { const g2 = genFoe(lv(c.rank) + 0.03); if (!names.some(x => x[0] === g2.name)) names.push([g2.name, 0]); } const lead = Math.floor(Math.random() * names.length); return names.map((x, k) => { const fin = k === lead ? t.best : Math.max(0, t.best - 1 - Math.floor(Math.random() * 3)), losses = n - fin, days = []; for (let i = 0; i < n; i++) days.push(i); for (let i = days.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [days[i], days[j]] = [days[j], days[i]]; } const L = {}; days.slice(0, losses).forEach(dd => { L[dd] = 1; }); return { n: x[0], k: x[1], L }; }); };
+    function mkRace(t){
+      if(t.n<7)return null;
+      const field=[];
+      if(!(c.rival.out>0))field.push({n:c.rival.name,k:1});
+      if(c.boss && !c.boss.ret && c.rank.d>=5)field.push({n:c.boss.name,k:2});
+      const available=(c.world||[]).filter(e=>worldDivision(e.lv)===c.rank.d &&
+        e.name!==c.name && !field.some(x=>x.n===e.name));
+      while(field.length<4 && available.length){
+        const e=available.splice(Math.floor(Math.random()*available.length),1)[0];
+        if(!field.some(x=>x.n===e.name))field.push({n:e.name,k:0,wid:e.id});
+      }
+      while(field.length<4){
+        const f=genFoe(lv(c.rank)+.03);
+        if(!field.some(x=>x.n===f.name))field.push({n:f.name,k:0});
+      }
+      const lead=Math.floor(Math.random()*field.length);
+      return field.map((row,k)=>{
+        const wins=k===lead?t.best:Math.max(0,t.best-1-Math.floor(Math.random()*3));
+        const days=Array.from({length:t.n},(_,i)=>i);
+        for(let i=days.length-1;i>0;i--){
+          const j=Math.floor(Math.random()*(i+1));
+          [days[i],days[j]]=[days[j],days[i]];
+        }
+        row.L={};
+        for(const day of days.slice(wins))row.L[day]=1;
+        return row;
+      });
+    }
     c.t = { i: 0, n: D.b, w: 0, l: 0, opp: null, out: false, best: D.b === 15 ? pick([11, 12, 12, 13, 13, 13, 14, 14]) : 7, po: null, rivalAt: c.rival.out > 0 ? -1 : c.rank.d === 0 ? 0 : c.rank.d >= 5 ? D.b - 1 : Math.floor(D.b * 0.7), bossAt: c.boss && c.boss.ret ? -1 : (c.rank.d === 5 && !c.bv[0] && !c.bv[1]) || (c.rank.d === 6 && c.rank.n <= 4) ? D.b - 2 : -1 }; try { c.t.race = mkRace(c.t); } catch (e) { c.t.race = null; }
     { const t = c.t, r = Math.random(), cats = ['push', 'belt'].concat(c.sk.throw ? ['throw'] : [], c.sk.pull ? ['pull'] : [], c.sk.trip ? ['trip'] : []); t.goal = !mute && c.rank.d >= 1 ? (t.rivalAt >= 0 && r < 0.3 ? { k: 'rival' } : r < 0.6 ? { k: 'kim', c: pick(cats) } : { k: 'wins', n: t.n === 15 ? 9 : 5 }) : null; if (c.items && c.items.tonic) { c.items.tonic = 0; c.fat = 0; } }
     if (c.cup && !mute) { c.cup = 0; c.cupBack = 1; }
     if (c.sitNext && !mute) { c.sitNext = 0; const t = c.t; t.l = t.n; t.i = t.n; t.out = true; keep(); return show(`<p class="eyebrow">${bashoTxt()}</p><h2>Recovering</h2><p class="lede">You watch the tournament from a hospital bed with your leg in a brace. Every bout is a loss by default. The knee feels better than it has in years.</p><div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
     keep(); tourCard();
   }
+  function bossCfg(){
+    const L0=lv(c.rank);
+    return { shp: { belly: 1.08, chest: 1.16, leg: 1.12, tall: 1.06, brow: 2 }, sek: true, name: c.boss.name, arche: 'belt', mass: 158, skill: clamp(Math.max(L0 + 0.08, c.rank.d === 6 ? 0.93 : 0), 0.3, 0.985), str: 0.74 + 0.4 * clamp(L0 + 0.1, 0, 1), color: c.boss.color, skin: '#eebf94', trait: c.boss.trait, pref: 'r', boss: true };
+  }
   function nextOpp() {
-    const t = c.t, L0 = lv(c.rank); if (t.i === t.rivalAt) return rivalCfg(); if (t.i === t.bossAt) return { shp: { belly: 1.08, chest: 1.16, leg: 1.12, tall: 1.06, brow: 2 }, sek: true, name: c.boss.name, arche: 'belt', mass: 158, skill: clamp(Math.max(L0 + 0.08, c.rank.d === 6 ? 0.93 : 0), 0.3, 0.985), str: 0.74 + 0.4 * clamp(L0 + 0.1, 0, 1), color: c.boss.color, skin: '#eebf94', trait: c.boss.trait, pref: 'r', boss: true };
+    const t = c.t, L0 = lv(c.rank); if (t.i === t.rivalAt) return rivalCfg(); if (t.i === t.bossAt) return bossCfg();
     const base = L0 > 0.86 ? 0.84 + (L0 - 0.86) * 0.4 : L0, tgt = base + rr(-0.05, 0.03) + (t.n === 15 ? (t.i / 14 - 0.5) * 0.07 : 0) + (t.w - t.l) * 0.006;
-    if (!c.world || !c.world.length) return genFoe(tgt); t.met = t.met || []; const cand = c.world.filter(e => !t.met.includes(e.id)).sort((a, b) => Math.abs(a.lv - tgt) - Math.abs(b.lv - tgt)).slice(0, 5); if (!cand.length) return genFoe(tgt); const e = pick(cand); t.met.push(e.id); return stakeOf(foeFrom(e), e);
+    if (!c.world || !c.world.length) return genFoe(tgt); t.met = t.met || []; const cand = c.world.filter(e => !t.met.includes(e.id) && !t.race?.some(r=>r.wid===e.id && r.n===e.name)).sort((a, b) => Math.abs(a.lv - tgt) - Math.abs(b.lv - tgt)).slice(0, 5); if (!cand.length) return genFoe(tgt); const e = pick(cand); t.met.push(e.id); return stakeOf(foeFrom(e), e);
   }
   // Draw the opponent and prize once. Resuming a saved card keeps both intact.
   function drawOpponent() {
@@ -1599,6 +1765,125 @@ function mkCareer(api) {
     if(c.rank.d===6) f.kensho=1+Math.floor(Math.random()*3)+Math.floor((c.fans||0)/120)
       +(f.rival?3:0)+(f.boss?10:0)+(c.rank.n<=0?2:0)+(c.rank.n<=-2?4:0)+(t.i>=t.n-3?2:0);
     return f;
+  }
+  // The preference belongs to this card. A rehearsal uses a fresh simulation
+  // and never consumes the official draw, XP, injury rolls or rival promises.
+  const plans={
+    drive:{name:'First wave',cue:'Land two clean thrusts in rhythm',keys:['rhythm'],
+      detail:'Close the gap. Tap PUSH twice with a beat between hits. Keep both hands off the belt.',
+      trade:'Strength +4% · Recovery −10%',mods:{str:1.04,reg:.90}},
+    belt:{name:'Inside line',cue:'Settle one inside grip',keys:['anchor'],
+      detail:'Reach under his arm and wait for your inside grip to settle. Release your drive if the grip slips.',
+      trade:'Technique +5% · Balance −3%',mods:{tek:1.05,bal:.97}},
+    read:{name:'Second beat',cue:'Counter a miss or recover quickly',keys:['punish','recover'],
+      detail:'Sidestep a shove late, then tap PUSH during his miss. A quick recovery from a setup counts too.',
+      trade:'Balance +4% · Strength −4%',mods:{bal:1.04,str:.96}}
+  };
+  const planRanks=[[1,8,'First win'],[4,15,'Proven'],[10,25,'Signature']];
+  const signatureTell={
+    throw:'After a belt tug, ease off the drive before he turns.',
+    pullthrow:'A quick tug can lead into a pulling throw. Take a short step back.',
+    twist:'He likes one hand on the belt. Break it before he turns.',
+    lift:'If he rocks you back with both grips, step sideways.',
+    shove:'Watch for a shove after he raises your chin. Step off his line.',
+    trip:'When he stands you up, get your feet square before the trip.',
+    pull:'He wants you leaning after a thrust. Ease off before the pull.'
+  };
+  const planFor=t=>t?.corner && t.corner.day===t.i && t.corner.playoff===!!t.po &&
+    Object.hasOwn(plans,t.corner.id)?t.corner.id:null;
+  function planPlayer(id){
+    const p=pcfg();
+    if(id)for(const [key,m] of Object.entries(plans[id].mods))p[key]*=m;
+    return p;
+  }
+  function planLink(){
+    const id=planFor(c.t);
+    return `<button class="prep-link" data-a="c:corner">Bout plan · ${id?plans[id].name:'Balanced'}<small>${id?plans[id].cue:'Scout, choose a style or rehearse'}</small></button>`;
+  }
+  function planRecord(id){
+    const r=c.cornerBook?.[id]||{bouts:0,done:0,wins:0};
+    const next=planRanks.find(([n])=>r.wins<n);
+    const level=planRanks.filter(([n])=>r.wins>=n).length;
+    return `<span class="corner-record">${r.bouts?r.done+'/'+r.bouts+' goals · '+r.wins+' wins with goal':'Win with this goal to earn a stamp'}</span>
+      <span class="corner-ranks">${planRanks.map(([n,,rank],i)=>`<span class="${i<level?'earned':''}">${rank} · ${n}</span>`).join('')}</span>
+      ${next?`<small>${r.wins?next[0]-r.wins+' more for '+next[1]+' XP':'First stamp · +8 XP'}</small>`:''}`;
+  }
+  function cornerBook(){
+    return `<details class="bout-detail"><summary>My bout plans</summary>
+      ${Object.entries(plans).map(([id,p])=>`<section class="corner-log"><b>${p.name}</b>${planRecord(id)}</section>`).join('')}
+      <p class="small">Choose a plan on a tournament card. Win while meeting its goal to earn each award once.</p></details>`;
+  }
+  function corner(){
+    const t=c.t,f=t.po||t.opp;
+    if(!f)return tourCard();
+    const selected=planFor(t),p=selected&&plans[selected],sig=sigOf(f).sig;
+    const pick=f.study==='grab'?'drive':f.study==='thrust'?'belt':
+      f.arche==='pusher'||sig==='shove'?'read':f.arche==='belt'?'drive':'belt';
+    const scout=f.study==='grab'?'He has studied your belt work. Make him chase your hands.':
+      f.study==='thrust'?'He expects thrusts. Take an inside grip before he sets his feet.':
+      pick==='read'?'Let him start his drive. Step sideways just before he hits.':
+      pick==='drive'?'Keep him outside the belt with two measured thrusts.':
+      'Start low. Get your elbow underneath his before you reach.';
+    const book=c.cornerBook?.[selected],last=book?.last;
+    const portrait=f.rival?castFig('rival','neutral'):f.boss?castFig('boss','neutral'):opponentFigure(f);
+    show(`<div class="corner"><p class="eyebrow">${t.po?'Playoff':'Bout '+(t.i+1)+' of '+t.n} · ${c.name}</p>
+      <h2>In your corner</h2>
+      <section class="corner-scout">${cardArt([{...portrait,label:'',x:.5}],'hall')}<b>${f.name} · ${f.mass} kg</b>
+        <span>${TEMPER[temperOf(f)][0]}${sig?' · Watch for '+SIGN[sig]:''}</span>
+        <p>${scout}</p></section>
+      <p class="small pick-note">Coach’s pick · <b>${plans[pick].name}</b></p>
+      <div class="corner-picks">${Object.entries(plans).map(([id,plan])=>`<button aria-pressed="${id===selected}" data-a="c:stance:${id}">${plan.name}</button>`).join('')}</div>
+      <section class="corner-log">${p?`<strong>${p.cue}</strong>
+        <p>${p.detail}</p><b>${p.trade}</b>${planRecord(selected)}
+        ${last?`<small>Last outing · ${last.win?'Win':'Loss'} · ${last.done?'Goal met':'Goal missed'}</small>`:''}`:
+        '<strong>Balanced</strong><p>Keep your usual attributes, or pick a plan for this bout. Meet the goal and win to earn a stamp.</p>'}</section>
+      <div class="btns"><button class="primary" data-a="c:tour">Back to bout · ${p?p.name:'Balanced'}</button>
+        <button data-a="c:rehearse">Rehearse with a stablemate<small>He copies ${f.name}’s style. No fatigue or rewards.</small></button>
+        ${p?'<button data-a="c:stance:off">Reset to balanced</button>':''}</div>
+      <p class="small">Plans apply to this manual bout only. Auto bouts use your usual attributes.</p></div>`);
+  }
+  function cornerBout(practice){
+    const t=c.t,f=t.po||t.opp;
+    if(!f||c.pend)return tourCard();
+    const id=planFor(t),p=id&&plans[id];
+    c.pend={type:practice?'rehearsal':t.po?'playoff':'bout',corner:id};keep();
+    const o=bopt({label:t.po?'Championship playoff':rankName(c.rank)+' · '+(t.n===15?'Day ':'Bout ')+(t.i+1),
+      focus:p?{name:p.name,keys:p.keys,cue:p.cue}:null});
+    if(t.po)o.kensho=playoffPrize();
+    if(!practice)return api.bout(planPlayer(id),f,o);
+    const partner={...f,...sigOf(f),tmp:temperOf(f),name:'Training partner',rival:false,boss:false,
+      color:'#276473',trait:'leaf',kensho:0};
+    api.bout(planPlayer(id),partner,{...o,spar:true,rehearsal:true,drill:'_',kensho:0,label:'Rehearsal'});
+  }
+  function planDone(p,evidence){return p.keys.some(k=>evidence?.includes(k));}
+  function rehearsalResult(win,kim,evidence){
+    const id=c.pend.corner,p=id&&plans[id];
+    c.pend=null;keep();
+    if(!kim)return corner();
+    const met=p&&planDone(p,evidence),sig=sigOf(c.t.po||c.t.opp).sig;
+    show(`<p class="eyebrow">Practice · ${win?'Win':'Loss'} by ${kim}</p>
+      <h2>${p?(met?'Goal met':'Try a different angle'):'Rehearsal complete'}</h2>
+      <p>${p?(met?'You found the opening. Now see if it holds up in the ring.':p.detail):'Pick a plan if you want a specific goal.'}</p>
+      <section class="corner-scout"><b>Watch for ${SIGN[sig]||'the opening'}</b>
+      <p>${signatureTell[sig]||'Watch his shoulders as you meet.'}</p></section>
+      <p class="small">Your official bout is still waiting. Your record and condition are unchanged.</p>
+      <div class="btns"><button data-a="c:tour" class="primary">Return to bout</button>
+      <button data-a="c:corner">Review plan</button><button data-a="c:rehearse">Rehearse again</button></div>`);
+  }
+  function resolvePlan(win,kim,evidence,lines){
+    const id=c.pend?.corner;
+    if(!kim||!id||!Object.hasOwn(plans,id)||mute)return;
+    const plan=plans[id],done=planDone(plan,evidence);
+    const book=c.cornerBook||(c.cornerBook={});
+    const r=book[id]||(book[id]={bouts:0,done:0,wins:0});
+    r.bouts++; if(done)r.done++;
+    r.last={win,done};
+    if(!done){lines.push(plan.name+' · Goal missed. '+plan.detail);return;}
+    if(!win){lines.push(plan.name+' · Goal met. Win with it to earn a stamp.');return;}
+    r.wins++;
+    const award=planRanks.find(([n])=>n===r.wins);
+    if(award)xp(award[1],c.t.xq=c.t.xq||[]);
+    lines.push(plan.name+' · '+(award?award[2]+'! +'+award[1]+' XP.':'Goal met. '+r.wins+' wins with this plan.'));
   }
   function tourCard() {
     const t = c.t; if (!t) return hub(); if (t.po) return playoffCard(); if (t.i >= t.n) return tourEnd();
@@ -1624,10 +1909,10 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     <p class="match-stakes">${t.w === Math.floor(t.n / 2) ? 'Win today for a winning record.' : t.l === Math.floor(t.n / 2) ? 'A loss today seals a losing record.' : f.rival ? `Rivalry record · you ${c.rv[0]}–${c.rv[1]}` : f.boss ? `Against the prodigy · you ${c.bv[0]}–${c.bv[1]}` : f.rec ? `${f.name} enters at ${f.rec[0]}–${f.rec[1]}.` : STYLE[f.arche]}</p>
     <p class="small">${SCOUT[f.arche] || STYLE[f.arche]}</p>
     ${juniorRead(f)}
-    <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button></div>
+    <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button>${planLink()}</div>
     ${c.shrine && c.shrine.stage === 'promise' ? `<p class="small"><b>The Fourth Final</b> · ${shrineObjective()}</p>` : ''}
     <details class="bout-detail"><summary>Form &amp; scouting</summary>
-    ${t.goal ? `<p class="small"><b>Stablemaster's goal:</b> ${t.goal.k === 'rival' ? 'beat ' + c.rival.name : t.goal.k === 'wins' ? `win ${t.goal.n} of ${t.n}` : 'win a bout with ' + GOALCAT[t.goal.c]}${(t.goal.k === 'wins' ? t.w >= t.goal.n : t.goal.k === 'rival' ? t.gr === 1 : t.gk && t.gk[t.goal.c] > 0) ? ' ✓' : ''}</p>` : ''}${f.wid != null ? (() => { const e = (c.world || []).find(x => x.id === f.wid); return e && e.yw + e.yl ? `<p class="small">You have met ${e.yw + e.yl} time${e.yw + e.yl > 1 ? 's' : ''}: ${e.yw}–${e.yl}${f.age ? ` · he is ${f.age}` : ''}</p>` : f.age ? `<p class="small">First meeting · he is ${f.age}</p>` : ''; })() : ''}${tale(f)}<p class="small">${f.rival ? `<b>Your rival.</b> Head to head ${c.rv[0]}–${c.rv[1]}. ` : f.boss ? `<b>The prodigy.</b> You against him: ${c.bv[0]}–${c.bv[1]}. ` : ''}${STYLE[f.arche]}</p><p class="small"><b>${TEMPER[temperOf(f)][0]}.</b> ${TEMPER[temperOf(f)][1]}</p>${(() => { const sg = sigOf(f); return sg.sig ? `<p class="small"><b>Signature:</b> ${SIGN[sg.sig]}, faster and harder than most. <b>Blind spot:</b> he reads ${SIGN[sg.weak]} badly.</p>` : ''; })()}${f.study ? `<p class="small"><b>He has studied you.</b> He reads your ${STUDY[f.study]} better than anything else. Beat him another way.</p>` : ''}${(() => { const e = f.wid != null && (c.world || []).find(x => x.id === f.wid && x.name === f.name); return e ? profileButton(e, 'tour') : ''; })()}
+    ${t.goal ? `<p class="small"><b>Stablemaster's goal:</b> ${t.goal.k === 'rival' ? 'beat ' + c.rival.name : t.goal.k === 'wins' ? `win ${t.goal.n} of ${t.n}` : 'win a bout with ' + GOALCAT[t.goal.c]}${(t.goal.k === 'wins' ? t.w >= t.goal.n : t.goal.k === 'rival' ? t.gr === 1 : t.gk && t.gk[t.goal.c] > 0) ? ' ✓' : ''}</p>` : ''}${f.wid != null ? (() => { const e = (c.world || []).find(x => x.id === f.wid && x.name === f.name); return e && e.yw + e.yl ? `<p class="small">You have met ${e.yw + e.yl} time${e.yw + e.yl > 1 ? 's' : ''}: ${e.yw}–${e.yl}${f.age ? ` · he is ${f.age}` : ''}</p>` : f.age ? `<p class="small">First meeting · he is ${f.age}</p>` : ''; })() : ''}${tale(f)}<p class="small">${f.rival ? `<b>Your rival.</b> Head to head ${c.rv[0]}–${c.rv[1]}. ` : f.boss ? `<b>The prodigy.</b> You against him: ${c.bv[0]}–${c.bv[1]}. ` : ''}${STYLE[f.arche]}</p><p class="small"><b>${TEMPER[temperOf(f)][0]}.</b> ${TEMPER[temperOf(f)][1]}</p>${(() => { const sg = sigOf(f); return sg.sig ? `<p class="small"><b>Signature:</b> ${SIGN[sg.sig]}, faster and harder than most. <b>Blind spot:</b> he reads ${SIGN[sg.weak]} badly.</p>` : ''; })()}${f.study ? `<p class="small"><b>He has studied you.</b> He reads your ${STUDY[f.study]} better than anything else. Beat him another way.</p>` : ''}${(() => { const e = f.wid != null && (c.world || []).find(x => x.id === f.wid && x.name === f.name); return e ? profileButton(e, 'tour') : ''; })()}
     </details>${raceHtml ? `<details class="bout-detail"><summary>Title race · ${raceLine}</summary>${raceHtml}</details>` : ''}<div class="btns"><button data-a="c:auto">Auto bout<small>Let it play out on your stats</small></button><button data-a="c:autoall">Auto the rest of the tournament</button>${c.inj ? `<button data-a="c:sit">Sit this one out<small>A loss by default. No risk to the injury.</small></button><button data-a="c:wd">Withdraw from the tournament<small>Every remaining bout is a loss. Heals 2 weeks.</small></button>` : ''}<button data-a="title">Save and leave</button></div>`);
   }
   function settle(win, lines, kim) {
@@ -1650,6 +1935,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   }
   function afterBout(win, kim, auto, evidence) {
     const t = c.t, f = t.opp, L = []; settle(win, L, kim);
+    if(!auto)resolvePlan(win,kim,evidence,L);
     const s = c.shrine;
     if (s && s.stage === 'promise' && s.promise === 1 && s.inside < 2 && !auto && evidence && evidence.includes('inside')) {
       s.inside++; L.push('The Fourth Final · Inside grip ' + s.inside + '/2.');
@@ -1663,22 +1949,44 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   }
   function autoAll() { const t = c.t, L = []; let s = ''; while (t.i < t.n) { if (!t.opp) t.opp = drawOpponent(); const r = autoBout(t.opp); s += r.win ? '○' : '●'; settle(r.win, L, r.kim); } if (mute) return; keep();
     show(`<p class="eyebrow">${bashoTxt()}</p><h2>${t.w}–${t.l}</h2><p class="marks">${s}</p>${L.length ? `<div class="help">${L.map(x => `<p>${x}</p>`).join('')}</div>` : ''}<div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
-  function sit() { const t = c.t; t.l++; t.i++; t.opp = null; keep(); show(`<p class="eyebrow">${t.n === 15 ? 'Day' : 'Bout'} ${t.i} of ${t.n}</p><h1 class="loss">Fusenpai</h1><p class="lede">A loss by default. You watch from the dressing room with ice on your ${PART[c.inj.part].toLowerCase()}. You are ${t.w}–${t.l}.</p><div class="btns"><button data-a="c:tour" class="primary">Next</button></div>`); }
-  function withdraw() { const t = c.t, L = []; t.l += t.n - t.i; t.i = t.n; t.opp = null; t.out = true; heal(2, L); keep(); show(`<p class="eyebrow">${bashoTxt()}</p><h2>Withdrawn</h2><p class="lede">The stablemaster files the papers. Every bout you miss goes down as a loss. You finish ${t.w}–${t.l}.</p>${L.length ? `<p class="small">${L.join(' ')}</p>` : ''}<div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
+  function defaultOpponent(t){
+    if(t.opp?.wid!=null)worldResult(t.opp,false,null,[],true);
+  }
+  function sit() { const t = c.t; defaultOpponent(t); t.l++; t.i++; t.opp = null; keep(); show(`<p class="eyebrow">${t.n === 15 ? 'Day' : 'Bout'} ${t.i} of ${t.n}</p><h1 class="loss">Fusenpai</h1><p class="lede">A loss by default. You watch from the dressing room with ice on your ${PART[c.inj.part].toLowerCase()}. You are ${t.w}–${t.l}.</p><div class="btns"><button data-a="c:tour" class="primary">Next</button></div>`); }
+  function withdraw() { const t = c.t, L = []; defaultOpponent(t); t.l += t.n - t.i; t.i = t.n; t.opp = null; t.out = true; heal(2, L); keep(); show(`<p class="eyebrow">${bashoTxt()}</p><h2>Withdrawn</h2><p class="lede">The stablemaster files the papers. Every bout you miss goes down as a loss. You finish ${t.w}–${t.l}.</p>${L.length ? `<p class="small">${L.join(' ')}</p>` : ''}<div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
+  const playoffPrize=()=>c.rank.d===6?6:0;
   function playoffCard() {
     const t = c.t, f = t.po, p = pcfg();
     show(`<p class="eyebrow">${DIV[c.rank.d].name} championship</p><h2>Playoff</h2><p class="small">You and ${f.name} finished level at ${t.w}–${t.l}. One more bout decides it.</p><p class="small">Nobody leaves. The attendants sweep the ring twice and the two of you wait on opposite sides of the hall, not looking at each other. ${f.rival ? 'Of course it is him.' : 'You have watched him win all fortnight.'}</p>
     <div class="vs"><div><i style="background:${p.color}"></i><b>${c.name}</b><span>${p.mass} kg</span></div><em>vs</em><div><i style="background:${f.color}"></i><b>${f.name}</b><span>${f.mass} kg</span></div></div>
     ${f.rival?rivalCard(f):studyHint(f)}
-    <div class="btns"><button data-a="c:pfight" class="primary">Step onto the ring</button><button data-a="c:pauto">Auto bout</button></div>`);
+    <div class="btns"><button data-a="c:pfight" class="primary">Step onto the ring</button>${planLink()}<button data-a="c:pauto">Auto bout</button></div>`);
+  }
+  function drawPlayoff(t){
+    const leader=t.race?.find(row=>Object.keys(row.L).length===t.n-t.best);
+    if(leader?.k===1 && !(c.rival.out>0))return rivalCfg();
+    if(leader?.k===2 && c.boss && !c.boss.ret)return bossCfg();
+    if(leader?.wid!=null){
+      const e=c.world?.find(x=>x.id===leader.wid && x.name===leader.n);
+      if(e)return foeFrom(e);
+    }
+    // Legacy brackets may only have a name. Don't guess a roster identity.
+    if(!leader && !(c.rival.out>0) && Math.random()<.5)return rivalCfg();
+    const f=t.w>=12 && c.rank.d===6?foe(11+Math.floor(Math.random()*4)):genFoe(lv(c.rank)+.05);
+    if(leader?.k===0)f.name=leader.n;
+    return f;
   }
   function tourEnd() {
     const t = c.t, d = c.rank.d;
     if (t.yu == null) {
       t.yu = 0;
       if (d >= 1 && !t.out) {
-        if (t.n === 7) { if (t.w === 7) { if (d === 2 || Math.random() < 0.35) { t.po = !(c.rival.out > 0) && Math.random() < 0.5 ? rivalCfg() : genFoe(lv(c.rank) + 0.04); { const ld = t.race && t.race.find(r => Object.keys(r.L).length === t.n - t.best); if (ld && t.po) { if (ld.k === 1 && !(c.rival.out > 0)) t.po = rivalCfg(); else if (!t.po.rival && ld.k === 0) t.po.name = ld.n; } } keep(); return playoffCard(); } t.yu = 1; } }
-        else if (t.w > t.best) t.yu = 1; else if (t.w === t.best) { t.po = !(c.rival.out > 0) && Math.random() < 0.6 ? rivalCfg() : t.w >= 12 && c.rank.d === 6 ? foe(11 + Math.floor(Math.random() * 4)) : genFoe(lv(c.rank) + 0.05); { const ld = t.race && t.race.find(r => Object.keys(r.L).length === t.n - t.best); if (ld && t.po) { if (ld.k === 1 && !(c.rival.out > 0)) t.po = rivalCfg(); else if (!t.po.rival && ld.k === 0) t.po.name = ld.n; } } keep(); return playoffCard(); } else if (t.w === t.best - 1) t.yu = 2;
+        const short=t.n===7;
+        if(t.w===t.best && (!short || d===2 || Math.random()<.35)){
+          t.po=drawPlayoff(t); keep(); return playoffCard();
+        }
+        if(t.w>=t.best)t.yu=1;
+        else if(!short && t.w===t.best-1)t.yu=2;
       }
     }
     wrap();
@@ -1687,7 +1995,13 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   function playoffDone(win,kim) {
     const t=c.t, lines=[];
     if(t.po?.rival){ recordRival(win,kim,lines,true); t.poRival=win?1:2; t.poNotes=lines; }
+    else if(t.po?.boss)c.bv[win?0:1]++;
     else if(t.po?.wid!=null)worldResult(t.po,win,kim,lines);
+    if(!t.poRival && lines.length)(t.xq ||= []).push(['Playoff',t.po.name,lines.join('¶')]);
+    if(win && playoffPrize()){
+      c.coins+=playoffPrize();
+      (t.xq ||= []).push(['Playoff','Prize envelopes','Six sponsors backed the deciding bout. +6 coins.']);
+    }
     t.po=null; t.yu=win?1:2; c.pend=null; fatg(2); keep(); wrap();
   }
   function wrap() {
@@ -1882,7 +2196,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     sync();
     if (c && c.pend && c.pend.type === 'term') { c.pend = null; keep(); } // a term bout that was interrupted never counts
     // Abandoned sessions leave the week unspent and any official opponent on the card.
-    if (c?.pend?.type === 'morning' || (a==='open' && ['spar','drill','shrine','school','bout','playoff'].includes(c?.pend?.type))) { c.pend = c.plan = null; keep(); }
+    if (c?.pend?.type === 'morning' || (a==='open' && ['spar','drill','shrine','school','bout','playoff','rehearsal'].includes(c?.pend?.type))) { c.pend = c.plan = null; keep(); }
     if (a === 'open') return hub(); if (a === 'prol') return prologue(); if (a === 'prolskip') return afterPrologue(null); if (a === 'pick') { if (!draft) return intro(); return pickStable(); } if (a === 'names') return pickName();
     if (c && a === 'school' && c.school != null && c.school < SCHOOL.length) { const L = SCHOOL[c.school]; c.pend = { type: 'school' }; keep(); return api.bout(pcfg(), L.real ? { name: 'Junior stablemate', arche: 'pusher', mass: Math.round(c.kg + 4), skill: 0.14, str: 0.72, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' } : { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, school: 1, drill: L.drill || '_', goal: L.goal, dummy: L.dummy, label: L.n, how: L.h })); }
     if (c && a === 'schoolskip' && c.school != null) { c.school = SCHOOL.length; keep(); return hub(); }
@@ -1940,10 +2254,19 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'enter') { if (c.wk <= 4) return hub(); return enter(); }
     if (!c.t) return hub();
     if (a === 'tour') return tourCard();
-    if (a === 'fight') { c.pend = { type: 'bout' }; keep(); return api.bout(pcfg(), c.t.opp, bopt({ label: rankName(c.rank) + ' · ' + (c.t.n === 15 ? 'Day ' : 'Bout ') + (c.t.i + 1) })); }
+    if(a==='corner')return corner();
+    if(a.startsWith('stance:')){
+      const id=a.slice(7);
+      if(!c.pend&&(c.t.opp||c.t.po)&&(Object.hasOwn(plans,id)||id==='off')){
+        c.t.corner=id==='off'?null:{id,day:c.t.i,playoff:!!c.t.po};keep();
+      }
+      return corner();
+    }
+    if(a==='rehearse')return cornerBout(true);
+    if(a==='fight')return cornerBout(false);
     if (a === 'auto') { const r = autoBout(c.t.opp); return afterBout(r.win, r.kim, true); }
     if (a === 'autoall') return autoAll(); if (a === 'sit' && c.inj) return sit(); if (a === 'wd' && c.inj) return withdraw();
-    if (a === 'pfight' && c.t.po) { c.pend = { type: 'playoff' }; keep(); return api.bout(pcfg(), c.t.po, bopt({ label: 'Championship playoff', kensho: c.rank.d === 6 ? 6 : 0 })); }
+    if (a === 'pfight' && c.t.po) return cornerBout(false);
     if (a === 'pauto' && c.t.po) return autoPlayoff();
     hub();
   }
@@ -1955,6 +2278,11 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
       return doWeek(null);
     }
     if (ty === 'shrine') return shrineResult(win, kim);
+    if(ty==='rehearsal')return rehearsalResult(win,kim,evidence);
+    if(ty==='playoff'&&c.pend.corner){
+      const notes=[];resolvePlan(win,kim,evidence,notes);
+      if(notes.length)(c.t.xq||(c.t.xq=[])).push(['Playoff','Your bout plan',notes.join('¶')]);
+    }
     if (ty === 'term') return termDone(used); if (ty === 'school') return schoolDone(win, used);if (ty === 'drill') return doWeek(null, used); if (ty === 'spar') return doWeek(win, false, evidence); if (ty === 'playoff') { const notes = [], q = c.t.xq = c.t.xq || []; learnFromBout(evidence, notes, q); if (notes.length) q.push(['Playoff', 'On the clay', notes.join('¶')]); return playoffDone(win,kim); } if (ty === 'bout') return afterBout(win, kim, false, evidence); return hub();
   }
   sync();

@@ -13,4 +13,4 @@ S.newGame=(...args)=>{
   return start(...args);
 };
 S.setRnd(()=>(seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-new Function('S','process',fs.readFileSync(path.join(__dirname,'bal.js'),'utf8').replace(/^const S = .*\r?\n/,''))(S,{argv:['node','bal.js',n]});
+new Function('S','process',fs.readFileSync(path.join(__dirname,'bal.js'),'utf8').replace(/^const S = .*\r?\n/,''))(S,{argv:['node','bal.js',n,process.argv[4]]});

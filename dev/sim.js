@@ -6,7 +6,7 @@ let rnd = Math.random;
 const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.165, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiHardAt: 0.3, aiGap: 1.6, aiGapTo: 0.45, twoWin: 0.6, twoPow: 1.2, seqPow: 1.2, jabWin: 0.9, whiffWin: 0.5, whiffPun: 1.3, tipAt: 0.24, tipK: 1.12, aiWhiff: 0.24, utchK: 1.22, circV: 2.6, circOpen: 0.3, strawSp: 0.22, aiCirc: 0.4, aiPull: 0.95, techMag: 0.525, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.08, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, tallH: 0.2, shoveStag: 0.24, pushThr: 1.1, aiBeat: 0, bufT: 0.28, sigFast: 0.85, sigPow: 1.12, kiaiPow: 1.2, spHit: 0.2, spRead: 0.24, sitBack: 4.5, sitDown: 2.6, pullDenySt: 0.32, massCd: 1, rideDot: 0.55, rideK: 0.4, fightK: 1.3, aiRide: 0.08, edgeThrust: 0.7, edgeShove: 1.18, tripWin: 0.42, tripSet: 1.35, chargeV: 4.3, tKnock: 2.0, tThrust: 1.22, tSlap: 0.82, tGrab: 0.86, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8, slipWin: 0.2, slipLat: 0.8, slipOpen: 0.45 };
 Object.assign(TUNE, {
   pinWin: 0.24, pinReset: 0.65, pinCost: 0.025, pinTurn: 1.15,
-  wheelLean: 0.9, wheelCost: 0.03, aiWheel: 0.38, aiPin: 0.8,
+  wheelLean: 0.9, wheelCost: 0.03, aiWheel: 0.38, aiPin: 0.8, aiReadCap: 0.9,
   plantMin: 0.09, plantMax: 0.4, plantCost: 0.075, plantSpeed: 1.8, aiPlant: 0.64
 });
 // Sweep-tuned (node sweep.js):
@@ -118,7 +118,7 @@ function pre(g, w, o, dt) {
         if (fast) w.rep={t:g.t,c:kz.d==='fwd'?'P':'F'};
       }
     }
-    else if (w.arche !== 'human' && w.arche !== 'dummy') { const A = w.ai; if (A.kzSeen !== kz) { A.kzSeen = kz; A.kzClr = rnd() < TUNE.aiRec * TMP[w.tmp].rd * (0.08 + 0.5 * (w.skill || 0.5)) ? g.t + 0.14 + 0.2 * rnd() : null; } if (A.kzClr && g.t >= A.kzClr && w.stagger <= 0) { w.kz = null; A.kzClr = null; g.ev.push({ t: 'recover', w }); } }
+    else if (w.arche !== 'human' && w.arche !== 'dummy') { const A = w.ai; if (A.kzSeen !== kz) { A.kzSeen = kz; A.kzClr = aiReads(TUNE.aiRec * TMP[w.tmp].rd * (0.08 + 0.5 * (w.skill || 0.5))) ? g.t + 0.14 + 0.2 * rnd() : null; } if (A.kzClr && g.t >= A.kzClr && w.stagger <= 0) { w.kz = null; A.kzClr = null; g.ev.push({ t: 'recover', w }); } }
   }
   // a heavy move that did not even make him step leaves you open
   if (w.chk && g.t >= w.chk.t) { if (o.state === 'stand' && w.state === 'stand' && o.steps === w.chk.steps && o.lifted <= 0 && o.stagger <= 0) { w.open = Math.max(w.open, w.chk.pen); g.ev.push({ t: 'fail', w }); if (w.chk.hk && w['h' + w.chk.hk].g) { const h0 = w['h' + w.chk.hk]; h0.g = false; h0.want = false; h0.reach = 0; h0.cd = 0.6; g.ev.push({ t: 'break', w, k: w.chk.hk, self: 1 }); } } w.chk = null; }
@@ -950,6 +950,61 @@ function launch(g, w, style, mult, s, hand) {
   w.launchStyle = style; g.ev.push({ t: 'launch', w });
 }
 /* ---- AI ---- */
+// Temperament, skill and scouting can stack. Even a veteran misses a tell.
+function aiReads(chance) { return rnd() < Math.min(TUNE.aiReadCap, chance); }
+
+function canPlanLift(w,o) {
+  return !w.liftCD && w.skill>=TUNE.aiHardAt && w.st>=.3 && clinch(w,o) &&
+    pivotPlanted(w) && gripReady(w,'l') && gripReady(w,'r');
+}
+
+// Choose a finish the wrestler can actually support. Auto-career players
+// keep their learned move policy instead of inheriting a name-based style.
+function signatureMove(w,o) {
+  if (w.knownMoves || w.st < .16 || !pivotPlanted(w) || w.open || o.lifted || !inReach(w,o)) return null;
+  const n=grips(w);
+  switch(w.sig) {
+    case 'pull': return !w.slapCD && !n ? {t:'slap'} : null;
+    case 'shove': return !w.shoveCD && !n ? {t:'shove'} : null;
+    case 'trip':
+      return !w.tripCD && w.skill>=TUNE.aiHardAt && inReach(w,o,.3) &&
+        (!n || gripReady(w,'l') || gripReady(w,'r')) ? {t:'trip',dir:'fwd'} : null;
+    case 'lift':
+      return canPlanLift(w,o) ? {t:'lift'} : null;
+    case 'throw': case 'pullthrow': case 'twist': {
+      if (w.throwCD || !clinch(w,o)) return null;
+      // With both hands an upward swipe becomes a lift.
+      if (w.sig==='twist' && (n!==1 || w.skill<TUNE.aiHardAt)) return null;
+      const k=gripReady(w,w.pref)?w.pref:OTH[w.pref];
+      if (!gripReady(w,k)) return null;
+      return {t:'hand',k,dir:w.sig==='throw'?'side':w.sig==='twist'?'up':'down'};
+    }
+    default: return null;
+  }
+}
+
+// Show the first beat through ordinary actions. The second beat depends
+// on the resulting imbalance still being there at the next decision.
+function signatureSetup(g,w,o) {
+  const finish=signatureMove(w,o);
+  if (!finish) return false;
+  let sp;
+  if (finish.t==='hand') {
+    if (w.tugCD) return false;
+    sp={t:'tug',k:finish.k};
+  } else {
+    if (w.thrustCD) return false;
+    if (grips(w)===2) sp={t:'thrust'}; // belly bump
+    else if (finish.t==='slap') {
+      if (grips(o) || o.wt<.3) return false;
+      sp={t:'thrust'};
+    } else sp={t:'nodowa'};
+  }
+  if (!cmd(g,w,o,sp)) return false;
+  w.ai.next=g.t+(w.wind?.dur || 0)+lerp(.25,.13,w.skill);
+  return true;
+}
+
 function beltHand(w) {
   const pref=w.pref, other=OTH[pref];
   const primary=hand(w,pref), second=hand(w,other);
@@ -969,7 +1024,12 @@ function ai(g, w, o) {
   const tx = -w.ny * A.side, ty = w.nx * A.side;
   if (w.arche === 'dummy') { mx = -w.x; my = -w.y; }
   else if (backToEdge) { mx = w.nx * 0.25 + tx * 0.9 - ux * 0.3; my = w.ny * 0.25 + ty * 0.9 - uy * 0.3; }
-  else if (w.arche === 'tech' && myG === 0) { mx += tx * 0.55; my += ty * 0.55; }
+  else if (w.arche === 'tech' && myG === 0) {
+    // Circle wider against a heavier opponent. Once caught, shorten the step
+    // so the belt hand can come free without giving up the centre.
+    const angle=.55+(!hisG && !w.knownMoves ? Math.min(.35,Math.max(0,o.mass/w.mass-1)*2.4*s) : 0);
+    mx += tx * angle; my += ty * angle;
+  }
   else if (myG + hisG > 0) { const ro = hyp(o.x, o.y) || 1; mx = w.nx * 0.7 + o.x / ro * 0.5; my = w.ny * 0.7 + o.y / ro * 0.5; }
   if (r > R - 0.4) { const vo = mx * ux + my * uy; if (vo > 0) { mx -= ux * vo; my -= uy * vo; } mx -= ux * 0.45; my -= uy * 0.45; }
   const edgeO = hyp(o.x, o.y) > R - 0.9; let mag = lerp(1.0, 0.6, s); // weaker wrestlers over-commit
@@ -1032,7 +1092,7 @@ function ai(g, w, o) {
   if (A.pinHand) { w.ott[A.pinHand] = false; A.pinHand = null; }
   if (o.last.act === 'thrust' && !hisG && !myG && o.last !== A.lastPalm && rd('thrust') > 0) {
     A.lastPalm = o.last;
-    A.cover = rnd() < TUNE.aiPin * TMP[w.tmp].rd * rd('thrust') ? (o.armSide < 0 ? 'l' : 'r') : null;
+    A.cover = aiReads(TUNE.aiPin * TMP[w.tmp].rd * rd('thrust')) ? (o.armSide < 0 ? 'l' : 'r') : null;
   }
   // he is reaching for the belt: a thruster knocks the hand away, if he reads it in time
   { const oR = hisG === 0 && (o.hl.reach > 0 || o.hr.reach > 0); if (!oR) A.rSeen = false; else if (!A.rSeen) { A.rSeen = true; A.rAt = g.t + Math.max(.125, lerp(TUNE.rSlow, TUNE.rFast, s) + rnd() * TUNE.rNoise - (w.arche === 'tech' ? TUNE.techR : 0) - 0.1 * rd('grab')); }
@@ -1061,7 +1121,7 @@ function ai(g, w, o) {
     const watched = move==='trip' ? 'trip' : move==='lift' ? 'grab' :
       move==='pull'||move==='pullthrow' ? 'pull' :
       move==='legthrow'||kc==='R' ? 'throw' : 'thrust';
-    if (kc && !o.wind.su && rnd() < TUNE.aiRead * (w.weak && MK(o.wind.sp) === w.weak ? 0.45 : 1) * TMP[w.tmp].rd * (0.12 + 0.62 * s) + 0.5 * rd(watched)) {
+    if (kc && aiReads(TUNE.aiRead * (w.weak && move === w.weak ? 0.45 : 1) * TMP[w.tmp].rd * (0.12 + 0.62 * s) + 0.5 * rd(watched))) {
       if (kc === 'R') { const td = throwDir(o, o.wind.sp); if (td && rnd() < TUNE.aiRide) { A.rideT = g.t + (o.wind.dur - o.wind.t) + 0.1; A.rideV = td; } else A.braceT = g.t + (o.wind.dur - o.wind.t) + 0.12; w.pushing = false; }
       else if (inReach(w, o, 0.5) && rnd() < 0.75) { const f0 = fwdOf(g, o, w); if (grips(w) > 0) cmd(g, w, o, { t: 'hand', k: turnHand(), dir: f0 > 0.3 ? 'down' : 'side' }); else if (w.dashCD <= 0 && rnd() < 0.4) dash(g, w, tx, ty, o); else cmd(g, w, o, { t: 'slap' }); return; } // he is loading a drive: use it
     } }
@@ -1092,6 +1152,13 @@ function ai(g, w, o) {
     if (edgeBack(w) && driving(o) && w.dashCD <= 0 && rnd() < TUNE.aiCirc * s) { const r = hyp(w.x, w.y) || 1, sg = rnd() < 0.5 ? 1 : -1; dash(g, w, -w.y / r * sg, w.x / r * sg, o); return; }
   }
   if (o.kz && g.t - o.kz.t < TUNE.kzWin && A.kzUse !== o.kz && can(w) && !w.wind) { A.kzUse = o.kz; const d0 = o.kz.d, q0 = rnd();
+    const finish=signatureMove(w,o);
+    if (finish && q0 < .24+.64*s && routeOf(o,finish) && setUp(g,o,finish) &&
+        (finish.t!=='slap' || o.wt>.75 || fwdOf(g,o,w)>TUNE.pullAt) && cmd(g,w,o,finish)) {
+      A.plan=null;
+      w.pushing=false;
+      return;
+    }
     if (q0 < 0.25 + 0.6 * s) { if (d0 === 'back' && myG > 0 && w.tripCD <= 0 && q0 < 0.3) { cmd(g, w, o, { t: 'trip', dir: 'fwd' }); return; } if (d0 === 'back' && myG === 2 && w.liftCD <= 0 && q0 < 0.45) { cmd(g, w, o, { t: 'lift' }); return; } if (d0 === 'back') { cmd(g, w, o, { t: 'shove' }); return; }
       if (d0 === 'fwd') { if (myG > 0) cmd(g, w, o, { t: 'hand', k: turnHand(), dir: q0 < 0.3 ? 'down' : 'side' }); else cmd(g, w, o, { t: 'slap' }); return; }
       if (d0 === 'side') { if (myG > 0) cmd(g, w, o, { t: 'hand', k: turnHand(), dir: q0 < 0.2 ? 'up' : 'side' }); else cmd(g, w, o, { t: 'shove' }); return; } } }
@@ -1107,8 +1174,21 @@ function ai(g, w, o) {
   const gk = () => w.arche==='belt' && myG ? beltHand(w) : (oh.g && oh.pos === 'out') ? ok : ph.g ? pk : oh.g ? ok : (ph.pos === 'out' ? pk : ok);
   const armK = () => { const a = hand(o, 'l'), b = hand(o, 'r'); return (a.g && a.pos === 'in') ? 'r' : (b.g && b.pos === 'in') ? 'l' : pk; };
   w.pushing = false;
+  // Take the opening before the generic tug or edge drive spends it.
+  if (w.arche==='giant' && nearEdgeO && myG===2 && q<.12 && can(w) && !w.wind &&
+      (o.open>0 || o.stagger>0 || setUp(g,o,{t:'lift'}))) {
+    if (canPlanLift(w,o) && cmd(g,w,o,{t:'lift'})) return;
+    w.pushing=true;
+    return;
+  }
   if (inReach(w, o) && myG === 0 && hisG === 0 && g.t - o.last.t < 0.3 && o.last.act === 'thrust' && rnd() < TUNE.readThr * rd('thrust')) { cmd(g, w, o, { t: 'swat', s: A.side }); return; } // he lives on the thrust: catch the arm
-  if (hisG > 0 && (rd('throw') + rd('trip')) > 0.25 && rnd() < 0.6) { w.sx *= 0.35; w.sy *= 0.35; } // he lives on throws: sit down on it
+  // Sit on a suspected throw for a beat. Changing to a drive wins ground.
+  if (hisG && !backToEdge && !edgeO && !o.kz && !o.open && can(w) && !w.wind &&
+      rd('throw') + rd('trip') > .25 && rnd() < .6) {
+    A.braceT=g.t+lerp(.26,.17,s);
+    w.sx*=.1; w.sy*=.1;
+    return;
+  }
   if (myG && cl && !o.kz && !backToEdge && driving(o) && can(w) && !w.wind && !w.dashCD &&
       !w.throwCD && (w.arche === 'belt' || w.arche === 'tech') && q2 < TUNE.aiWheel * s) {
     const k = gk(), sv = sideVec(w, k);
@@ -1122,13 +1202,17 @@ function ai(g, w, o) {
   if (o.open > 0 && inReach(w, o) && rnd() < 0.25 + 0.45 * s) { if (myG > 0 && edgeO) w.pushing = true; else if (myG > 0 && rnd() < 0.5) thrust(g, w, o); else if (myG > 0) cmd(g, w, o, { t: 'hand', k: gk(), dir: 'side', charge: 0.3 }); else if (f > 0.5) cmd(g, w, o, { t: 'slap' }); else cmd(g, w, o, { t: 'shove', charge: 0.5 }); return; }
   if (o.lifted > 0) { if (!nearEdgeO && q < 0.1) cmd(g, w, o, { t: 'slap' }); return; }
   if (ins(o) === 2 && ins(w) === 0 && cl && w.arche !== 'giant') { if (myG > 0 && oh.g && oh.pos === 'out' && q < 0.3 * s) tapHand(g, w, ok); else if (q2 < TUNE.aiKime) w.pushing = true; if (w.pushing || q < 0.3 * s) return; } // clamp down on a double inside grip
+  if (!o.kz && !backToEdge && can(w) && !w.wind && q2 < TUNE.aiSet*(.1+.32*s) && signatureSetup(g,w,o)) return;
   if (!o.kz && can(w) && !w.wind && rnd() < TUNE.aiSet * TMP[w.tmp === 'bull' ? 'steady' : w.tmp].rd * (0.05 + 0.22 * s)) {
     if (myG > 0 && cl && w.tugCD <= 0 && w.throwCD <= 0 && gripReady(w,gk())) { if (cmd(g, w, o, { t: 'tug', k: gk() })) { A.plan = 'throw'; A.next = g.t + 0.1; return; } }
     else if (myG === 0 && reach && w.thrustCD <= 0 && w.shoveCD <= 0 && w.arche !== 'belt') { if (cmd(g, w, o, { t: 'nodowa' })) { A.plan = 'shove'; A.next = g.t + 0.2; return; } }
   }
   switch (w.arche) {
     case 'pusher':
-      ph.want = oh.want = false;
+      // A throw specialist follows a palm inside with the same favored
+      // hand. Covering that hand can keep him from starting the tug.
+      ph.want = !w.knownMoves && w.sig==='throw' && cl && (ph.g || hisG || w.last.act==='thrust');
+      oh.want = false;
       if (hisG > 0 && reach) { A.next = Math.min(A.next, g.t + 0.26); if (q2 < 0.04 + 0.08 * s && cl) cmd(g, w, o, { t: 'hand', k: armK(), dir: 'side' }); else if (q < 0.12 && o.hipBump > 0.2) cmd(g, w, o, { t: 'shove' }); else { thrust(g, w, o); A.next = Math.max(A.next, g.t + TUNE.aiBeat); } }
       else if (reach) {
         if (f > TUNE.aiPull && q < 0.2 + 0.4 * s) cmd(g, w, o, { t: 'slap' });
@@ -1139,7 +1223,9 @@ function ai(g, w, o) {
       }
       break;
     case 'belt':
-      ph.want = ph.want || d < 1.15; oh.want = oh.want || (d < 1.0 && (ph.g || q2 < 0.5));
+      ph.want = ph.want || d < 1.15;
+      if (!w.knownMoves && w.sig==='twist' && !oh.g) oh.want=false;
+      else oh.want = oh.want || (d < 1.0 && (ph.g || q2 < 0.5));
       if (myG && !backToEdge && !o.kz && !gripReady(w,gk()) && !o.open) {
         // Keep the belt and set the feet before trying to finish.
         A.next=g.t+.14;
@@ -1161,7 +1247,8 @@ function ai(g, w, o) {
       } else if (reach && q < 0.25) thrust(g, w, o);
       break;
     case 'tech':
-      ph.want = A.mood && d < 1.0; oh.want = false;
+      ph.want = A.mood && d < 1.0;
+      oh.want = !w.knownMoves && w.sig==='lift' && ph.want && ph.g;
       if (hisG > 0 && myG === 0 && reach) {
         if (w.dashCD <= 0 && q2 < 0.3 + 0.3 * s) { dash(g, w, tx - w.nx * 0.6, ty - w.ny * 0.6, o); A.next = g.t + 0.15; }
         else if (cl && q < 0.15) cmd(g, w, o, { t: 'hand', k: armK(), dir: 'side' }); else if (cl && oPush && q < 0.4) cmd(g, w, o, { t: 'hand', k: OTH[armK()], dir: 'down' }); else if (q < 0.65) cmd(g, w, o, { t: 'shove' }); else if (q < 0.95) thrust(g, w, o);
@@ -1186,7 +1273,6 @@ function ai(g, w, o) {
       if (myG > 0) {
         if (nearEdgeO && q < 0.55) w.pushing = true;
         else if (oPush && q < 0.15 + 0.15 * s) cmd(g, w, o, { t: 'hand', k: gk(), dir: 'side' });
-        else if (myG === 2 && nearEdgeO && q < 0.12) cmd(g, w, o, { t: 'lift' });
         else if (myG === 2 && q < 0.5) thrust(g, w, o);
       } else if (hisG > 0 && cl && q < 0.2 + 0.2 * s) cmd(g, w, o, { t: 'hand', k: armK(), dir: 'side' });
       else if (reach) { if (cl && o.h > 0.45 && q < 0.4) w.pushing = true; else if (q < 0.55) thrust(g, w, o); }
@@ -1205,7 +1291,11 @@ function aiLaunch(g, w) {
   w.ai.prepare=!!w.study && q3 < .35+.34*w.skill;
   if(w.ai.prepare){
     w.ai.plan=null;
-    if(w.study==='thrust'){style='low';hand='grab';}
+    if(w.study==='thrust'){
+      style='low'; hand='grab';
+      if(w.arche==='pusher') hand='thrust';
+      else if(w.arche==='tech'){style='straight';hand='slap';}
+    }
     if(w.study==='grab'||w.study==='throw'){style='straight';hand='thrust';}
     if(w.study==='pull'){style='straight';hand='grab';}
     if(w.study==='trip'){style='straight';hand='slap';}

@@ -343,6 +343,22 @@ button.wrestler-link{min-height:40px;padding:6px 2px;background:none;border:0;bo
 .exchange li:last-child{border:0;color:#a53118;font-weight:800}
 .exchange time{font-variant-numeric:tabular-nums;color:#6f5247}
 #panel .exchange p{padding:10px 12px;margin:0;background:#f0ddb4;font-size:14px;line-height:1.45}
+.corner-scout{background:linear-gradient(115deg,#24223e,#204356);padding:13px 14px;border-radius:12px;color:#fff8dd;text-align:left;box-shadow:inset 4px 0 #dda24b;display:flow-root}
+.corner-scout .match-art{width:72px;height:72px;float:right;object-fit:cover;border-radius:50%;border:2px solid #e5b459;margin:0 0 4px 8px}
+#panel .corner .pick-note{font-size:13px;margin:10px 0 7px}
+.corner-scout b,.corner-scout span,.corner-record,.corner-log small{display:block}
+.corner-scout span{font-size:13px;color:#ffda8c;margin:4px 0 7px}
+#panel .corner-scout p{color:#f8ebd8;margin:0;font-size:14px;line-height:1.45}
+.corner-picks,.corner-ranks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#panel .corner-picks button{font-size:clamp(12px,3.4vw,15px);padding:8px 4px;line-height:1.15;min-height:48px;margin:0;box-shadow:none}
+#panel .corner-picks button[aria-pressed=true]{background:#a63214;color:#fff8de;border-color:#662009}
+.corner-log{background:#fff7e6;text-align:left;margin:11px 0;padding:12px 14px;border:1px solid #cdab77;border-radius:12px;font-size:14px}
+.corner-log strong{font-size:16px}
+.corner-log b{color:#793014}
+#panel .corner-log p{margin:5px 0 8px;font-size:14px;line-height:1.4}
+.corner-record,.corner-log small{font-size:12px;margin:6px 0;color:#58424a}
+.corner-ranks span{text-align:center;font-size:11px;line-height:1.4;border-radius:4px;padding:4px 0;background:#eadac0;color:#534232}
+.corner-ranks .earned{background:#13675b;color:#fff}
 </style>
 </head>
 <body>
@@ -360,7 +376,7 @@ let rnd = Math.random;
 const TUNE = { cutCd: 0.3, under: 0.06, pullBase: 0.5, pullK: 6, pullAt: 0.6, pullOpen: 0.5, rSlow: 0.36, rFast: 0.165, rNoise: 0.16, pullHeld: 0.6, massReg: 1.0, massTurn: 0.8, whiffOpen: 0.3, aiHardAt: 0.3, aiGap: 1.6, aiGapTo: 0.45, twoWin: 0.6, twoPow: 1.2, seqPow: 1.2, jabWin: 0.9, whiffWin: 0.5, whiffPun: 1.3, tipAt: 0.24, tipK: 1.12, aiWhiff: 0.24, utchK: 1.22, circV: 2.6, circOpen: 0.3, strawSp: 0.22, aiCirc: 0.4, aiPull: 0.95, techMag: 0.525, techThr: 0.5, wrenchOut: 0.8, wrenchIn: 0.5, techR: 0.08, moroCut: 0.6, mkSup: 0.85, kimeCut: 0.28, kimeAcc: 1.1, aiKime: 0.18, heavyRoot: 1.2, read: 1, tachi: 1, readThr: 0.2, catchB: 1.0, catchK: 2.6, aiRead: 1, tallH: 0.2, shoveStag: 0.24, pushThr: 1.1, aiBeat: 0, bufT: 0.28, sigFast: 0.85, sigPow: 1.12, kiaiPow: 1.2, spHit: 0.2, spRead: 0.24, sitBack: 4.5, sitDown: 2.6, pullDenySt: 0.32, massCd: 1, rideDot: 0.55, rideK: 0.4, fightK: 1.3, aiRide: 0.08, edgeThrust: 0.7, edgeShove: 1.18, tripWin: 0.42, tripSet: 1.35, chargeV: 4.3, tKnock: 2.0, tThrust: 1.22, tSlap: 0.82, tGrab: 0.86, massHit: 0.5, burstK: 1.2, burstT: 0.4, burstCd: 0.6, burstV: 1.2, momT: 1.0, behindPf: 0.45, behindK: 1.5, moroK: 1.25, pullLeg: 0.6, liftStall: 0.16, massWind: 1, windFwd: 0.5, shoveK: 1.1, hardRaw: 0.5, hardSet: 1.5, rawOpen: 0.5, recFast: 0.22, aiRec: 1.5, aiSet: 1, momK: 0.28, momPull: 0.22, momCatch: 0.2, freshT: 0.35, staleT: 0.9, chainPow: 0.06, chainWin: 1.3, chainMax: 4, study: 0.22, aiFeint: 1, repWin: 0.55, repPow: 1.15, aiRep: 0.6, mashGap: 0.36, mashPen: 0.12, setThr: 1.24, /* bal.js row 'giant v pusher' sat at 66-69%; a stronger set thrust and a lighter mash penalty bring it to about 63% */ kzWin: 0.75, kzFast: 0.7, kzPow: 1.12, rdCatch: 1.12, rdDeny: 0.3, rdRaw: 0.88, rdBreak: 1.22, denyOpen: 0.8, slipWin: 0.2, slipLat: 0.8, slipOpen: 0.45 };
 Object.assign(TUNE, {
   pinWin: 0.24, pinReset: 0.65, pinCost: 0.025, pinTurn: 1.15,
-  wheelLean: 0.9, wheelCost: 0.03, aiWheel: 0.38, aiPin: 0.8,
+  wheelLean: 0.9, wheelCost: 0.03, aiWheel: 0.38, aiPin: 0.8, aiReadCap: 0.9,
   plantMin: 0.09, plantMax: 0.4, plantCost: 0.075, plantSpeed: 1.8, aiPlant: 0.64
 });
 // Sweep-tuned (node sweep.js):
@@ -472,7 +488,7 @@ function pre(g, w, o, dt) {
         if (fast) w.rep={t:g.t,c:kz.d==='fwd'?'P':'F'};
       }
     }
-    else if (w.arche !== 'human' && w.arche !== 'dummy') { const A = w.ai; if (A.kzSeen !== kz) { A.kzSeen = kz; A.kzClr = rnd() < TUNE.aiRec * TMP[w.tmp].rd * (0.08 + 0.5 * (w.skill || 0.5)) ? g.t + 0.14 + 0.2 * rnd() : null; } if (A.kzClr && g.t >= A.kzClr && w.stagger <= 0) { w.kz = null; A.kzClr = null; g.ev.push({ t: 'recover', w }); } }
+    else if (w.arche !== 'human' && w.arche !== 'dummy') { const A = w.ai; if (A.kzSeen !== kz) { A.kzSeen = kz; A.kzClr = aiReads(TUNE.aiRec * TMP[w.tmp].rd * (0.08 + 0.5 * (w.skill || 0.5))) ? g.t + 0.14 + 0.2 * rnd() : null; } if (A.kzClr && g.t >= A.kzClr && w.stagger <= 0) { w.kz = null; A.kzClr = null; g.ev.push({ t: 'recover', w }); } }
   }
   // a heavy move that did not even make him step leaves you open
   if (w.chk && g.t >= w.chk.t) { if (o.state === 'stand' && w.state === 'stand' && o.steps === w.chk.steps && o.lifted <= 0 && o.stagger <= 0) { w.open = Math.max(w.open, w.chk.pen); g.ev.push({ t: 'fail', w }); if (w.chk.hk && w['h' + w.chk.hk].g) { const h0 = w['h' + w.chk.hk]; h0.g = false; h0.want = false; h0.reach = 0; h0.cd = 0.6; g.ev.push({ t: 'break', w, k: w.chk.hk, self: 1 }); } } w.chk = null; }
@@ -1304,6 +1320,61 @@ function launch(g, w, style, mult, s, hand) {
   w.launchStyle = style; g.ev.push({ t: 'launch', w });
 }
 /* ---- AI ---- */
+// Temperament, skill and scouting can stack. Even a veteran misses a tell.
+function aiReads(chance) { return rnd() < Math.min(TUNE.aiReadCap, chance); }
+
+function canPlanLift(w,o) {
+  return !w.liftCD && w.skill>=TUNE.aiHardAt && w.st>=.3 && clinch(w,o) &&
+    pivotPlanted(w) && gripReady(w,'l') && gripReady(w,'r');
+}
+
+// Choose a finish the wrestler can actually support. Auto-career players
+// keep their learned move policy instead of inheriting a name-based style.
+function signatureMove(w,o) {
+  if (w.knownMoves || w.st < .16 || !pivotPlanted(w) || w.open || o.lifted || !inReach(w,o)) return null;
+  const n=grips(w);
+  switch(w.sig) {
+    case 'pull': return !w.slapCD && !n ? {t:'slap'} : null;
+    case 'shove': return !w.shoveCD && !n ? {t:'shove'} : null;
+    case 'trip':
+      return !w.tripCD && w.skill>=TUNE.aiHardAt && inReach(w,o,.3) &&
+        (!n || gripReady(w,'l') || gripReady(w,'r')) ? {t:'trip',dir:'fwd'} : null;
+    case 'lift':
+      return canPlanLift(w,o) ? {t:'lift'} : null;
+    case 'throw': case 'pullthrow': case 'twist': {
+      if (w.throwCD || !clinch(w,o)) return null;
+      // With both hands an upward swipe becomes a lift.
+      if (w.sig==='twist' && (n!==1 || w.skill<TUNE.aiHardAt)) return null;
+      const k=gripReady(w,w.pref)?w.pref:OTH[w.pref];
+      if (!gripReady(w,k)) return null;
+      return {t:'hand',k,dir:w.sig==='throw'?'side':w.sig==='twist'?'up':'down'};
+    }
+    default: return null;
+  }
+}
+
+// Show the first beat through ordinary actions. The second beat depends
+// on the resulting imbalance still being there at the next decision.
+function signatureSetup(g,w,o) {
+  const finish=signatureMove(w,o);
+  if (!finish) return false;
+  let sp;
+  if (finish.t==='hand') {
+    if (w.tugCD) return false;
+    sp={t:'tug',k:finish.k};
+  } else {
+    if (w.thrustCD) return false;
+    if (grips(w)===2) sp={t:'thrust'}; // belly bump
+    else if (finish.t==='slap') {
+      if (grips(o) || o.wt<.3) return false;
+      sp={t:'thrust'};
+    } else sp={t:'nodowa'};
+  }
+  if (!cmd(g,w,o,sp)) return false;
+  w.ai.next=g.t+(w.wind?.dur || 0)+lerp(.25,.13,w.skill);
+  return true;
+}
+
 function beltHand(w) {
   const pref=w.pref, other=OTH[pref];
   const primary=hand(w,pref), second=hand(w,other);
@@ -1323,7 +1394,12 @@ function ai(g, w, o) {
   const tx = -w.ny * A.side, ty = w.nx * A.side;
   if (w.arche === 'dummy') { mx = -w.x; my = -w.y; }
   else if (backToEdge) { mx = w.nx * 0.25 + tx * 0.9 - ux * 0.3; my = w.ny * 0.25 + ty * 0.9 - uy * 0.3; }
-  else if (w.arche === 'tech' && myG === 0) { mx += tx * 0.55; my += ty * 0.55; }
+  else if (w.arche === 'tech' && myG === 0) {
+    // Circle wider against a heavier opponent. Once caught, shorten the step
+    // so the belt hand can come free without giving up the centre.
+    const angle=.55+(!hisG && !w.knownMoves ? Math.min(.35,Math.max(0,o.mass/w.mass-1)*2.4*s) : 0);
+    mx += tx * angle; my += ty * angle;
+  }
   else if (myG + hisG > 0) { const ro = hyp(o.x, o.y) || 1; mx = w.nx * 0.7 + o.x / ro * 0.5; my = w.ny * 0.7 + o.y / ro * 0.5; }
   if (r > R - 0.4) { const vo = mx * ux + my * uy; if (vo > 0) { mx -= ux * vo; my -= uy * vo; } mx -= ux * 0.45; my -= uy * 0.45; }
   const edgeO = hyp(o.x, o.y) > R - 0.9; let mag = lerp(1.0, 0.6, s); // weaker wrestlers over-commit
@@ -1386,7 +1462,7 @@ function ai(g, w, o) {
   if (A.pinHand) { w.ott[A.pinHand] = false; A.pinHand = null; }
   if (o.last.act === 'thrust' && !hisG && !myG && o.last !== A.lastPalm && rd('thrust') > 0) {
     A.lastPalm = o.last;
-    A.cover = rnd() < TUNE.aiPin * TMP[w.tmp].rd * rd('thrust') ? (o.armSide < 0 ? 'l' : 'r') : null;
+    A.cover = aiReads(TUNE.aiPin * TMP[w.tmp].rd * rd('thrust')) ? (o.armSide < 0 ? 'l' : 'r') : null;
   }
   // he is reaching for the belt: a thruster knocks the hand away, if he reads it in time
   { const oR = hisG === 0 && (o.hl.reach > 0 || o.hr.reach > 0); if (!oR) A.rSeen = false; else if (!A.rSeen) { A.rSeen = true; A.rAt = g.t + Math.max(.125, lerp(TUNE.rSlow, TUNE.rFast, s) + rnd() * TUNE.rNoise - (w.arche === 'tech' ? TUNE.techR : 0) - 0.1 * rd('grab')); }
@@ -1415,7 +1491,7 @@ function ai(g, w, o) {
     const watched = move==='trip' ? 'trip' : move==='lift' ? 'grab' :
       move==='pull'||move==='pullthrow' ? 'pull' :
       move==='legthrow'||kc==='R' ? 'throw' : 'thrust';
-    if (kc && !o.wind.su && rnd() < TUNE.aiRead * (w.weak && MK(o.wind.sp) === w.weak ? 0.45 : 1) * TMP[w.tmp].rd * (0.12 + 0.62 * s) + 0.5 * rd(watched)) {
+    if (kc && aiReads(TUNE.aiRead * (w.weak && move === w.weak ? 0.45 : 1) * TMP[w.tmp].rd * (0.12 + 0.62 * s) + 0.5 * rd(watched))) {
       if (kc === 'R') { const td = throwDir(o, o.wind.sp); if (td && rnd() < TUNE.aiRide) { A.rideT = g.t + (o.wind.dur - o.wind.t) + 0.1; A.rideV = td; } else A.braceT = g.t + (o.wind.dur - o.wind.t) + 0.12; w.pushing = false; }
       else if (inReach(w, o, 0.5) && rnd() < 0.75) { const f0 = fwdOf(g, o, w); if (grips(w) > 0) cmd(g, w, o, { t: 'hand', k: turnHand(), dir: f0 > 0.3 ? 'down' : 'side' }); else if (w.dashCD <= 0 && rnd() < 0.4) dash(g, w, tx, ty, o); else cmd(g, w, o, { t: 'slap' }); return; } // he is loading a drive: use it
     } }
@@ -1446,6 +1522,13 @@ function ai(g, w, o) {
     if (edgeBack(w) && driving(o) && w.dashCD <= 0 && rnd() < TUNE.aiCirc * s) { const r = hyp(w.x, w.y) || 1, sg = rnd() < 0.5 ? 1 : -1; dash(g, w, -w.y / r * sg, w.x / r * sg, o); return; }
   }
   if (o.kz && g.t - o.kz.t < TUNE.kzWin && A.kzUse !== o.kz && can(w) && !w.wind) { A.kzUse = o.kz; const d0 = o.kz.d, q0 = rnd();
+    const finish=signatureMove(w,o);
+    if (finish && q0 < .24+.64*s && routeOf(o,finish) && setUp(g,o,finish) &&
+        (finish.t!=='slap' || o.wt>.75 || fwdOf(g,o,w)>TUNE.pullAt) && cmd(g,w,o,finish)) {
+      A.plan=null;
+      w.pushing=false;
+      return;
+    }
     if (q0 < 0.25 + 0.6 * s) { if (d0 === 'back' && myG > 0 && w.tripCD <= 0 && q0 < 0.3) { cmd(g, w, o, { t: 'trip', dir: 'fwd' }); return; } if (d0 === 'back' && myG === 2 && w.liftCD <= 0 && q0 < 0.45) { cmd(g, w, o, { t: 'lift' }); return; } if (d0 === 'back') { cmd(g, w, o, { t: 'shove' }); return; }
       if (d0 === 'fwd') { if (myG > 0) cmd(g, w, o, { t: 'hand', k: turnHand(), dir: q0 < 0.3 ? 'down' : 'side' }); else cmd(g, w, o, { t: 'slap' }); return; }
       if (d0 === 'side') { if (myG > 0) cmd(g, w, o, { t: 'hand', k: turnHand(), dir: q0 < 0.2 ? 'up' : 'side' }); else cmd(g, w, o, { t: 'shove' }); return; } } }
@@ -1461,8 +1544,21 @@ function ai(g, w, o) {
   const gk = () => w.arche==='belt' && myG ? beltHand(w) : (oh.g && oh.pos === 'out') ? ok : ph.g ? pk : oh.g ? ok : (ph.pos === 'out' ? pk : ok);
   const armK = () => { const a = hand(o, 'l'), b = hand(o, 'r'); return (a.g && a.pos === 'in') ? 'r' : (b.g && b.pos === 'in') ? 'l' : pk; };
   w.pushing = false;
+  // Take the opening before the generic tug or edge drive spends it.
+  if (w.arche==='giant' && nearEdgeO && myG===2 && q<.12 && can(w) && !w.wind &&
+      (o.open>0 || o.stagger>0 || setUp(g,o,{t:'lift'}))) {
+    if (canPlanLift(w,o) && cmd(g,w,o,{t:'lift'})) return;
+    w.pushing=true;
+    return;
+  }
   if (inReach(w, o) && myG === 0 && hisG === 0 && g.t - o.last.t < 0.3 && o.last.act === 'thrust' && rnd() < TUNE.readThr * rd('thrust')) { cmd(g, w, o, { t: 'swat', s: A.side }); return; } // he lives on the thrust: catch the arm
-  if (hisG > 0 && (rd('throw') + rd('trip')) > 0.25 && rnd() < 0.6) { w.sx *= 0.35; w.sy *= 0.35; } // he lives on throws: sit down on it
+  // Sit on a suspected throw for a beat. Changing to a drive wins ground.
+  if (hisG && !backToEdge && !edgeO && !o.kz && !o.open && can(w) && !w.wind &&
+      rd('throw') + rd('trip') > .25 && rnd() < .6) {
+    A.braceT=g.t+lerp(.26,.17,s);
+    w.sx*=.1; w.sy*=.1;
+    return;
+  }
   if (myG && cl && !o.kz && !backToEdge && driving(o) && can(w) && !w.wind && !w.dashCD &&
       !w.throwCD && (w.arche === 'belt' || w.arche === 'tech') && q2 < TUNE.aiWheel * s) {
     const k = gk(), sv = sideVec(w, k);
@@ -1476,13 +1572,17 @@ function ai(g, w, o) {
   if (o.open > 0 && inReach(w, o) && rnd() < 0.25 + 0.45 * s) { if (myG > 0 && edgeO) w.pushing = true; else if (myG > 0 && rnd() < 0.5) thrust(g, w, o); else if (myG > 0) cmd(g, w, o, { t: 'hand', k: gk(), dir: 'side', charge: 0.3 }); else if (f > 0.5) cmd(g, w, o, { t: 'slap' }); else cmd(g, w, o, { t: 'shove', charge: 0.5 }); return; }
   if (o.lifted > 0) { if (!nearEdgeO && q < 0.1) cmd(g, w, o, { t: 'slap' }); return; }
   if (ins(o) === 2 && ins(w) === 0 && cl && w.arche !== 'giant') { if (myG > 0 && oh.g && oh.pos === 'out' && q < 0.3 * s) tapHand(g, w, ok); else if (q2 < TUNE.aiKime) w.pushing = true; if (w.pushing || q < 0.3 * s) return; } // clamp down on a double inside grip
+  if (!o.kz && !backToEdge && can(w) && !w.wind && q2 < TUNE.aiSet*(.1+.32*s) && signatureSetup(g,w,o)) return;
   if (!o.kz && can(w) && !w.wind && rnd() < TUNE.aiSet * TMP[w.tmp === 'bull' ? 'steady' : w.tmp].rd * (0.05 + 0.22 * s)) {
     if (myG > 0 && cl && w.tugCD <= 0 && w.throwCD <= 0 && gripReady(w,gk())) { if (cmd(g, w, o, { t: 'tug', k: gk() })) { A.plan = 'throw'; A.next = g.t + 0.1; return; } }
     else if (myG === 0 && reach && w.thrustCD <= 0 && w.shoveCD <= 0 && w.arche !== 'belt') { if (cmd(g, w, o, { t: 'nodowa' })) { A.plan = 'shove'; A.next = g.t + 0.2; return; } }
   }
   switch (w.arche) {
     case 'pusher':
-      ph.want = oh.want = false;
+      // A throw specialist follows a palm inside with the same favored
+      // hand. Covering that hand can keep him from starting the tug.
+      ph.want = !w.knownMoves && w.sig==='throw' && cl && (ph.g || hisG || w.last.act==='thrust');
+      oh.want = false;
       if (hisG > 0 && reach) { A.next = Math.min(A.next, g.t + 0.26); if (q2 < 0.04 + 0.08 * s && cl) cmd(g, w, o, { t: 'hand', k: armK(), dir: 'side' }); else if (q < 0.12 && o.hipBump > 0.2) cmd(g, w, o, { t: 'shove' }); else { thrust(g, w, o); A.next = Math.max(A.next, g.t + TUNE.aiBeat); } }
       else if (reach) {
         if (f > TUNE.aiPull && q < 0.2 + 0.4 * s) cmd(g, w, o, { t: 'slap' });
@@ -1493,7 +1593,9 @@ function ai(g, w, o) {
       }
       break;
     case 'belt':
-      ph.want = ph.want || d < 1.15; oh.want = oh.want || (d < 1.0 && (ph.g || q2 < 0.5));
+      ph.want = ph.want || d < 1.15;
+      if (!w.knownMoves && w.sig==='twist' && !oh.g) oh.want=false;
+      else oh.want = oh.want || (d < 1.0 && (ph.g || q2 < 0.5));
       if (myG && !backToEdge && !o.kz && !gripReady(w,gk()) && !o.open) {
         // Keep the belt and set the feet before trying to finish.
         A.next=g.t+.14;
@@ -1515,7 +1617,8 @@ function ai(g, w, o) {
       } else if (reach && q < 0.25) thrust(g, w, o);
       break;
     case 'tech':
-      ph.want = A.mood && d < 1.0; oh.want = false;
+      ph.want = A.mood && d < 1.0;
+      oh.want = !w.knownMoves && w.sig==='lift' && ph.want && ph.g;
       if (hisG > 0 && myG === 0 && reach) {
         if (w.dashCD <= 0 && q2 < 0.3 + 0.3 * s) { dash(g, w, tx - w.nx * 0.6, ty - w.ny * 0.6, o); A.next = g.t + 0.15; }
         else if (cl && q < 0.15) cmd(g, w, o, { t: 'hand', k: armK(), dir: 'side' }); else if (cl && oPush && q < 0.4) cmd(g, w, o, { t: 'hand', k: OTH[armK()], dir: 'down' }); else if (q < 0.65) cmd(g, w, o, { t: 'shove' }); else if (q < 0.95) thrust(g, w, o);
@@ -1540,7 +1643,6 @@ function ai(g, w, o) {
       if (myG > 0) {
         if (nearEdgeO && q < 0.55) w.pushing = true;
         else if (oPush && q < 0.15 + 0.15 * s) cmd(g, w, o, { t: 'hand', k: gk(), dir: 'side' });
-        else if (myG === 2 && nearEdgeO && q < 0.12) cmd(g, w, o, { t: 'lift' });
         else if (myG === 2 && q < 0.5) thrust(g, w, o);
       } else if (hisG > 0 && cl && q < 0.2 + 0.2 * s) cmd(g, w, o, { t: 'hand', k: armK(), dir: 'side' });
       else if (reach) { if (cl && o.h > 0.45 && q < 0.4) w.pushing = true; else if (q < 0.55) thrust(g, w, o); }
@@ -1559,7 +1661,11 @@ function aiLaunch(g, w) {
   w.ai.prepare=!!w.study && q3 < .35+.34*w.skill;
   if(w.ai.prepare){
     w.ai.plan=null;
-    if(w.study==='thrust'){style='low';hand='grab';}
+    if(w.study==='thrust'){
+      style='low'; hand='grab';
+      if(w.arche==='pusher') hand='thrust';
+      else if(w.arche==='tech'){style='straight';hand='slap';}
+    }
     if(w.study==='grab'||w.study==='throw'){style='straight';hand='thrust';}
     if(w.study==='pull'){style='straight';hand='grab';}
     if(w.study==='trip'){style='straight';hand='slap';}
@@ -1806,29 +1912,137 @@ function mkCareer(api) {
   const need = () => 50 + 30 * c.lvl;
   // a persistent world of wrestlers who climb, age, retire and remember you
   function mkWorld() { const W0 = []; for (let i = 0; i < 110; i++) W0.push(newcomer(Math.pow(Math.random(), 1.15) * 0.94 + 0.02, null)); return W0; }
-  let wid = 0;
-  function newcomer(lv0, age0) { const q = Math.random(); return { id: (Date.now() % 100000) * 100 + (wid++ % 100), name: genName(), arche: q < 0.34 ? 'pusher' : q < 0.68 ? 'belt' : q < 0.86 ? 'tech' : 'giant', lv: lv0, age: age0 || Math.round(16 + lv0 * 13 + Math.random() * 4), color: pick(FOE_COL), trait: pick(TRAITS), seed: Math.random(), skin: pick(['#f3c9a0', '#eebf94', '#f9dcc0', '#d9a06c']), mo: rr(-8, 8), yw: 0, yl: 0, yu: 0 }; }
+  // Persist the serial across reloads. The old clock counter wrapped at 100 in a 110-man draw.
+  function nextWorldId() {
+    if (c.worldSerial == null) c.worldSerial = Math.max(0, ...(c.world || []).map(e => e.id || 0));
+    return ++c.worldSerial;
+  }
+  function newcomer(lv0, age0) { const q = Math.random(); return { id: nextWorldId(), name: genName(), arche: q < 0.34 ? 'pusher' : q < 0.68 ? 'belt' : q < 0.86 ? 'tech' : 'giant', lv: lv0, age: age0 || Math.round(16 + lv0 * 13 + Math.random() * 4), color: pick(FOE_COL), trait: pick(TRAITS), seed: Math.random(), skin: pick(['#f3c9a0', '#eebf94', '#f9dcc0', '#d9a06c']), mo: rr(-8, 8), yw: 0, yl: 0, yu: 0 }; }
   const debut = e => { e.deb = e.age; e.bn = 0; e.kk = 0; return e; };
+  const worldDivision = level => {
+    for (let d = 6; d > 0; d--) if (level >= DIV[d].lo) return d;
+    return 0;
+  };
+  const worldDate = m => 'Y' + m.y + ' ' + BASHO[m.b][0];
+  const decisiveLine = m => m.duel === 1 ? 'He secured his winning record against you.' :
+    m.duel === -1 ? 'You handed him his ' + ({2:'second',4:'fourth',8:'eighth'}[Math.ceil((m.w + m.l) / 2)]) + ' loss.' : '';
+  function worldLine(m) {
+    const story = {
+      salary: 'Earned a salary in Juryo.', top: 'Broke into Makuuchi.',
+      lost: 'Dropped out of Juryo and lost his salary.', down: 'Fell from Makuuchi to Juryo.',
+      back: 'Won his salary back in Juryo.', return: 'Fought his way back to Makuuchi.',
+      sweep: 'Finished unbeaten.', retired: 'Cut his topknot at ' + m.age + '.'
+    }[m.kind];
+    return [m.w + '–' + m.l + '.', decisiveLine(m), story].filter(Boolean).join(' ');
+  }
+  function worldHeadline({m, setback}) {
+    if (!setback) return worldLine(m);
+    return worldLine(m) + ' He fell out of ' + (m.kind === 'back' ? 'Juryo' : 'Makuuchi') +
+      ' in ' + worldDate(setback) + '.' + (setback.duel ? ' ' + decisiveLine(setback) : '');
+  }
+  function rememberWorld(e, from, duel, retired) {
+    const to = worldDivision(e.lv), peak = Math.max(e.highDiv || 0, from);
+    e.highDiv = Math.max(peak, to);
+    const [w,l] = e.rec;
+    const kind = retired ? 'retired' :
+      to === 6 && from < 6 ? (peak === 6 ? 'return' : 'top') :
+      to === 5 && from < 5 ? (peak >= 5 ? 'back' : 'salary') :
+      from >= 5 && to < 5 ? 'lost' : from === 6 && to === 5 ? 'down' :
+      !l && w >= 7 ? 'sweep' : '';
+    if (!kind && !duel) return;
+    const m = {y:c.year, b:c.bi, w, l, kind, duel};
+    if (retired) m.age = e.age;
+    const log = e.moments || (e.moments = []);
+    log.unshift(m);
+    // Keep the last decisive meeting even if we spend years in different divisions.
+    if (log.length > 6) log.splice(log.findIndex(x => x.duel) === 6 ? 5 : 6, 1);
+    return m;
+  }
   function worldTick(q) {
-    const W0 = c.world, aging = c.hist.length % 6 === 0; let told = 0;
-    for (let i = 0; i < W0.length; i++) { const e = W0[i]; if (aging) e.age++; const g2 = e.age < 20 ? rr(0.008, 0.045) : e.age < 25 ? rr(-0.006, 0.03) : e.age < 30 ? rr(-0.016, 0.014) : rr(-0.04, 0.004); grow(e, g2);
-      if ((e.age >= 33 && Math.random() < 0.14 * (e.age - 32)) || (e.age >= 26 && e.lv < 0.12 && Math.random() < 0.25) || (e.arc === 'never' && e.age >= 22 && Math.random() < 0.14)) { if ((e.pk || e.lv) >= 0.8 || e.yw + e.yl >= 4) { (c.hof = c.hof || []).push({ n: e.name, a: e.age, bn: e.bn || 0, kk: e.kk || 0, arc: e.arc, yw: e.yw, yl: e.yl, pk: e.pk || e.lv }); if (c.hof.length > 30) c.hof.shift(); } if (e.yw + e.yl >= 4 && !told && q && !mute) { told = 1; q.push(['The ranking sheet', `${e.name} retires`, `${e.name} has cut his topknot at ${e.age}. You met ${e.yw + e.yl} times: ${e.yw}–${e.yl}. ${e.yw >= e.yl ? 'He told a reporter you were the one he could never solve.' : 'He sent you a short note: "Do not let them push you around."'}`]); } W0[i] = debut(Math.random() < 0.12 ? newcomer(rr(0.28, 0.42), 22) : newcomer(rr(0.01, 0.06), 15 + Math.floor(Math.random() * 3))); } }
+    // Title contenders fight their own schedule. Keep the record displayed
+    // on the final leaderboard, even if the champion needed a playoff.
+    for(const row of c.t?.race||[]){
+      if(row.wid==null)continue;
+      const e=c.world.find(x=>x.id===row.wid && x.name===row.n);
+      if(!e || e.liveRecord)continue;
+      const n=c.t.n,l=Object.keys(row.L).length;
+      e.liveRecord={n,w:n-l,l,duel:0};
+    }
+    const W0 = c.world, aging = c.hist.length % 6 === 0, news = [], seen = new Set();
+    let farewell;
+    for (let i = 0; i < W0.length; i++) {
+      const e = W0[i], from = worldDivision(e.lv), meetings = e.yw + e.yl;
+      // Repair legacy duplicates only after the tournament's saved opponents have settled.
+      if (seen.has(e.id)) e.id = nextWorldId();
+      seen.add(e.id);
+      if (aging) e.age++;
+      const g2 = e.age < 20 ? rr(0.008, 0.045) : e.age < 25 ? rr(-0.006, 0.03) : e.age < 30 ? rr(-0.016, 0.014) : rr(-0.04, 0.004);
+      const duel = grow(e, g2, from);
+      const retired = (e.age >= 33 && Math.random() < 0.14 * (e.age - 32)) || (e.age >= 26 && e.lv < 0.12 && Math.random() < 0.25) || (e.arc === 'never' && e.age >= 22 && Math.random() < 0.14);
+      const m = rememberWorld(e, from, duel, retired);
+      const personal = retired && meetings >= 4;
+      if (personal && !farewell) farewell = e;
+      if (m && (!retired || personal || e.highDiv >= 5 || e.moments.some(x => x.duel))) {
+        const drop = m.kind === 'back' ? 'lost' : m.kind === 'return' ? 'down' : null;
+        const setback = drop ? e.moments.find(x => x.kind === drop) : undefined;
+        const priority = personal ? 5 : duel || setback?.duel ? 4 : meetings ? 3 : drop ? 2 : 1;
+        news.push({id:e.id, name:e.name, m, priority, setback});
+      }
+      if (!retired) continue;
+      if ((e.pk || e.lv) >= 0.8 || personal || e.highDiv >= 5 || e.moments.length > 1 || duel) {
+        (c.hof = c.hof || []).push({ n:e.name, a:e.age, bn:e.bn || 0, kk:e.kk || 0, arc:e.arc, yw:e.yw, yl:e.yl, pk:e.pk || e.lv, moments:e.moments });
+        if (c.hof.length > 30) c.hof.shift();
+      }
+      W0[i] = debut(Math.random() < 0.12 ? newcomer(rr(0.28, 0.42), 22) : newcomer(rr(0.01, 0.06), 15 + Math.floor(Math.random() * 3)));
+    }
+    c.worldNews = news.sort((a,b) => b.priority - a.priority).slice(0, 2);
+    if (!q || mute || !c.worldNews.length) return;
+    if (farewell) {
+      const h = farewell, memory = h.moments.find(x => x.duel);
+      const note = memory ? worldDate(memory) + ' · ' + decisiveLine(memory) : h.yw > h.yl ? 'He told a reporter you were the one he could never solve.' : 'He sent you a short note: "Do not let them push you around."';
+      q.push(['The ranking sheet', h.name + ' retires', h.name + ' has cut his topknot at ' + h.age + '. You met ' + (h.yw + h.yl) + ' times: ' + h.yw + '–' + h.yl + '.¶' + note]);
+      return;
+    }
+    q.push(['The ranking sheet', 'Around the stables', c.worldNews.map(x => '<b>' + x.name + '</b> · ' + worldHeadline(x)).join('¶')]);
   }
   // Every wrestler on the sheet has his own kind of career: some never make it, some are legends, some go up and down.
   function seedHist(e) { if (e.deb != null) return; const d0 = Math.min(e.age, 15 + Math.floor(Math.random() * 4) + (Math.random() < 0.12 ? 4 : 0)), n = Math.round((e.age - d0) * 6 * rr(0.8, 1)); e.deb = d0; e.bn = Math.max(e.bn || 0, n); e.kk = Math.max(e.kk || 0, Math.round(e.bn * clamp(0.3 + e.lv * 0.4, 0.2, 0.75))); }
   function arcOf(e) { seedHist(e); if (!e.arc) { const q = Math.random(); e.arc = e.lv > 0.8 ? (q < 0.5 ? 'legend' : q < 0.8 ? 'prodigy' : 'fade') : q < 0.1 ? 'prodigy' : q < 0.16 ? 'legend' : q < 0.44 ? 'journey' : q < 0.62 ? 'yoyo' : q < 0.74 ? 'late' : q < 0.9 ? 'never' : 'fade'; if (e.arc === 'fade' && e.age < 26) e.arc = 'yoyo'; e.cap = Math.max(e.lv, { prodigy: rr(0.8, 0.97), legend: rr(0.86, 0.975), journey: rr(0.4, 0.7), yoyo: rr(0.5, 0.85), late: rr(0.6, 0.9), never: rr(0.1, 0.35), fade: rr(0.5, 0.8) }[e.arc]); e.pk = Math.max(e.pk || 0, e.lv + (e.arc === 'fade' ? rr(0.08, 0.2) : 0)); } return e.arc; }
-  function grow(e, g2) { const a = arcOf(e); let g3 = g2;
+  function grow(e, g2, from) { const a = arcOf(e); let g3 = g2;
     if (a === 'prodigy') { if (e.age < 24) g3 = rr(0.03, 0.08); } else if (a === 'legend') g3 = e.age < 27 ? rr(0.012, 0.05) : e.age < 34 ? rr(-0.006, 0.01) : g2;
     else if (a === 'journey') g3 = (e.cap - e.lv) * 0.25 + rr(-0.02, 0.02); else if (a === 'yoyo') g3 = rr(-0.07, 0.07) + (e.cap - 0.15 - e.lv) * 0.1;
     else if (a === 'late') g3 = e.age < 24 ? rr(-0.005, 0.012) : e.age < 31 ? rr(0.02, 0.06) : g2; else if (a === 'never') g3 = Math.min(g2, (e.cap - e.lv) * 0.3 + rr(-0.012, 0.012)); else if (a === 'fade' && e.age >= 26) g3 = rr(-0.06, -0.01);
-    e.lv = clamp(e.lv + g3, 0.01, Math.min(0.975, e.cap + 0.03)); e.tr = g3; e.pk = Math.max(e.pk || 0, e.lv); e.bn = (e.bn || 0) + 1; const rw = clamp(Math.round(7.5 + g3 * 70 + rr(-2.5, 2.5)), 0, 15); e.rec = [rw, 15 - rw]; if (rw >= 8) e.kk = (e.kk || 0) + 1; }
+    // A shared card fixes the length and the results already fought. Use the existing
+    // tournament roll for the remaining bouts, including a zero-bout final day.
+    const live = e.liveRecord, n = live?.n || DIV[from].b;
+    const left = n - (live ? live.w + live.l : 0);
+    const expected = left * (0.5 + g3 * 70 / 15);
+    const extra = clamp(Math.round(expected + rr(-2.5, 2.5) * Math.sqrt(left / 15)), 0, left);
+    const w = (live?.w || 0) + extra, l = n - w;
+    delete e.liveRecord;
+    e.rec = [w, l];
+    e.bn = (e.bn || 0) + 1;
+    if (w > l) e.kk = (e.kk || 0) + 1;
+    // Keep the arc's pace, but never promote a losing record or demote a winner.
+    const direction = Math.sign(w - l);
+    const move = direction * Math.max(direction * g3, 0.004 * Math.abs(w - l));
+    const old = e.lv;
+    e.lv = clamp(old + move, 0.01, Math.min(0.975, e.cap + 0.03));
+    e.tr = e.lv - old;
+    e.pk = Math.max(e.pk || 0, e.lv);
+    return live?.duel || 0;
+  }
   // What this bout means to him: his record so far this tournament, and whether today decides it. A man fighting for his record fights harder.
   function stakeOf(f, e) { const t = c.t, need = Math.floor(t.n / 2) + 1, p = clamp(0.5 + (e.tr || 0) * 3, 0.25, 0.75); let w = 0; for (let i = 0; i < t.i; i++) if (Math.random() < p) w++; const l = t.i - w;
     f.rec = [w, l]; f.arc = arcOf(e); f.pk = e.pk; f.bn = e.bn || 0; f.kk = e.kk || 0; f.deb = e.deb; f.tr = e.tr || 0; f.lvw = e.lv; f.stake = w === need - 1 ? 'kk' : l === need - 1 ? 'mk' : w >= need && l <= 1 && t.i >= need ? 'title' : null;
     if (f.stake) f.hot = 1; return f; }
   function tale(f) { const t = c.t, need = Math.floor(t.n / 2) + 1, out = [], a = f.arc, ag = f.age || 24, bn = f.bn || 0;
     if (a) { const fell = (f.pk || 0) - (f.lvw || 0) > 0.1;
-      out.push('<b>' + { prodigy: 'Prodigy', legend: ag < 25 ? 'Marked for the top' : 'A legend of the sheet', journey: 'Journeyman', yoyo: 'Up and down', late: 'Late bloomer', never: 'Still waiting to make it', fade: 'A fading name' }[a] + '.</b> ' + ({
+      const moments = c.world?.find(e => e.id === f.wid && e.name === f.name)?.moments;
+      const shared = moments?.find(m => m.duel);
+      if (shared) out.push('<b>Your last decisive meeting · ' + worldDate(shared) + '</b> ' + worldLine(shared));
+      if (moments?.length && moments[0] !== shared) out.push('<b>' + worldDate(moments[0]) + '</b> ' + worldLine(moments[0]));
+      if (!moments?.length) out.push('<b>' + { prodigy: 'Prodigy', legend: ag < 25 ? 'Marked for the top' : 'A legend of the sheet', journey: 'Journeyman', yoyo: 'Up and down', late: 'Late bloomer', never: 'Still waiting to make it', fade: 'A fading name' }[a] + '.</b> ' + ({
         prodigy: `${ag} years old and climbing every tournament. Nobody has slowed him down yet, and people are starting to buy tickets to see him.`,
         legend: ag < 25 ? `The coaches talk about him the way they talk about very few. He expects to win, and usually does.` : `${bn > 3 ? bn + ' tournaments, ' + (f.kk || 0) + ' winning records. ' : ''}He has been near the top for years and the whole hall knows his name.`,
         journey: `${bn > 3 ? bn + ' tournaments on the sheet. ' : ''}Never a star, never gone. He knows every way there is to survive a bout, and he will make you earn it.`,
@@ -2664,6 +2878,18 @@ function mkCareer(api) {
   function profileButton(e, from) {
     return `<button class="wrestler-link" data-a="c:folio:${from}:${c.world.indexOf(e)}">${e.name}</button>`;
   }
+  function worldJournal(e) {
+    return e.moments.map(m => '<p class="small story"><b>' + worldDate(m) + '</b> · ' + worldLine(m) + '</p>').join('');
+  }
+  function worldHeadlines() {
+    if (!c.worldNews?.length) return '';
+    const rows = c.worldNews.map(row => {
+      const {id,name,m} = row;
+      const e = c.world.find(x => x.id === id && x.name === name);
+      return '<div class="got"><b>' + (e ? profileButton(e, 'rivals') : name) + '</b><span>' + worldDate(m) + ' · ' + worldHeadline(row) + '</span></div>';
+    });
+    return '<h3>Around the stables</h3><div class="book one">' + rows.join('') + '</div>';
+  }
   function wrestlerProfile(from, slot) {
     const e = c.world && c.world[slot], back = from === 'sheet' ? 'sheet' : from === 'tour' ? 'tour' : 'rivals';
     if (!e) return rivals();
@@ -2672,8 +2898,10 @@ function mkCareer(api) {
       <p class="small">${arc ? arcNames[arc] + ' · ' : ''}${STYLE[e.arche]} · ${f.mass} kg</p>
       <dl class="folio"><div><dt>Your head-to-head</dt><dd>${e.yw + e.yl ? e.yw + '–' + e.yl : 'Yet to meet'}</dd></div><div><dt>Age / pro debut</dt><dd>${e.age} / ${e.deb ?? 'unrecorded'}</dd></div>
       <div><dt>Winning records</dt><dd>${e.bn == null ? 'Unrecorded' : (e.kk || 0) + ' of ' + e.bn}</dd></div>
+      ${e.liveRecord ? `<div><dt>After your bout</dt><dd>${e.liveRecord.w}–${e.liveRecord.l}</dd></div>` : ''}
       ${e.rec ? `<div><dt>Last tournament</dt><dd>${e.rec[0]}–${e.rec[1]}</dd></div>` : ''}
       </dl>
+      ${e.moments?.length ? '<h3>Career highlights</h3>' + worldJournal(e) : ''}
       ${studyHint(f)}<p class="small">${SCOUT[e.arche] || ''}</p><div class="btns"><button class="primary" data-a="c:${back}">Back to ${back === 'sheet' ? 'rankings' : back === 'tour' ? 'bout card' : 'rivals'}</button></div>`);
   }
   // Store finish families only for wins. A slip, a default or an unknown result teaches no counter.
@@ -2693,9 +2921,20 @@ function mkCareer(api) {
     }
     return best;
   }
-  function worldResult(f,win,kim,lines) {
+  function worldResult(f,win,kim,lines,byDefault=false) {
     const e=c.world?.find(x=>x.id===f.wid && x.name===f.name);
     if(!e)return;
+    // Only a settled regular bout counts toward the record. A playoff still
+    // counts in the head-to-head below, never as an extra scheduled day.
+    if (c.t?.opp === f && f.rec) {
+      const n = c.t.n, need = Math.ceil(n / 2);
+      const w = f.rec[0] + (win ? 0 : 1), l = f.rec[1] + (win ? 1 : 0);
+      const duel = byDefault ? 0 : win && l === need ? -1 : !win && w === need ? 1 : 0;
+      e.liveRecord = {n, w, l, duel};
+      if (duel) lines.push(f.name + ' is ' + w + '–' + l + (win ? '. Your win sealed his losing record.' : '. He secured his winning record against you.'));
+    }
+    // A default affects the standings, but the two men never faced each other.
+    if(byDefault)return;
     const before=studied(e.reads);
     if(win){e.yw++; e.reads=[studyTag(kim),...(e.reads||[])].slice(0,3);}
     else {e.yl++; if(e.reads)e.reads.pop();}
@@ -2916,7 +3155,8 @@ function mkCareer(api) {
     const r = c.rival, warm = c.arc.resp > 0, spec = encodeURIComponent(JSON.stringify({ bg: 'duel', figs: [Object.assign(castFig('rival', warm ? 'grin' : 'angry'), { x: c.bv[0] + c.bv[1] ? 0.28 : 0.5 })].concat(c.bv[0] + c.bv[1] ? [Object.assign(castFig('boss', 'neutral'), { x: 0.72 })] : []) }));
     const nem = (c.world || []).filter(e => e.yw + e.yl > 0).sort((a, b) => (b.yw + b.yl) - (a.yw + a.yl)).slice(0, 6);
     const ARCN = arcNames, topW = (c.world || []).slice().sort((a, b) => b.lv - a.lv).slice(0, 8); topW.forEach(arcOf);
-    const who = (topW.length ? `<h3>Who's who at the top</h3><div class="book one">${topW.map(e => `<div class="got"><b>${profileButton(e, 'rivals')} · ${ARCN[e.arc] || ''}</b><span>${e.age} years old · turned professional at ${e.deb} · ${e.bn || 0} tournaments, ${e.kk || 0} winning records${e.yw + e.yl ? ` · you ${e.yw}–${e.yl}` : ' · not yet met'}</span></div>`).join('')}</div>` : '') + ((c.hof || []).length ? `<h3>Hall of fame</h3><div class="book one">${c.hof.slice().reverse().slice(0, 10).map(h => `<div class="got"><b>${h.n} · retired at ${h.a}</b><span>${ARCN[h.arc] || 'Wrestler'} · ${h.bn} tournaments, ${h.kk} winning records${h.yw + h.yl ? ` · you ${h.yw}–${h.yl}` : ''}</span></div>`).join('')}</div>` : '');
+    const who = worldHeadlines() + (topW.length ? `<h3>Who's who at the top</h3><div class="book one">${topW.map(e => `<div class="got"><b>${profileButton(e, 'rivals')} · ${ARCN[e.arc] || ''}</b><span>${e.age} years old · turned professional at ${e.deb} · ${e.bn || 0} tournaments, ${e.kk || 0} winning records${e.yw + e.yl ? ` · you ${e.yw}–${e.yl}` : ' · not yet met'}</span></div>`).join('')}</div>` : '')
+      + ((c.hof || []).length ? `<h3>Hall of fame</h3><div class="book one">${c.hof.slice().reverse().map(h => `<div class="got"><b>${h.n} · retired at ${h.a}</b><span>${ARCN[h.arc] || 'Wrestler'} · ${h.bn} tournaments, ${h.kk} winning records${h.yw + h.yl ? ` · you ${h.yw}–${h.yl}` : ''}</span>${h.moments?.length ? `<details><summary>Career highlights</summary>${worldJournal(h)}</details>` : ''}</div>`).join('')}</div>` : '');
     const directory = `<details class="bout-detail"><summary>All active world wrestlers (${c.world.length})</summary><div class="folio-list">${c.world.slice().sort((a,b) => a.name.localeCompare(b.name)).map(e => profileButton(e, 'rivals')).join('')}</div></details>`;
     const show = h => { if (mute) return; const k = h.lastIndexOf('<div class="btns">'); api.show(k >= 0 ? h.slice(0, k) + who + directory + h.slice(k) : h + who + directory); };
     show(`<h2>Rivals</h2><canvas class="cast" width="640" height="300" data-spec="${spec}"></canvas>
@@ -3043,6 +3283,7 @@ function mkCareer(api) {
     show(`<p class="eyebrow">Career · ${c.name}</p><h2>Your wrestling style</h2>
       <p class="small">Equip up to two habits before entering a tournament. Earn each with a perfect three-round set. Higher medals earn one-time XP.</p>
       <div class="habits">${rows}</div>
+      ${cornerBook()}
       <div class="btns">${c.wk<=4?'<button data-a="c:plan" class="primary">Plan this week</button>':''}
       <button data-a="c:moves">Technique notebook</button><button data-a="c:hub">Back to the stable</button></div>`);
   }
@@ -3236,17 +3477,48 @@ function mkCareer(api) {
   /* the tournament */
   function enter() {
     const D = DIV[c.rank.d];
-    const mkRace = t => { const n = t.n, names = []; if (!(c.rival.out > 0)) names.push([c.rival.name, 1]); if (c.boss && !c.boss.ret && c.rank.d >= 5) names.push([c.boss.name, 2]); while (names.length < 4) { const g2 = genFoe(lv(c.rank) + 0.03); if (!names.some(x => x[0] === g2.name)) names.push([g2.name, 0]); } const lead = Math.floor(Math.random() * names.length); return names.map((x, k) => { const fin = k === lead ? t.best : Math.max(0, t.best - 1 - Math.floor(Math.random() * 3)), losses = n - fin, days = []; for (let i = 0; i < n; i++) days.push(i); for (let i = days.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [days[i], days[j]] = [days[j], days[i]]; } const L = {}; days.slice(0, losses).forEach(dd => { L[dd] = 1; }); return { n: x[0], k: x[1], L }; }); };
+    function mkRace(t){
+      if(t.n<7)return null;
+      const field=[];
+      if(!(c.rival.out>0))field.push({n:c.rival.name,k:1});
+      if(c.boss && !c.boss.ret && c.rank.d>=5)field.push({n:c.boss.name,k:2});
+      const available=(c.world||[]).filter(e=>worldDivision(e.lv)===c.rank.d &&
+        e.name!==c.name && !field.some(x=>x.n===e.name));
+      while(field.length<4 && available.length){
+        const e=available.splice(Math.floor(Math.random()*available.length),1)[0];
+        if(!field.some(x=>x.n===e.name))field.push({n:e.name,k:0,wid:e.id});
+      }
+      while(field.length<4){
+        const f=genFoe(lv(c.rank)+.03);
+        if(!field.some(x=>x.n===f.name))field.push({n:f.name,k:0});
+      }
+      const lead=Math.floor(Math.random()*field.length);
+      return field.map((row,k)=>{
+        const wins=k===lead?t.best:Math.max(0,t.best-1-Math.floor(Math.random()*3));
+        const days=Array.from({length:t.n},(_,i)=>i);
+        for(let i=days.length-1;i>0;i--){
+          const j=Math.floor(Math.random()*(i+1));
+          [days[i],days[j]]=[days[j],days[i]];
+        }
+        row.L={};
+        for(const day of days.slice(wins))row.L[day]=1;
+        return row;
+      });
+    }
     c.t = { i: 0, n: D.b, w: 0, l: 0, opp: null, out: false, best: D.b === 15 ? pick([11, 12, 12, 13, 13, 13, 14, 14]) : 7, po: null, rivalAt: c.rival.out > 0 ? -1 : c.rank.d === 0 ? 0 : c.rank.d >= 5 ? D.b - 1 : Math.floor(D.b * 0.7), bossAt: c.boss && c.boss.ret ? -1 : (c.rank.d === 5 && !c.bv[0] && !c.bv[1]) || (c.rank.d === 6 && c.rank.n <= 4) ? D.b - 2 : -1 }; try { c.t.race = mkRace(c.t); } catch (e) { c.t.race = null; }
     { const t = c.t, r = Math.random(), cats = ['push', 'belt'].concat(c.sk.throw ? ['throw'] : [], c.sk.pull ? ['pull'] : [], c.sk.trip ? ['trip'] : []); t.goal = !mute && c.rank.d >= 1 ? (t.rivalAt >= 0 && r < 0.3 ? { k: 'rival' } : r < 0.6 ? { k: 'kim', c: pick(cats) } : { k: 'wins', n: t.n === 15 ? 9 : 5 }) : null; if (c.items && c.items.tonic) { c.items.tonic = 0; c.fat = 0; } }
     if (c.cup && !mute) { c.cup = 0; c.cupBack = 1; }
     if (c.sitNext && !mute) { c.sitNext = 0; const t = c.t; t.l = t.n; t.i = t.n; t.out = true; keep(); return show(`<p class="eyebrow">${bashoTxt()}</p><h2>Recovering</h2><p class="lede">You watch the tournament from a hospital bed with your leg in a brace. Every bout is a loss by default. The knee feels better than it has in years.</p><div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
     keep(); tourCard();
   }
+  function bossCfg(){
+    const L0=lv(c.rank);
+    return { shp: { belly: 1.08, chest: 1.16, leg: 1.12, tall: 1.06, brow: 2 }, sek: true, name: c.boss.name, arche: 'belt', mass: 158, skill: clamp(Math.max(L0 + 0.08, c.rank.d === 6 ? 0.93 : 0), 0.3, 0.985), str: 0.74 + 0.4 * clamp(L0 + 0.1, 0, 1), color: c.boss.color, skin: '#eebf94', trait: c.boss.trait, pref: 'r', boss: true };
+  }
   function nextOpp() {
-    const t = c.t, L0 = lv(c.rank); if (t.i === t.rivalAt) return rivalCfg(); if (t.i === t.bossAt) return { shp: { belly: 1.08, chest: 1.16, leg: 1.12, tall: 1.06, brow: 2 }, sek: true, name: c.boss.name, arche: 'belt', mass: 158, skill: clamp(Math.max(L0 + 0.08, c.rank.d === 6 ? 0.93 : 0), 0.3, 0.985), str: 0.74 + 0.4 * clamp(L0 + 0.1, 0, 1), color: c.boss.color, skin: '#eebf94', trait: c.boss.trait, pref: 'r', boss: true };
+    const t = c.t, L0 = lv(c.rank); if (t.i === t.rivalAt) return rivalCfg(); if (t.i === t.bossAt) return bossCfg();
     const base = L0 > 0.86 ? 0.84 + (L0 - 0.86) * 0.4 : L0, tgt = base + rr(-0.05, 0.03) + (t.n === 15 ? (t.i / 14 - 0.5) * 0.07 : 0) + (t.w - t.l) * 0.006;
-    if (!c.world || !c.world.length) return genFoe(tgt); t.met = t.met || []; const cand = c.world.filter(e => !t.met.includes(e.id)).sort((a, b) => Math.abs(a.lv - tgt) - Math.abs(b.lv - tgt)).slice(0, 5); if (!cand.length) return genFoe(tgt); const e = pick(cand); t.met.push(e.id); return stakeOf(foeFrom(e), e);
+    if (!c.world || !c.world.length) return genFoe(tgt); t.met = t.met || []; const cand = c.world.filter(e => !t.met.includes(e.id) && !t.race?.some(r=>r.wid===e.id && r.n===e.name)).sort((a, b) => Math.abs(a.lv - tgt) - Math.abs(b.lv - tgt)).slice(0, 5); if (!cand.length) return genFoe(tgt); const e = pick(cand); t.met.push(e.id); return stakeOf(foeFrom(e), e);
   }
   // Draw the opponent and prize once. Resuming a saved card keeps both intact.
   function drawOpponent() {
@@ -3254,6 +3526,125 @@ function mkCareer(api) {
     if(c.rank.d===6) f.kensho=1+Math.floor(Math.random()*3)+Math.floor((c.fans||0)/120)
       +(f.rival?3:0)+(f.boss?10:0)+(c.rank.n<=0?2:0)+(c.rank.n<=-2?4:0)+(t.i>=t.n-3?2:0);
     return f;
+  }
+  // The preference belongs to this card. A rehearsal uses a fresh simulation
+  // and never consumes the official draw, XP, injury rolls or rival promises.
+  const plans={
+    drive:{name:'First wave',cue:'Land two clean thrusts in rhythm',keys:['rhythm'],
+      detail:'Close the gap. Tap PUSH twice with a beat between hits. Keep both hands off the belt.',
+      trade:'Strength +4% · Recovery −10%',mods:{str:1.04,reg:.90}},
+    belt:{name:'Inside line',cue:'Settle one inside grip',keys:['anchor'],
+      detail:'Reach under his arm and wait for your inside grip to settle. Release your drive if the grip slips.',
+      trade:'Technique +5% · Balance −3%',mods:{tek:1.05,bal:.97}},
+    read:{name:'Second beat',cue:'Counter a miss or recover quickly',keys:['punish','recover'],
+      detail:'Sidestep a shove late, then tap PUSH during his miss. A quick recovery from a setup counts too.',
+      trade:'Balance +4% · Strength −4%',mods:{bal:1.04,str:.96}}
+  };
+  const planRanks=[[1,8,'First win'],[4,15,'Proven'],[10,25,'Signature']];
+  const signatureTell={
+    throw:'After a belt tug, ease off the drive before he turns.',
+    pullthrow:'A quick tug can lead into a pulling throw. Take a short step back.',
+    twist:'He likes one hand on the belt. Break it before he turns.',
+    lift:'If he rocks you back with both grips, step sideways.',
+    shove:'Watch for a shove after he raises your chin. Step off his line.',
+    trip:'When he stands you up, get your feet square before the trip.',
+    pull:'He wants you leaning after a thrust. Ease off before the pull.'
+  };
+  const planFor=t=>t?.corner && t.corner.day===t.i && t.corner.playoff===!!t.po &&
+    Object.hasOwn(plans,t.corner.id)?t.corner.id:null;
+  function planPlayer(id){
+    const p=pcfg();
+    if(id)for(const [key,m] of Object.entries(plans[id].mods))p[key]*=m;
+    return p;
+  }
+  function planLink(){
+    const id=planFor(c.t);
+    return `<button class="prep-link" data-a="c:corner">Bout plan · ${id?plans[id].name:'Balanced'}<small>${id?plans[id].cue:'Scout, choose a style or rehearse'}</small></button>`;
+  }
+  function planRecord(id){
+    const r=c.cornerBook?.[id]||{bouts:0,done:0,wins:0};
+    const next=planRanks.find(([n])=>r.wins<n);
+    const level=planRanks.filter(([n])=>r.wins>=n).length;
+    return `<span class="corner-record">${r.bouts?r.done+'/'+r.bouts+' goals · '+r.wins+' wins with goal':'Win with this goal to earn a stamp'}</span>
+      <span class="corner-ranks">${planRanks.map(([n,,rank],i)=>`<span class="${i<level?'earned':''}">${rank} · ${n}</span>`).join('')}</span>
+      ${next?`<small>${r.wins?next[0]-r.wins+' more for '+next[1]+' XP':'First stamp · +8 XP'}</small>`:''}`;
+  }
+  function cornerBook(){
+    return `<details class="bout-detail"><summary>My bout plans</summary>
+      ${Object.entries(plans).map(([id,p])=>`<section class="corner-log"><b>${p.name}</b>${planRecord(id)}</section>`).join('')}
+      <p class="small">Choose a plan on a tournament card. Win while meeting its goal to earn each award once.</p></details>`;
+  }
+  function corner(){
+    const t=c.t,f=t.po||t.opp;
+    if(!f)return tourCard();
+    const selected=planFor(t),p=selected&&plans[selected],sig=sigOf(f).sig;
+    const pick=f.study==='grab'?'drive':f.study==='thrust'?'belt':
+      f.arche==='pusher'||sig==='shove'?'read':f.arche==='belt'?'drive':'belt';
+    const scout=f.study==='grab'?'He has studied your belt work. Make him chase your hands.':
+      f.study==='thrust'?'He expects thrusts. Take an inside grip before he sets his feet.':
+      pick==='read'?'Let him start his drive. Step sideways just before he hits.':
+      pick==='drive'?'Keep him outside the belt with two measured thrusts.':
+      'Start low. Get your elbow underneath his before you reach.';
+    const book=c.cornerBook?.[selected],last=book?.last;
+    const portrait=f.rival?castFig('rival','neutral'):f.boss?castFig('boss','neutral'):opponentFigure(f);
+    show(`<div class="corner"><p class="eyebrow">${t.po?'Playoff':'Bout '+(t.i+1)+' of '+t.n} · ${c.name}</p>
+      <h2>In your corner</h2>
+      <section class="corner-scout">${cardArt([{...portrait,label:'',x:.5}],'hall')}<b>${f.name} · ${f.mass} kg</b>
+        <span>${TEMPER[temperOf(f)][0]}${sig?' · Watch for '+SIGN[sig]:''}</span>
+        <p>${scout}</p></section>
+      <p class="small pick-note">Coach’s pick · <b>${plans[pick].name}</b></p>
+      <div class="corner-picks">${Object.entries(plans).map(([id,plan])=>`<button aria-pressed="${id===selected}" data-a="c:stance:${id}">${plan.name}</button>`).join('')}</div>
+      <section class="corner-log">${p?`<strong>${p.cue}</strong>
+        <p>${p.detail}</p><b>${p.trade}</b>${planRecord(selected)}
+        ${last?`<small>Last outing · ${last.win?'Win':'Loss'} · ${last.done?'Goal met':'Goal missed'}</small>`:''}`:
+        '<strong>Balanced</strong><p>Keep your usual attributes, or pick a plan for this bout. Meet the goal and win to earn a stamp.</p>'}</section>
+      <div class="btns"><button class="primary" data-a="c:tour">Back to bout · ${p?p.name:'Balanced'}</button>
+        <button data-a="c:rehearse">Rehearse with a stablemate<small>He copies ${f.name}’s style. No fatigue or rewards.</small></button>
+        ${p?'<button data-a="c:stance:off">Reset to balanced</button>':''}</div>
+      <p class="small">Plans apply to this manual bout only. Auto bouts use your usual attributes.</p></div>`);
+  }
+  function cornerBout(practice){
+    const t=c.t,f=t.po||t.opp;
+    if(!f||c.pend)return tourCard();
+    const id=planFor(t),p=id&&plans[id];
+    c.pend={type:practice?'rehearsal':t.po?'playoff':'bout',corner:id};keep();
+    const o=bopt({label:t.po?'Championship playoff':rankName(c.rank)+' · '+(t.n===15?'Day ':'Bout ')+(t.i+1),
+      focus:p?{name:p.name,keys:p.keys,cue:p.cue}:null});
+    if(t.po)o.kensho=playoffPrize();
+    if(!practice)return api.bout(planPlayer(id),f,o);
+    const partner={...f,...sigOf(f),tmp:temperOf(f),name:'Training partner',rival:false,boss:false,
+      color:'#276473',trait:'leaf',kensho:0};
+    api.bout(planPlayer(id),partner,{...o,spar:true,rehearsal:true,drill:'_',kensho:0,label:'Rehearsal'});
+  }
+  function planDone(p,evidence){return p.keys.some(k=>evidence?.includes(k));}
+  function rehearsalResult(win,kim,evidence){
+    const id=c.pend.corner,p=id&&plans[id];
+    c.pend=null;keep();
+    if(!kim)return corner();
+    const met=p&&planDone(p,evidence),sig=sigOf(c.t.po||c.t.opp).sig;
+    show(`<p class="eyebrow">Practice · ${win?'Win':'Loss'} by ${kim}</p>
+      <h2>${p?(met?'Goal met':'Try a different angle'):'Rehearsal complete'}</h2>
+      <p>${p?(met?'You found the opening. Now see if it holds up in the ring.':p.detail):'Pick a plan if you want a specific goal.'}</p>
+      <section class="corner-scout"><b>Watch for ${SIGN[sig]||'the opening'}</b>
+      <p>${signatureTell[sig]||'Watch his shoulders as you meet.'}</p></section>
+      <p class="small">Your official bout is still waiting. Your record and condition are unchanged.</p>
+      <div class="btns"><button data-a="c:tour" class="primary">Return to bout</button>
+      <button data-a="c:corner">Review plan</button><button data-a="c:rehearse">Rehearse again</button></div>`);
+  }
+  function resolvePlan(win,kim,evidence,lines){
+    const id=c.pend?.corner;
+    if(!kim||!id||!Object.hasOwn(plans,id)||mute)return;
+    const plan=plans[id],done=planDone(plan,evidence);
+    const book=c.cornerBook||(c.cornerBook={});
+    const r=book[id]||(book[id]={bouts:0,done:0,wins:0});
+    r.bouts++; if(done)r.done++;
+    r.last={win,done};
+    if(!done){lines.push(plan.name+' · Goal missed. '+plan.detail);return;}
+    if(!win){lines.push(plan.name+' · Goal met. Win with it to earn a stamp.');return;}
+    r.wins++;
+    const award=planRanks.find(([n])=>n===r.wins);
+    if(award)xp(award[1],c.t.xq=c.t.xq||[]);
+    lines.push(plan.name+' · '+(award?award[2]+'! +'+award[1]+' XP.':'Goal met. '+r.wins+' wins with this plan.'));
   }
   function tourCard() {
     const t = c.t; if (!t) return hub(); if (t.po) return playoffCard(); if (t.i >= t.n) return tourEnd();
@@ -3279,10 +3670,10 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     <p class="match-stakes">${t.w === Math.floor(t.n / 2) ? 'Win today for a winning record.' : t.l === Math.floor(t.n / 2) ? 'A loss today seals a losing record.' : f.rival ? `Rivalry record · you ${c.rv[0]}–${c.rv[1]}` : f.boss ? `Against the prodigy · you ${c.bv[0]}–${c.bv[1]}` : f.rec ? `${f.name} enters at ${f.rec[0]}–${f.rec[1]}.` : STYLE[f.arche]}</p>
     <p class="small">${SCOUT[f.arche] || STYLE[f.arche]}</p>
     ${juniorRead(f)}
-    <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button></div>
+    <div class="btns"><button data-a="c:fight" class="primary">Step onto the ring</button>${planLink()}</div>
     ${c.shrine && c.shrine.stage === 'promise' ? `<p class="small"><b>The Fourth Final</b> · ${shrineObjective()}</p>` : ''}
     <details class="bout-detail"><summary>Form &amp; scouting</summary>
-    ${t.goal ? `<p class="small"><b>Stablemaster's goal:</b> ${t.goal.k === 'rival' ? 'beat ' + c.rival.name : t.goal.k === 'wins' ? `win ${t.goal.n} of ${t.n}` : 'win a bout with ' + GOALCAT[t.goal.c]}${(t.goal.k === 'wins' ? t.w >= t.goal.n : t.goal.k === 'rival' ? t.gr === 1 : t.gk && t.gk[t.goal.c] > 0) ? ' ✓' : ''}</p>` : ''}${f.wid != null ? (() => { const e = (c.world || []).find(x => x.id === f.wid); return e && e.yw + e.yl ? `<p class="small">You have met ${e.yw + e.yl} time${e.yw + e.yl > 1 ? 's' : ''}: ${e.yw}–${e.yl}${f.age ? ` · he is ${f.age}` : ''}</p>` : f.age ? `<p class="small">First meeting · he is ${f.age}</p>` : ''; })() : ''}${tale(f)}<p class="small">${f.rival ? `<b>Your rival.</b> Head to head ${c.rv[0]}–${c.rv[1]}. ` : f.boss ? `<b>The prodigy.</b> You against him: ${c.bv[0]}–${c.bv[1]}. ` : ''}${STYLE[f.arche]}</p><p class="small"><b>${TEMPER[temperOf(f)][0]}.</b> ${TEMPER[temperOf(f)][1]}</p>${(() => { const sg = sigOf(f); return sg.sig ? `<p class="small"><b>Signature:</b> ${SIGN[sg.sig]}, faster and harder than most. <b>Blind spot:</b> he reads ${SIGN[sg.weak]} badly.</p>` : ''; })()}${f.study ? `<p class="small"><b>He has studied you.</b> He reads your ${STUDY[f.study]} better than anything else. Beat him another way.</p>` : ''}${(() => { const e = f.wid != null && (c.world || []).find(x => x.id === f.wid && x.name === f.name); return e ? profileButton(e, 'tour') : ''; })()}
+    ${t.goal ? `<p class="small"><b>Stablemaster's goal:</b> ${t.goal.k === 'rival' ? 'beat ' + c.rival.name : t.goal.k === 'wins' ? `win ${t.goal.n} of ${t.n}` : 'win a bout with ' + GOALCAT[t.goal.c]}${(t.goal.k === 'wins' ? t.w >= t.goal.n : t.goal.k === 'rival' ? t.gr === 1 : t.gk && t.gk[t.goal.c] > 0) ? ' ✓' : ''}</p>` : ''}${f.wid != null ? (() => { const e = (c.world || []).find(x => x.id === f.wid && x.name === f.name); return e && e.yw + e.yl ? `<p class="small">You have met ${e.yw + e.yl} time${e.yw + e.yl > 1 ? 's' : ''}: ${e.yw}–${e.yl}${f.age ? ` · he is ${f.age}` : ''}</p>` : f.age ? `<p class="small">First meeting · he is ${f.age}</p>` : ''; })() : ''}${tale(f)}<p class="small">${f.rival ? `<b>Your rival.</b> Head to head ${c.rv[0]}–${c.rv[1]}. ` : f.boss ? `<b>The prodigy.</b> You against him: ${c.bv[0]}–${c.bv[1]}. ` : ''}${STYLE[f.arche]}</p><p class="small"><b>${TEMPER[temperOf(f)][0]}.</b> ${TEMPER[temperOf(f)][1]}</p>${(() => { const sg = sigOf(f); return sg.sig ? `<p class="small"><b>Signature:</b> ${SIGN[sg.sig]}, faster and harder than most. <b>Blind spot:</b> he reads ${SIGN[sg.weak]} badly.</p>` : ''; })()}${f.study ? `<p class="small"><b>He has studied you.</b> He reads your ${STUDY[f.study]} better than anything else. Beat him another way.</p>` : ''}${(() => { const e = f.wid != null && (c.world || []).find(x => x.id === f.wid && x.name === f.name); return e ? profileButton(e, 'tour') : ''; })()}
     </details>${raceHtml ? `<details class="bout-detail"><summary>Title race · ${raceLine}</summary>${raceHtml}</details>` : ''}<div class="btns"><button data-a="c:auto">Auto bout<small>Let it play out on your stats</small></button><button data-a="c:autoall">Auto the rest of the tournament</button>${c.inj ? `<button data-a="c:sit">Sit this one out<small>A loss by default. No risk to the injury.</small></button><button data-a="c:wd">Withdraw from the tournament<small>Every remaining bout is a loss. Heals 2 weeks.</small></button>` : ''}<button data-a="title">Save and leave</button></div>`);
   }
   function settle(win, lines, kim) {
@@ -3305,6 +3696,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   }
   function afterBout(win, kim, auto, evidence) {
     const t = c.t, f = t.opp, L = []; settle(win, L, kim);
+    if(!auto)resolvePlan(win,kim,evidence,L);
     const s = c.shrine;
     if (s && s.stage === 'promise' && s.promise === 1 && s.inside < 2 && !auto && evidence && evidence.includes('inside')) {
       s.inside++; L.push('The Fourth Final · Inside grip ' + s.inside + '/2.');
@@ -3318,22 +3710,44 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   }
   function autoAll() { const t = c.t, L = []; let s = ''; while (t.i < t.n) { if (!t.opp) t.opp = drawOpponent(); const r = autoBout(t.opp); s += r.win ? '○' : '●'; settle(r.win, L, r.kim); } if (mute) return; keep();
     show(`<p class="eyebrow">${bashoTxt()}</p><h2>${t.w}–${t.l}</h2><p class="marks">${s}</p>${L.length ? `<div class="help">${L.map(x => `<p>${x}</p>`).join('')}</div>` : ''}<div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
-  function sit() { const t = c.t; t.l++; t.i++; t.opp = null; keep(); show(`<p class="eyebrow">${t.n === 15 ? 'Day' : 'Bout'} ${t.i} of ${t.n}</p><h1 class="loss">Fusenpai</h1><p class="lede">A loss by default. You watch from the dressing room with ice on your ${PART[c.inj.part].toLowerCase()}. You are ${t.w}–${t.l}.</p><div class="btns"><button data-a="c:tour" class="primary">Next</button></div>`); }
-  function withdraw() { const t = c.t, L = []; t.l += t.n - t.i; t.i = t.n; t.opp = null; t.out = true; heal(2, L); keep(); show(`<p class="eyebrow">${bashoTxt()}</p><h2>Withdrawn</h2><p class="lede">The stablemaster files the papers. Every bout you miss goes down as a loss. You finish ${t.w}–${t.l}.</p>${L.length ? `<p class="small">${L.join(' ')}</p>` : ''}<div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
+  function defaultOpponent(t){
+    if(t.opp?.wid!=null)worldResult(t.opp,false,null,[],true);
+  }
+  function sit() { const t = c.t; defaultOpponent(t); t.l++; t.i++; t.opp = null; keep(); show(`<p class="eyebrow">${t.n === 15 ? 'Day' : 'Bout'} ${t.i} of ${t.n}</p><h1 class="loss">Fusenpai</h1><p class="lede">A loss by default. You watch from the dressing room with ice on your ${PART[c.inj.part].toLowerCase()}. You are ${t.w}–${t.l}.</p><div class="btns"><button data-a="c:tour" class="primary">Next</button></div>`); }
+  function withdraw() { const t = c.t, L = []; defaultOpponent(t); t.l += t.n - t.i; t.i = t.n; t.opp = null; t.out = true; heal(2, L); keep(); show(`<p class="eyebrow">${bashoTxt()}</p><h2>Withdrawn</h2><p class="lede">The stablemaster files the papers. Every bout you miss goes down as a loss. You finish ${t.w}–${t.l}.</p>${L.length ? `<p class="small">${L.join(' ')}</p>` : ''}<div class="btns"><button data-a="c:tour" class="primary">Continue</button></div>`); }
+  const playoffPrize=()=>c.rank.d===6?6:0;
   function playoffCard() {
     const t = c.t, f = t.po, p = pcfg();
     show(`<p class="eyebrow">${DIV[c.rank.d].name} championship</p><h2>Playoff</h2><p class="small">You and ${f.name} finished level at ${t.w}–${t.l}. One more bout decides it.</p><p class="small">Nobody leaves. The attendants sweep the ring twice and the two of you wait on opposite sides of the hall, not looking at each other. ${f.rival ? 'Of course it is him.' : 'You have watched him win all fortnight.'}</p>
     <div class="vs"><div><i style="background:${p.color}"></i><b>${c.name}</b><span>${p.mass} kg</span></div><em>vs</em><div><i style="background:${f.color}"></i><b>${f.name}</b><span>${f.mass} kg</span></div></div>
     ${f.rival?rivalCard(f):studyHint(f)}
-    <div class="btns"><button data-a="c:pfight" class="primary">Step onto the ring</button><button data-a="c:pauto">Auto bout</button></div>`);
+    <div class="btns"><button data-a="c:pfight" class="primary">Step onto the ring</button>${planLink()}<button data-a="c:pauto">Auto bout</button></div>`);
+  }
+  function drawPlayoff(t){
+    const leader=t.race?.find(row=>Object.keys(row.L).length===t.n-t.best);
+    if(leader?.k===1 && !(c.rival.out>0))return rivalCfg();
+    if(leader?.k===2 && c.boss && !c.boss.ret)return bossCfg();
+    if(leader?.wid!=null){
+      const e=c.world?.find(x=>x.id===leader.wid && x.name===leader.n);
+      if(e)return foeFrom(e);
+    }
+    // Legacy brackets may only have a name. Don't guess a roster identity.
+    if(!leader && !(c.rival.out>0) && Math.random()<.5)return rivalCfg();
+    const f=t.w>=12 && c.rank.d===6?foe(11+Math.floor(Math.random()*4)):genFoe(lv(c.rank)+.05);
+    if(leader?.k===0)f.name=leader.n;
+    return f;
   }
   function tourEnd() {
     const t = c.t, d = c.rank.d;
     if (t.yu == null) {
       t.yu = 0;
       if (d >= 1 && !t.out) {
-        if (t.n === 7) { if (t.w === 7) { if (d === 2 || Math.random() < 0.35) { t.po = !(c.rival.out > 0) && Math.random() < 0.5 ? rivalCfg() : genFoe(lv(c.rank) + 0.04); { const ld = t.race && t.race.find(r => Object.keys(r.L).length === t.n - t.best); if (ld && t.po) { if (ld.k === 1 && !(c.rival.out > 0)) t.po = rivalCfg(); else if (!t.po.rival && ld.k === 0) t.po.name = ld.n; } } keep(); return playoffCard(); } t.yu = 1; } }
-        else if (t.w > t.best) t.yu = 1; else if (t.w === t.best) { t.po = !(c.rival.out > 0) && Math.random() < 0.6 ? rivalCfg() : t.w >= 12 && c.rank.d === 6 ? foe(11 + Math.floor(Math.random() * 4)) : genFoe(lv(c.rank) + 0.05); { const ld = t.race && t.race.find(r => Object.keys(r.L).length === t.n - t.best); if (ld && t.po) { if (ld.k === 1 && !(c.rival.out > 0)) t.po = rivalCfg(); else if (!t.po.rival && ld.k === 0) t.po.name = ld.n; } } keep(); return playoffCard(); } else if (t.w === t.best - 1) t.yu = 2;
+        const short=t.n===7;
+        if(t.w===t.best && (!short || d===2 || Math.random()<.35)){
+          t.po=drawPlayoff(t); keep(); return playoffCard();
+        }
+        if(t.w>=t.best)t.yu=1;
+        else if(!short && t.w===t.best-1)t.yu=2;
       }
     }
     wrap();
@@ -3342,7 +3756,13 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
   function playoffDone(win,kim) {
     const t=c.t, lines=[];
     if(t.po?.rival){ recordRival(win,kim,lines,true); t.poRival=win?1:2; t.poNotes=lines; }
+    else if(t.po?.boss)c.bv[win?0:1]++;
     else if(t.po?.wid!=null)worldResult(t.po,win,kim,lines);
+    if(!t.poRival && lines.length)(t.xq ||= []).push(['Playoff',t.po.name,lines.join('¶')]);
+    if(win && playoffPrize()){
+      c.coins+=playoffPrize();
+      (t.xq ||= []).push(['Playoff','Prize envelopes','Six sponsors backed the deciding bout. +6 coins.']);
+    }
     t.po=null; t.yu=win?1:2; c.pend=null; fatg(2); keep(); wrap();
   }
   function wrap() {
@@ -3537,7 +3957,7 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     sync();
     if (c && c.pend && c.pend.type === 'term') { c.pend = null; keep(); } // a term bout that was interrupted never counts
     // Abandoned sessions leave the week unspent and any official opponent on the card.
-    if (c?.pend?.type === 'morning' || (a==='open' && ['spar','drill','shrine','school','bout','playoff'].includes(c?.pend?.type))) { c.pend = c.plan = null; keep(); }
+    if (c?.pend?.type === 'morning' || (a==='open' && ['spar','drill','shrine','school','bout','playoff','rehearsal'].includes(c?.pend?.type))) { c.pend = c.plan = null; keep(); }
     if (a === 'open') return hub(); if (a === 'prol') return prologue(); if (a === 'prolskip') return afterPrologue(null); if (a === 'pick') { if (!draft) return intro(); return pickStable(); } if (a === 'names') return pickName();
     if (c && a === 'school' && c.school != null && c.school < SCHOOL.length) { const L = SCHOOL[c.school]; c.pend = { type: 'school' }; keep(); return api.bout(pcfg(), L.real ? { name: 'Junior stablemate', arche: 'pusher', mass: Math.round(c.kg + 4), skill: 0.14, str: 0.72, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' } : { name: 'Drill partner', arche: 'dummy', mass: Math.round(c.kg + 8), skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }, bopt({ spar: true, school: 1, drill: L.drill || '_', goal: L.goal, dummy: L.dummy, label: L.n, how: L.h })); }
     if (c && a === 'schoolskip' && c.school != null) { c.school = SCHOOL.length; keep(); return hub(); }
@@ -3595,10 +4015,19 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
     if (a === 'enter') { if (c.wk <= 4) return hub(); return enter(); }
     if (!c.t) return hub();
     if (a === 'tour') return tourCard();
-    if (a === 'fight') { c.pend = { type: 'bout' }; keep(); return api.bout(pcfg(), c.t.opp, bopt({ label: rankName(c.rank) + ' · ' + (c.t.n === 15 ? 'Day ' : 'Bout ') + (c.t.i + 1) })); }
+    if(a==='corner')return corner();
+    if(a.startsWith('stance:')){
+      const id=a.slice(7);
+      if(!c.pend&&(c.t.opp||c.t.po)&&(Object.hasOwn(plans,id)||id==='off')){
+        c.t.corner=id==='off'?null:{id,day:c.t.i,playoff:!!c.t.po};keep();
+      }
+      return corner();
+    }
+    if(a==='rehearse')return cornerBout(true);
+    if(a==='fight')return cornerBout(false);
     if (a === 'auto') { const r = autoBout(c.t.opp); return afterBout(r.win, r.kim, true); }
     if (a === 'autoall') return autoAll(); if (a === 'sit' && c.inj) return sit(); if (a === 'wd' && c.inj) return withdraw();
-    if (a === 'pfight' && c.t.po) { c.pend = { type: 'playoff' }; keep(); return api.bout(pcfg(), c.t.po, bopt({ label: 'Championship playoff', kensho: c.rank.d === 6 ? 6 : 0 })); }
+    if (a === 'pfight' && c.t.po) return cornerBout(false);
     if (a === 'pauto' && c.t.po) return autoPlayoff();
     hub();
   }
@@ -3610,6 +4039,11 @@ ${c.inj || c.fat > 65 ? `<div class="chips">${c.inj ? `<span class="bad">${PART[
       return doWeek(null);
     }
     if (ty === 'shrine') return shrineResult(win, kim);
+    if(ty==='rehearsal')return rehearsalResult(win,kim,evidence);
+    if(ty==='playoff'&&c.pend.corner){
+      const notes=[];resolvePlan(win,kim,evidence,notes);
+      if(notes.length)(c.t.xq||(c.t.xq=[])).push(['Playoff','Your bout plan',notes.join('¶')]);
+    }
     if (ty === 'term') return termDone(used); if (ty === 'school') return schoolDone(win, used);if (ty === 'drill') return doWeek(null, used); if (ty === 'spar') return doWeek(win, false, evidence); if (ty === 'playoff') { const notes = [], q = c.t.xq = c.t.xq || []; learnFromBout(evidence, notes, q); if (notes.length) q.push(['Playoff', 'On the clay', notes.join('¶')]); return playoffDone(win,kim); } if (ty === 'bout') return afterBout(win, kim, false, evidence); return hub();
   }
   sync();
@@ -3877,7 +4311,7 @@ function boot() {
     { name: 'Tokyo · September', wall: ['#2a1408', '#4a2a12', '#1a0c06'], ban: ['#d9482e', '#e8b93a', '#8a5a2b'], coat: ['#d9482e', '#8a5a2b', '#c9a227', '#4b3a2a', '#6a4a3a'], acc: 'maple', tint: 'rgba(255,170,90,0.06)' },
     { name: 'Fukuoka · November', wall: ['#2a0f1a', '#4a1a2a', '#16080e'], ban: ['#6b3fa0', '#c0392b', '#e8b93a'], coat: ['#6b3fa0', '#2d3142', '#7a2d2d', '#c9a227', '#3a2a44'], acc: 'lantern', tint: 'rgba(255,120,120,0.05)' }];
   // after the bout nobody celebrates: both men go back to their sides and bow, the loser leaves, and the winner squats while the referee brings the envelopes on his fan
-  const K0 = 2.7, nEnv = () => VEN >= 0 ? Math.max(1, BOUT.kensho || 0) : 0, kenEnd = () => (nEnv() > 0 ? 6.6 : 4.4);
+  const K0 = 2.7, nEnv = () => VEN >= 0 ? Math.max(0, BOUT.kensho || 0) : 0, kenEnd = () => (nEnv() > 0 ? 6.6 : 4.4);
   let VEN = 0, BOUT = { div: 6, n: 1, kensho: 0 }, ken = null, gyRobe = '#3c5a8c';
   const GYR = [['#2e9e5b', '#16161a'], ['#2e9e5b', '#fbf6ea'], ['#d7263d', '#fbf6ea'], ['#e8532b', '#e8532b'], ['#6a3fa5', '#6a3fa5']]; // rosettes and tassels by referee rank
   const gyRank = () => BOUT.boss || BOUT.n <= -3 ? 4 : BOUT.div === 6 && BOUT.n <= 0 ? 3 : BOUT.div === 6 ? 2 : BOUT.div === 5 ? 1 : 0;
@@ -5026,7 +5460,7 @@ function boot() {
   function netLeave() { try { if (net.nr) net.nr.leave(); } catch (e) { } Object.assign(net, { hq: [], hh: [], fh: [], rtt: null, lastPe: 0, hpt: 0, grt: 0, role: null, nr: null, ranked: false, requeue: null, rating: null, standing: null, peerT: 0, score: [0, 0], announcedBout: -1, hostReady: false, guestReady: false, acts: [], seq: 0, lastSeq: 0, gbid: -1, seenEv: 0, evBuf: [], qR: null, inp: null, resShown: false, lobby: false }); }
   function netLost() { const was = net.role; netLeave(); g = null; phase = 'title'; skipBtn.hidden = true; show(`<h2>Match over</h2><p class="lede">${was === 'guest' ? 'The host' : 'Your opponent'} left, or the connection dropped.</p><div class="btns"><button data-a="online" class="primary">Back to head to head</button><button data-a="title">Title</button></div>`); }
   function prepW(w) { w.wide = clamp(1 + (w.mass - 135) / 420, 0.9, 1.14) * (w.wideK || 1); w.shp = w.shp || { belly: 1, chest: 1, leg: 1, tall: 1 }; w.shp = frameArt(w.shp,w.frameShape); w.sek = true; w.skinD = shade(w.skin, -0.16); w.skinL = shade(w.skin, 0.25); w.colD = shade(w.color, -0.3); w.colL = shade(w.color, 0.22); }
-  function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), mine=lookCfg(), me=cfgOf({nm:mine.name,lk:peerLook(mine),pref:save.pref}); mode = 'online'; g = newGame(hostCfg, net.ranked ? net.selfCfg : me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 0 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
+  function guestInit(o, s) { hide(); const hostCfg = cfgOf(o.presence), mine=lookCfg(), me=cfgOf({nm:mine.name,lk:peerLook(mine),pref:save.pref}); mode = 'online'; g = newGame(hostCfg, net.ranked ? net.selfCfg : me); P = g.a; E = g.b; prepW(P); prepW(E); fx = []; dec = null; banner = null; rec = []; sk = null; VEN = clamp(+s.ven | 0, 0, 5); BOUT = { div: 6, n: 1, kensho: 1 }; net.seenEv = 0; net.resShown = false; phase = 'walk'; skipBtn.textContent = 'Leave match'; skipBtn.hidden = false; sfx.taiko(0.8); say(hostCfg.name + ' vs ' + me.name, 'Head to head', 1.6); }
   function guestTick() {
     const o = other(); if (!o) { if (net.peerT && time - net.peerT > 5) netLost(); return; } net.peerT = time;
     if (o.presence.pt && o.presence.pt !== net.hpt) { net.hpt = o.presence.pt; net.hptAt = Date.now(); } net.grt = +o.presence.rt || 0;
@@ -5757,7 +6191,7 @@ function boot() {
     clipStop(); clipReset(); clipBtn.hidden = true; hide(); if (mode !== 'career') cb = null; phase = 'walk'; vsLayout = mode === 'versus'; resize(); let f = mode === 'practice' ? (lesson && LESSON[lesson.i].foe ? LESSON[lesson.i].foe : { name: 'Keiko-kun', arche: 'dummy', mass: 130, skill: 0.2, str: 0.8, color: '#8d99ae', skin: '#f3c9a0', pref: 'r' }) : cb ? cb.e : foe(foeIdx, fseed());
     if (mode === 'online' && net.gcfg) f = Object.assign({}, net.gcfg);
     if (mode === 'versus') f = Object.assign({}, f, { name: 'Player 2', arche: 'human', skill: 1, str: 1, mass: 135, color: f.color === lookCfg().color ? '#2f6fb0' : f.color });
-    if (mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar) && save.diff != null && save.diff !== 1) f = Object.assign({}, f, save.diff === 0 ? { skill: (f.skill || 0.5) * 0.72, str: (f.str || 1) * 0.92 } : { skill: Math.min(0.99, (f.skill || 0.5) + 0.14), str: (f.str || 1) * 1.06 });
+    if (mode !== 'practice' && mode !== 'versus' && mode !== 'online' && (!cb?.o.spar || cb.o.rehearsal) && save.diff != null && save.diff !== 1) f = Object.assign({}, f, save.diff === 0 ? { skill: (f.skill || 0.5) * 0.72, str: (f.str || 1) * 0.92 } : { skill: Math.min(0.99, (f.skill || 0.5) + 0.14), str: (f.str || 1) * 1.06 });
     rec = []; rp = null; const comp = rematch && mode !== 'online' && P ? P.comp : 0.5;
     g = newGame(cb && !cb.o.term ? cb.p : Object.assign({}, PLAYER, lookCfg(), { pref: save.pref }), f); P = g.a; E = g.b; prints.length = 0; P.comp = comp; E.comp = 0.5; if (P.stMax) P.st = P.stMax; fx = []; dec = null; ptr.clear(); slowT = 0;
     P.x = -1.5; E.x = 1.5; skipBtn.hidden = true; hitStop = 0;
@@ -5769,7 +6203,7 @@ function boot() {
     if (mode === 'practice') { skipBtn.textContent = 'Exit practice'; skipBtn.hidden = false; }
     if (cb) { cb.used = 0; cb.evidence = new Set(); if (!cb.o.term && cb.o.drill !== '_') g.drillId = cb.o.drill; if (cb.o.drill) { skipBtn.textContent = 'End drill'; skipBtn.hidden = false; } }
     GY.x = 0; GY.y = -1.5;
-    { const sp2 = mode === 'practice' || (cb && cb.o.spar); VEN = sp2 ? -1 : cb && cb.o.basho != null ? cb.o.basho : mode === 'basho' ? (save.bv || 0) % 6 : Math.floor(Math.random() * 6); BOUT = sp2 ? { div: 0, n: 9, kensho: 0 } : cb ? { div: cb.o.div != null ? cb.o.div : 6, n: cb.o.n != null ? cb.o.n : 1, kensho: cb.o.kensho || 0, boss: !!f.boss } : mode === 'basho' ? { div: 6, n: foeIdx >= 11 ? -2 : 1, kensho: 2 + Math.floor(foeIdx / 2) + (foeIdx >= 12 ? 6 : 0) } : { div: 6, n: 1, kensho: Math.floor(Math.random() * 5) }; gyRobe = ['#3c5a8c', '#6b2a2a', '#2f5a45', '#5a4a7a', '#8a6a2a', '#2a4a6a', '#7a3a5a'][Math.floor(Math.random() * 7)]; }
+    { const sp2 = mode === 'practice' || (cb && cb.o.spar); VEN = sp2 ? -1 : cb && cb.o.basho != null ? cb.o.basho : mode === 'basho' ? (save.bv || 0) % 6 : Math.floor(Math.random() * 6); BOUT = sp2 ? { div: 0, n: 9, kensho: 0 } : cb ? { div: cb.o.div != null ? cb.o.div : 6, n: cb.o.n != null ? cb.o.n : 1, kensho: cb.o.kensho || 0, boss: !!f.boss } : mode === 'basho' ? { div: 6, n: foeIdx >= 11 ? -2 : 1, kensho: 2 + Math.floor(foeIdx / 2) + (foeIdx >= 12 ? 6 : 0) } : { div: 6, n: 1, kensho: mode === 'online' ? 1 : Math.floor(Math.random() * 5) }; gyRobe = ['#3c5a8c', '#6b2a2a', '#2f5a45', '#5a4a7a', '#8a6a2a', '#2a4a6a', '#7a3a5a'][Math.floor(Math.random() * 7)]; }
     if (cb?.o.morning) return morningStart(cb.o.morning,cb.o.scores||[],cb.o.tier||0);
     const goRit = () => {
     if (save.ritual && !rematch && mode !== 'practice' && mode !== 'versus' && mode !== 'online' && !(cb && cb.o.spar)) { phase = 'ritual'; rit = { i: 0, steps: ['shiko', 'shiko', 'salt', 'clap'], q: [], v: 0, hold: false, wait: 0, downs: [] }; skipBtn.textContent = 'Skip ritual'; skipBtn.hidden = false; say(f.name, 'approaches the ring', 1.6); sfx.clack(); }
@@ -5872,7 +6306,7 @@ function boot() {
     if (mode === 'online' && net.role === 'host') { phase = 'result'; onlineResult(d); later(replayBtn, 30); return; }
     if (mode === 'versus') { phase = 'result'; save.vs = save.vs || [0, 0]; save.vs[win ? 0 : 1]++; store(); show(`<p class="eyebrow">Two players · ${save.vs[0]}–${save.vs[1]}</p><h1 class="${win ? 'win' : 'loss'}">${win ? 'Player 1' : 'Player 2'} wins</h1><p class="kim"><i>${KIM[d.kim][0]}</i><b>${d.kim}</b><span>${KIM[d.kim][1]}</span></p><div class="btns"><button data-a="vsagain" class="primary">Rematch</button><button data-a="title">Done</button></div>`); later(replayBtn, 30); return; }
     if (mode === 'practice') { if (lesson && LESSON[lesson.i] && LESSON[lesson.i].out) { if (win && d.L.loseHow === 'out') { lessonNext(); return; } say('Try again', 'Drive him OUT of the ring', 1.2); } if (lesson && !LESSON[lesson.i]) return; sk = null; startBout(true); return; }
-    if (win) save.book[d.kim] = 1;
+    if (win && !cb?.o?.rehearsal) save.book[d.kim] = 1;
     if (mode === 'career') { store(); phase = 'result'; skipBtn.hidden = true; career.result(win, d.kim, cb && cb.used, cb && Array.from(cb.evidence || [])); replayBtn(); return; }
     if (mode === 'basho') { if (win) save.w++; else save.l++; save.day++; }
     store(); phase = 'result'; later(replayBtn, 30);
@@ -6140,6 +6574,8 @@ function boot() {
   }
   function events() {
     recordExchange();
+    if(cb?.o.focus && P.state==='stand' && ['l','r'].some(k=>hand(P,k).pos==='in'&&gripReady(P,k)))
+      cb.evidence.add('anchor');
     if (net.role === 'host' && mode === 'online') for (const e of g.ev) { net.evBuf.push({ i: ++net.evId, t: e.t, s: e.w === P ? 'a' : 'b', v: e.v != null ? r3(e.v) : undefined, n: e.name, k: e.k, c: e.sp ? r3(e.sp.charge || 0) : undefined, p: e.sp ? e.sp.t : undefined }); if (net.evBuf.length > 14) net.evBuf.shift(); }
     for (const e of g.ev) {
       const w = e.w;
@@ -6590,12 +7026,62 @@ function boot() {
     const dx = tx - GY.x, dy = ty - GY.y, d = hyp(dx, dy), sp = Math.min(3.4, d * 5); if (d > 0.01) { GY.x += dx / d * sp * dt; GY.y += dy / d * sp * dt; } if (g && phase === 'bout') { for (let it = 0; it < 2; it++) { for (const w of [P, E]) { const ex = GY.x - w.x, ey = GY.y - w.y, e = hyp(ex, ey) || 0.01; if (e < 0.9) { GY.x = w.x + ex / e * 0.9; GY.y = w.y + ey / e * 0.9; } } const r2 = hyp(GY.x, GY.y), lim = R + 0.25; if (r2 > lim) { GY.x *= lim / r2; GY.y *= lim / r2; } } }
     GY.mv = lerp(GY.mv, clamp(sp / 1.6, 0, 1), 0.2);
   }
-  function gyoji() {
+  // Drive the whole presentation from the existing three clacks and coin cue.
+  // Only the render pose carries these targets, never a fighter or a snapshot.
+  function prizeMotion(){
+    if(phase!=='decision'||!dec?.shown||dec.d.rematch||!nEnv())return null;
+    const w=dec.d.W;
+    if(!w?.happy||w.state!=='stand')return null;
+    const t=time-w.happyT, take=kenEnd()-1, start=K0+.5;
+    if(t<K0)return null;
+    const ramp=(a,b,v=t)=>{const x=clamp((v-a)/(b-a),0,1);return x*x*(3-2*x);};
+    const beat=(t-start)*3/(take-start);
+    // Lift slowly between cuts, then settle the open hand on each downbeat.
+    const pulse=b=>ramp(b-.26,b,beat)*(1-ramp(b+.06,b+.52,beat));
+    const cut=pulse(0)+pulse(1)+pulse(2);
+    const across=-1+2*ramp(.1,.78,beat)-ramp(1.1,1.78,beat);
+    const sink=ramp(K0,start)*(1-ramp(take+.55,kenEnd()));
+    const bow=ramp(take+.16,take+.42)*(1-ramp(take+.5,take+.85));
+    const receive=ramp(take-.44,take-.04), tuck=ramp(take+.04,take+.41);
+    return {cut,across,sink,bow,receive,tuck,held:t>=take,
+      offer:ramp(K0,start)*(1-ramp(take+.12,take+.68)),
+      visible:ramp(K0+.14,K0+.34), lift:ramp(K0,K0+.31),
+      open:ramp(K0,start-.12)*(1-.76*ramp(take-.08,take+.09)),
+      nod:(.12*sink+.09*cut+.36*bow)*(reducedEffects()?.55:1)};
+  }
+  function drawPrize(q,rendered){
+    if(!q.visible)return;
+    const w=dec.d.W,p=w.pose,u=.2*S;
+    const pt=!q.held?q.fan:rendered?p.palms.r:bodyPoint(handPt(w,w===P?E:P,'r'),p);
+    ctx.save();ctx.globalAlpha*=q.visible;ctx.translate(pt.x,pt.y);
+    ctx.rotate(lerp(q.angle,-w.side*.11,q.tuck));
+    ctx.scale(u,u);
+    // A single stack stays on the gunbai until the wrist closes on it.
+    ctx.lineWidth=.065;ctx.strokeStyle='#53283a';
+    for(let i=Math.min(5,nEnv())-1;i>=0;i--){
+      ctx.fillStyle=i?'#efcb8a':'#fff9e6';
+      ctx.fillRect(-.66,.09*i-.37,1.32,.74);
+      ctx.strokeRect(-.66,.09*i-.37,1.32,.74);
+    }
+    ctx.fillStyle='#b22632';ctx.fillRect(-.66,-.06,1.32,.12);
+    ctx.fillRect(-.065,-.37,.13,.74);
+    ell(0,0,.145,.145,'#ffca53','#9b4121',.044);
+    ctx.restore();
+  }
+  function gyoji(prize) {
     if (VEN < 0) return; // no referee in the practice ring
     const calling = gySay && time < gySay.until, rk = gyRank(), RC = GYR[rk], robe = rk === 4 ? '#5a2a86' : gyRobe;
     const p = proj(GY.x, GY.y, 0), u = S * 0.2, decided = dec && dec.shown && dec.d.W, side = decided ? (dec.d.W.x < (dec.d.L ? dec.d.L.x : 0) ? -1 : 1) : 1;
     const bob = (calling ? Math.abs(Math.sin(time * 16)) * u * 0.25 : Math.sin(time * 2) * u * 0.05) + Math.abs(Math.sin(time * 15)) * u * 0.45 * GY.mv;
     let tilt = Math.sin(time * 2) * 0.1 - 0.2; if (phase === 'shikiri' || (phase === 'bout' && !P.launched)) tilt = -1.0 + Math.sin(time * 1.5) * 0.04; if (decided) tilt = -1.2;
+    if(prize){
+      tilt=lerp(tilt,-.15,prize.offer);
+      // Leave room between the referee and a heavyweight's knees.
+      p.x-=side*S*(prize.lift*(dec.d.W.rad*1.8-.38)+.12*prize.tuck);
+      const c=Math.cos(tilt),s=Math.sin(tilt);
+      prize.angle=side*tilt;
+      prize.fan={x:p.x+side*u*(.7+2.25*c+.35*s),y:p.y-bob+u*(-2+2.25*s-.35*c)};
+    }
     ell(p.x, p.y, u * 1.2, u * 0.42, 'rgba(0,0,0,0.22)');
     const y = p.y - bob, step = Math.sin(time * 15) * u * 0.25 * GY.mv;
     // feet: white split-toe socks from Juryo up, bare feet and bare shins below
@@ -6674,7 +7160,6 @@ function boot() {
     ell(cord,1.04,.1,.1,'#edb966');
     for(let i=-1;i<=1;i++)hallLine(cord,1.08,cord+i*.1,1.42,RC[0],.074);
     ctx.restore();
-    if (decided && dec.d.W && nEnv() > 0 && time - (dec.d.W.happyT || 0) > K0 + 0.2 && time - (dec.d.W.happyT || 0) < kenEnd() - 1.0) { ctx.fillStyle = '#fff'; ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; for (let i = 0; i < Math.min(6, 1 + BOUT.kensho); i++) { ctx.fillRect(u * 1.8 + i * 3, -u * 0.5 - i * 2, u * 0.9, u * 0.5); ctx.strokeRect(u * 1.8 + i * 3, -u * 0.5 - i * 2, u * 0.9, u * 0.5); } }
     ctx.restore();
     if(calling) {
       ctx.save();
@@ -6770,7 +7255,7 @@ function boot() {
     const follow=smooth((u-.21)/.53)*(1-smooth((o.fallT-.25)/.85));
     return {side,turn,shoulder,hold,pull,follow};
   }
-  function pose(w, o) {
+  function pose(w, o, prize=null) {
     const b = proj(w.x, w.y, 0), br = w.rad * S * 1.16 * (1 + 0.085 * clamp(w.y / 2.275, -1.2, 1.2)), h = w.h, stroke = strokeAt(w, o);
     const carry=throwCarry(w,o);
     const entryAge = g && w.launched ? g.t - w.launchT : -1;
@@ -6840,9 +7325,14 @@ function boot() {
         if (k === 'sori') c_y += a * br * 0.25; if (k === 'crush') { c_x += w.anim.s * a * br * 0.45; c_y += a * br * 0.25; } } }
     if (w.outT && w.state === 'stand') { const e = Math.min(1, (time - w.outT) / 0.8), sg3 = w.nx >= 0 ? 1 : -1, big = w.outBig ? 2.6 : 1; rot -= 0.35 * Math.sin(Math.PI * Math.min(1, e * 1.4)) * sg3 * (w.outBig ? 1.5 : 1); c_y -= Math.abs(Math.sin(e * Math.PI * (w.outBig ? 1 : 2))) * br * 0.18 * big * (1 - e * 0.5); c_y += e * br * 0.25; if (e >= 1 && time - w.outT > 1.6) rot += 0.35 * sg3; }
     if (phase === 'decision' && dec && dec.shown && dec.t > 1.9 && w === dec.d.L && w.state === 'stand') { const e = clamp((dec.t - 1.9) / 0.4, 0, 1) * clamp((3.3 - dec.t) / 0.3, 0, 1); rot += 0.42 * e * sgF; c_y += br * 0.12 * e; }
-    if (w.happy && time - (w.happyT || 0) > K0) { const ht = time - w.happyT; if (ht < kenEnd()) c_y += br * 0.34 * Math.min(1, (ht - K0) * 3.5) * Math.min(1, (kenEnd() - ht) * 3.5); }
-    if (w.bowK) { const sgb = Math.cos(w.face) >= 0 ? 1 : -1; rot += 0.5 * w.bowK * sgb; c_y += br * 0.1 * w.bowK; } // jump, then squat for the envelopes, then stand tall
-    const p = { b, br, fx: fx_, fy, rx, ry, sqx, sqy, cx: c_x, cy: c_y, hr: br * RIKISHI_HEAD, settle, rot, aK, aA, sgF, stroke, hipX, hipY, carry };
+    if(prize){
+      // Lower the hips over planted feet and hinge the trunk above the belt.
+      c_y+=br*(.52*prize.sink+.04*prize.cut+.09*prize.bow);
+      rot+=fx_*prize.nod;
+      c_x-=fx_*br*(.11*prize.sink+.65*prize.nod);
+    }else if (w.happy && time - (w.happyT || 0) > K0) { const ht = time - w.happyT; if (ht < kenEnd()) c_y += br * 0.34 * Math.min(1, (ht - K0) * 3.5) * Math.min(1, (kenEnd() - ht) * 3.5); }
+    if (w.bowK) { const sgb = Math.cos(w.face) >= 0 ? 1 : -1; rot += 0.5 * w.bowK * sgb; c_y += br * 0.1 * w.bowK; }
+    const p = { b, br, fx: fx_, fy, rx, ry, sqx, sqy, cx: c_x, cy: c_y, hr: br * RIKISHI_HEAD, settle, rot, aK, aA, sgF, stroke, hipX, hipY, carry, prize };
     // Set the chin into the shoulders as the knees flex. A small forward
     // reach leads the charge without moving either wrestler's contact hull.
     const tuck=clamp((.57-h)*1.6,0,1);
@@ -6913,7 +7403,24 @@ function boot() {
     const flail = (sp2, amp) => ({ x: sh.x + s * br * 0.6 * Math.cos(time * sp2 + s * 2), y: sh.y - br * amp + Math.sin(time * sp2 + s) * br * 0.35 });
     if (w.state === 'fall') { const fk = w.fallKind, t = Math.min(1, w.fallT / 0.32); if (fk === 'face' || fk === 'knee') return { x: sh.x + (w.faceSg || 1) * br * 0.9, y: sh.y + br * 0.3 * t }; if (t >= 1) return { x: sh.x + s * br * 0.7, y: sh.y - br * 0.2 }; return flail(14, 0.4); }
     if (w.outT) return time - w.outT > 1.6 ? { x: sh.x + fw * br * 0.2, y: sh.y + br * 0.85 } : flail(16, 0.7);
-    if (w.happy && time - (w.happyT || 0) > K0 && time - w.happyT < kenEnd() && k === 'r') { const ke = kenEnd(), one = nEnv() === 0, ph = Math.min(0.999, (time - w.happyT - K0 - 0.5) / (one ? 0.5 : ke - K0 - 1.5)) * (one ? 0.34 : 1); if (ph < 0) return { x: sh.x + fw * br * 0.5, y: sh.y + br * 0.5 }; if (!one && time - w.happyT > ke - 1.0) return { x: sh.x + fw * br * 0.9, y: sh.y + br * 0.1 }; const stp = Math.min(2, Math.floor(ph * 3)), dxs = [-0.35, 0.35, 0][stp]; return { x: sh.x + fw * br * 0.75 + dxs * br, y: sh.y + br * (0.05 + 0.4 * Math.abs(Math.sin(ph * 3 * Math.PI))) }; } // three chops: left, right, centre
+    if(p.prize){
+      const a=p.prize, dir=w.side;
+      const rest={x:sh.x+s*br*.55*(p.fy>-.2?1:.4)+fw*br*.1,y:sh.y+br*.62};
+      if(k==='l')return lp(rest,{x:p.cx+dir*.5*br,y:p.cy+br*(.65-.31*p.ry)},a.sink);
+      const cut={x:p.cx+dir*br*(1.12+.16*a.cut+.15*a.across),
+        y:sh.y+br*(-.34+.8*a.cut+.18*a.across*p.ry)};
+      const carry={x:p.cx+dir*br*1.12,y:sh.y+br*.52};
+      const reach=lp(lp(rest,cut,a.lift),bodyPoint(a.fan,p,true),a.receive);
+      return lp(reach,carry,a.tuck);
+    }
+    if(w.happy&&!nEnv()&&k==='r'){
+      const t=time-w.happyT-K0;
+      if(t>0&&t<kenEnd()-K0){
+        if(t<.5)return {x:sh.x+fw*br*.5,y:sh.y+br*.5};
+        const beat=Math.min(.999,(t-.5)/.5)*1.02;
+        return {x:sh.x+br*(fw*.75+(beat<1?-.35:.35)),y:sh.y+br*(.05+.4*Math.abs(Math.sin(beat*Math.PI)))};
+      }
+    }
     if (w.happy) { if (time - (w.happyT || 0) > 1.3) return { x: sh.x + s * br * 0.55 * (p.fy > -0.2 ? 1 : 0.4) + fw * br * 0.1, y: sh.y + br * 0.62 }; return { x: sh.x + s * br * 0.5, y: sh.y + br * 0.55 }; }
     if (w.leg > 0) return p.hip(k);                                                                           // hands on knees for the stomp
     if (w.saltT > 0 && k === 'r') { const e = Math.sin(Math.PI * (1 - w.saltT / 0.4)); return { x: idle.x + fw * br * 0.9 * e, y: idle.y - br * 1.5 * e }; }
@@ -7933,7 +8440,7 @@ function boot() {
       limb(a,j,b,depth,br*.32*(w.shp ? .55+.45*w.shp.chest : 1),col,gc,false,w);
       const pin=k===w.pin&&g&&g.t<w.pinUntil;
       const push=active&&['both','nape','chin','chest'].includes(stroke.profile.target);
-      const open=gc||!w.launched?0:carrying?Math.sin(Math.PI*p.carry.hold):pin?1:push?clamp(.86*drive+.51*stroke.shoulder,0,1):clamp((hd.reach||0)/.15,0,1);
+      const open=p.prize&&k==='r'?p.prize.open:gc||!w.launched?0:carrying?Math.sin(Math.PI*p.carry.hold):pin?1:push?clamp(.86*drive+.51*stroke.shoulder,0,1):clamp((hd.reach||0)/.15,0,1);
       const roll=push?drive*(stroke.profile.target==='nape'?1.14:stroke.profile.target==='chin'?-.35:.12):0;
       const press=!gc&&!active&&w.d<1.35&&(w.edgeBrace||w.plantReady||w.pushing||o.returnLoad>.05);
       palm(b,.239*br,p.fx,col,gc,press ? .84 : open,press ? -.18 : roll);
@@ -8584,7 +9091,7 @@ function boot() {
       }
       // Lift the gaze into the opponent, even when the shoulders dip.
       const look=top?front:unit(add(front,mul(ground,.57*Math.abs(p.fx))));
-      const headUp=top||unit(add(mix(up,u,.28),mul(look,-.20)));
+      const headUp=top||unit(add(mix(up,u,.28),mul(look,-.20+(p.prize?.nod||0))));
       const eyeAxis=top?mul(side,-1):unit(cross(look,headUp));
       modelHead(w,head,r*RIKISHI_HEAD,unit(cross(headUp,eyeAxis)),eyeAxis,headUp);
     }
@@ -8655,7 +9162,14 @@ function boot() {
         const hand2=bodyPoint(handPt(w,o.w,k),p);
         let wrist=[hand2.x,hand2.y,sh[2]+r*(.64*front[2]+.15*side[2]*s-.25)];
         let open=w.launched?.51:0;
-        if(p.carry&&o.at){
+        if(p.prize&&k==='r'){
+          // Sweep across the body in depth as well as in screen space.
+          const a=p.prize;
+          open=a.open;
+          sh[0]+=front[0]*r*.14*a.cut;
+          sh[1]+=r*.1*a.cut;
+          wrist[2]=lerp(wrist[2],shoulder[2]+side[2]*r*(.36+.49*a.across)-.13*r*a.cut,a.lift*(1-a.tuck));
+        }else if(p.carry&&o.at){
           const working=k===p.carry.side,sign=p.carry.side==='r'?1:-1;
           const cap=o.p.fall.items.find(it=>it.cap&&!it.cap.leg&&it.cap.s===-sign).cap;
           const rim=o.p.fall.hoops[sign===1?29:3];
@@ -8740,7 +9254,7 @@ function boot() {
       return false;
     }
   }
-  function drawPair(dt) {
+  function drawPair(dt,prize=null) {
     // Fists settle independently, matching the start inputs and the opponent's cadence.
     if(sk && (phase==='shikiri'||phase==='bout')){
       const local=fists0(), remote=mode==='versus'?withP2(fists0):mode==='online'?
@@ -8751,7 +9265,10 @@ function boot() {
         w.setRight=lerp(w.setRight||0,hands.R?1:0,k);
       }
     }
-    stepFeet(P, dt); stepFeet(E, dt); P.pose = pose(P, E); E.pose = pose(E, P); for (const [w, o] of [[P, E], [E, P]]) { w._gh = 0; w.tb = tumbleView(w); if (flipBack(w)) { const f0 = w.face; w.face = f0 + Math.PI; w.pose = pose(w, o); w.face = f0; } }
+    stepFeet(P, dt); stepFeet(E, dt);
+    P.pose=pose(P,E,prize&&dec.d.W===P?prize:null);
+    E.pose=pose(E,P,prize&&dec.d.W===E?prize:null);
+    for (const [w, o] of [[P, E], [E, P]]) { w._gh = 0; w.tb = tumbleView(w); if (flipBack(w)) { const f0 = w.face; w.face = f0 + Math.PI; w.pose = pose(w, o); w.face = f0; } }
     const far = P.y <= E.y ? P : E, near = far === P ? E : P;
     drawShadow(far); drawShadow(near);
     const rendered=drawFight3D(far,near),models=rendered?'3d':'classic';
@@ -8761,6 +9278,7 @@ function boot() {
       drawBody(far); drawBody(near); drawArms(far, near, 'near'); drawArms(near, far, 'near');
     }
     drawGripHands(far,near,rendered);drawGripHands(near,far,rendered);drawTags();
+    if(prize)drawPrize(prize,rendered);
     windCue(far,near);windCue(near,far);
     const recoil=.82**(dt*60), headRecoil=.8**(dt*60);
     for (const w of [P, E]) { w.vrx = (w.vrx || 0) * recoil; w.vry = (w.vry || 0) * recoil; w.vhx = (w.vhx || 0) * headRecoil; w.vhy = (w.vhy || 0) * headRecoil; w.walk += hyp(w.vx, w.vy) * dt * 9; }
@@ -8881,6 +9399,15 @@ function boot() {
     // guide: what tap, hold and each swipe will do right now for the button under your thumb
     const gy = STRIP.y + 33, gx = DEV.cx, fw = fwNow();
     if (vsLayout) { text((flip ? 'Player 2 · ' : 'Player 1 · ') + P.name, DEV.cx, STRIP.y + 20, 12, flip ? '#9fd0ff' : '#ffd97a', 'center', false); return; }
+    if(cb?.o.focus && !hp && !guide){
+      const focus=cb.o.focus,done=focus.keys.some(k=>cb.evidence.has(k));
+      const label=(cb.o.rehearsal?'Practice · ':'')+focus.name;
+      const cue=done?'✓ Goal met · Finish the bout':focus.cue;
+      const fit=(s,size)=>Math.min(size,(STRIP.w-20)/(.62*s.length));
+      text(label,gx,STRIP.y+STRIP.h*.40,fit(label,15),'#ffda8c');
+      text(cue,gx,STRIP.y+STRIP.h*.72,fit(cue,14),done?'#9fe5a4':'#fff');
+      return;
+    }
     if (!tipsOn()) {
       if(!wide&&STRIP.w>=315&&STRIP.h>=70&&!cb?.o?.label){
         landscape(STRIP.x+37,STRIP.y+STRIP.h*.5,25);
@@ -9020,7 +9547,7 @@ function boot() {
       const sp_ = stat(P), se = stat(E); if (sp_[0]) pill(sp_[0], 12, 76, sp_[1]); if (se[0]) pill(se[0], W - 12, 76, se[1], 'right');
       }
     }
-    if (mode === 'basho') text('Day ' + Math.min(15, save.day), W / 2, 24, 12, '#ffd97a'); else if (mode === 'online') text('You ' + net.score[gx() ? 1 : 0] + '–' + net.score[gx() ? 0 : 1] + ' · ' + (net.role === 'host' ? Math.round(net.rtt || 0) : net.grt || 0) + (net.ranked ? ' ms · ranked' : ' ms · equal delay'), W / 2, 24, 10, '#ffd97a'); else if (mode === 'practice') text('Practice', W / 2, 24, 12, '#ffd97a'); else if (cb && cb.o.spar) text(cb.o.drill ? 'Drill' : 'Practice', W / 2, 24, 12, '#ffd97a');
+    if (mode === 'basho') text('Day ' + Math.min(15, save.day), W / 2, 24, 12, '#ffd97a'); else if (mode === 'online') text('You ' + net.score[gx() ? 1 : 0] + '–' + net.score[gx() ? 0 : 1] + ' · ' + (net.role === 'host' ? Math.round(net.rtt || 0) : net.grt || 0) + (net.ranked ? ' ms · ranked' : ' ms · equal delay'), W / 2, 24, 10, '#ffd97a'); else if (mode === 'practice') text('Practice', W / 2, 24, 12, '#ffd97a'); else if (cb && cb.o.spar) text(cb.o.rehearsal ? 'Rehearsal' : cb.o.drill ? 'Drill' : 'Practice', W / 2, 24, 12, '#ffd97a');
     W = Wk; ctx.restore();
     const hy = STRIP.y + STRIP.h - 12;
     if (phase === 'ritual' && rit && rit.wait <= 0) {
@@ -9313,8 +9840,10 @@ function boot() {
       const impactPx=Math.min(1,W/650)*Math.min(14,shake)*Math.min(1,shake/12);
       ctx.translate((Math.sin(time*96)+.25*Math.sin(time*43))*impactPx*.39, Math.sin(time*73)*impactPx*.28);
     }
-    gyTick(rdt); ambTick(); musTick(); scene(); const gyF = g && GY.y > (P.y + E.y) / 2 + 0.05; if (!gyF) gyoji();
-    if (g) { drawPair(dt); if (gyF) gyoji(); drawFx(rdt); }
+    gyTick(rdt); ambTick(); musTick(); scene();
+    const prize=g&&prizeMotion(), gyF=g&&!prize&&GY.y>(P.y+E.y)/2+.05;
+    if(!gyF)gyoji(prize);
+    if (g) { drawPair(dt,prize); if (gyF) gyoji(); drawFx(rdt); }
     ctx.restore();
     { const vg = ctx.createRadialGradient(cx, cy, Math.min(W, H) * 0.4, cx, cy, Math.max(W, H) * 0.85); vg.addColorStop(0, 'rgba(8,10,26,0)'); vg.addColorStop(1, 'rgba(8,10,26,0.5)'); ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H); }
     { // cinematic bars and the impact frame

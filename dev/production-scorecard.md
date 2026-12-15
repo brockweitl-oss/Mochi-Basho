@@ -2,6 +2,22 @@
 
 [Play Mochi Basho](https://brockweitl-oss.github.io/Mochi-Basho/).
 
+## In your corner
+
+From a career tournament or playoff card, choose **Bout plan**. Rehearse against a stablemate who copies your opponent’s style and difficulty. Rehearsals leave the draw and condition unchanged. First wave rewards timed thrusts, Inside line tests grip control and Second beat rewards a counter or recovery. The first, fourth and tenth official wins with each goal earn one-time XP awards. Auto bouts use the usual attributes.
+
+Opponents now set up their signature techniques. Their profiles remember decisive meetings and career milestones. Withdrawals give the scheduled opponent a win without teaching him a counter. A roster wrestler who reaches a playoff keeps his regular record and remembers the extra meeting. In both renderers a sponsored winner takes the prizes from the referee’s fan.
+
+| Check | Result |
+| --- | --- |
+| Game and server suites | 156 passed |
+| 200 careers × 12 tournaments | 27,588 scripted bouts, 2,200 reloads and 5,400 stable visits |
+| 4,000 seeded AI bouts with varied names | 92 rematches, zero timeouts |
+| 2,400 seeded AI bouts with default signatures | 52 rematches, zero timeouts |
+| Chromium | Career cards at 375, 844 and 1280 px. Touch launch, contact and prize handoff in Classic and 3D. |
+
+Run `node dev/tests/matchups.cjs local 400 named` and repeat with `0120210` in place of `local`. Among decided bouts, belt specialists went from 40% to 52% against pushers and from 65% to 62% against technicians. Default signatures still favor belt over tech at 67%. These AI results guide playtesting. Human competition, physical phones and hosted ranked play still need separate verification.
+
 ## Footwork, counter practice and rival rematches
 
 This update extends `ff48446`. Plant both feet and step toward your settled belt hand during the opening burst of an opponent’s drive to cut it short. A fresh or slipping grip transfers less force on a backstep. Running the rim only catches a nearby driver.
