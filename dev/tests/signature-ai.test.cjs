@@ -37,6 +37,32 @@ test('light technicians circle a heavy opponent without extra speed, then shorte
   }
 });
 
+test('a lighter technician keeps the preferred grip through a mood change but can still be stripped',()=>{
+  S.setRnd(()=>.95);
+  for(const side of [1,-1]) {
+    const pref=side===1?'l':'r';
+    const {w,tick}=setup(side,{arche:'tech',mass:112,pref});
+    grip(w,pref);
+    w.ai.mood=false;
+    tick();
+    assert.ok(S.gripReady(w,pref));
+    const h=S.hand(w,pref);
+    h.spike=2*S.gripStrength(w,h,pref);
+    for(let i=0;i<S.GRIP.breakSteps;i++) tick();
+    assert.ok(!h.g && h.cd>0);
+    w.ai.next=0;
+    tick();
+    assert.equal(h.want,false);
+  }
+  for(const opts of [{mass:140},{mass:112,knownMoves:{}}]) {
+    const {w,tick}=setup(1,{arche:'tech',...opts});
+    grip(w);
+    w.ai.mood=false;
+    tick();
+    assert.equal(w.hr.g,false);
+  }
+});
+
 test('each specialty builds a real setup and commits through the ordinary wind-up on either side',()=>{
   S.setRnd(()=>.26);
   for(const side of [1,-1]) for(const [sig,arche,src,n] of [

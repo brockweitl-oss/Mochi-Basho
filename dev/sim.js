@@ -1247,7 +1247,8 @@ function ai(g, w, o) {
       } else if (reach && q < 0.25) thrust(g, w, o);
       break;
     case 'tech':
-      ph.want = A.mood && d < 1.0;
+      // Against a heavier opponent, keep the preferred grip for a wheel even after the urge to reach passes.
+      ph.want = (A.mood && d < 1.0) || (ph.g && o.mass > w.mass && !w.knownMoves);
       oh.want = !w.knownMoves && w.sig==='lift' && ph.want && ph.g;
       if (hisG > 0 && myG === 0 && reach) {
         if (w.dashCD <= 0 && q2 < 0.3 + 0.3 * s) { dash(g, w, tx - w.nx * 0.6, ty - w.ny * 0.6, o); A.next = g.t + 0.15; }
@@ -1385,7 +1386,8 @@ function packW(w, now) {
     const r3 = v => Math.round((v || 0) * 1000) / 1000; const h = k => { const d = hand(w, k); return [d.g ? 1 : 0, d.pos === 'in' ? 1 : d.pos === 'out' ? 2 : 0, r3(d.reach), r3(d.mk), d.want ? 1 : 0, r3(d.shoot), d.g ? r3(d.age) : 0, d.g ? r3(Math.max(d.load,d.spike)) : 0]; };
     return [r3(w.x), r3(w.y), r3(w.face), r3(w.lx), r3(w.ly), r3(w.h), w.state === 'stand' ? 0 : 1, r3(w.fallT), r3(w.fdx), r3(w.fdy), h('l'), h('r'), r3(w.armT), w.armSide, w.armBoth ? 1 : 0, r3(w.armHigh), w.mode || 0, r3(now - w.modeT), w.wind ? [r3(w.wind.t), r3(w.wind.dur), w.wind.sp.t, w.wind.sp.dir || 0, w.wind.sp.k || 0] : 0, r3(w.kickT), w.kickK, r3(w.legOut), r3(w.oneLeg), r3(w.lifted), r3(w.open), r3(w.stagger), r3(w.st), r3(w.wt), w.launched ? 1 : 0, w.edgeBrace ? 1 : 0, r3(w.nx), r3(w.ny), r3(w.d), [w.ott.l ? 1 : 0, w.ott.r ? 1 : 0, w.draw.l ? 1 : 0, w.draw.r ? 1 : 0], w.pushing ? 1 : 0, w.loseT != null ? r3(w.loseT) : -1, w.last.act || 0, r3(now - w.last.t), w.big ? [w.big.act, r3(now - w.big.t)] : 0, r3(w.hip), r3(w.hipBump), r3(w.vx), r3(w.vy), w.side, r3(w.sp), +!!w.kiai, w.fallKind || null, r3(w.bowK), r3(w.walk), w.last.throwK || 0, w.launchStyle || 0, r3(now - (w.launchT == null ? -9 : w.launchT)),
       w.kz ? [w.kz.d, r3(now - w.kz.t), w.kz.src || null, +!!w.kz.ch] : 0, +!!w.brace, r3(w.mom), r3(w.stepT), +!!w.plantReady,
-      w.finish ? [w.finish.act, r3(w.finish.age), +!!w.finish.edge, w.finish.throwK||0] : null];
+      w.finish ? [w.finish.act, r3(w.finish.age), +!!w.finish.edge, w.finish.throwK||0] : null,
+      r3(w.lock), r3(w.thrustCD)];
 }
 const Sim = { packW, WIND, MK, sigOf, ROUTES, throwDir, START_X, GRIP, gripReady, gripStrength, CLS, temperOf, TUNE, R, ROSTER, KIM, OTH, NAGE, PULLS, TRIPS, mkW, newGame, step, thrust, shove, slapDown, sideDeflect, handTech, lift, trip, tapHand, release, dash, cmd, tug, surge, shoot, nodowa, launch, ai, aiLaunch, decide, supOf, grips, ins, hand, clamp, hyp, lerp, setRnd: f => { rnd = f; } };
 if (typeof module !== 'undefined') module.exports = Sim;

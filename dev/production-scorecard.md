@@ -2,6 +2,26 @@
 
 [Play Mochi Basho](https://brockweitl-oss.github.io/Mochi-Basho/).
 
+## Wrestlers in the clinch
+
+[Stance close-up](preview/bout-stance.webp) · [Clinch close-up](preview/bout-clinch.webp)
+
+These staged poses use the live WebGL renderer. The new torso has distinct chest, stomach and back contours. The hairline follows the head. As grips settle, the shoulders lean in and the outside elbow rises over the inside arm. Both renderers place pushing hands on separate parts of the chest.
+
+Check the hand buttons for a slipping grip. With two grips, watch **BUMP** for the green **set** cue before committing. New host snapshots include recovery and thrust timers. Older hosts omit them, so guests may see an early readiness cue until the host updates.
+
+| Check against `faa60a3` | Result |
+| --- | --- |
+| Game and server tests | 157 passed |
+| Pose checks in Chromium | 56 rig poses, 172 palm samples and 168 mirrored limbs |
+| Touch controls | 12 combinations of screen size, handedness and practice tips |
+| Belt specialist wins against technicians, decided bouts | 62% → 59% with varied names, 67% → 64% with default signatures |
+| Scripted career checks | 200 careers, 2,400 tournaments and 2,200 reloads |
+
+The preferred grip now survives a change of AI mood for lighter technicians. Forced breaks and stamina rules still apply. Run `node dev/tests/matchups.cjs local 400 named` and `node dev/tests/matchups.cjs local 240` for the two schedules. The default matchup still favors belt specialists.
+
+The staged clinch at 1030 × 620 submits 160,384 triangles across 14 calls for the pair including outlines, up from 143,280 across 12. Device frame rates and hosted ranked matches remain unverified.
+
 ## In your corner
 
 From a career tournament or playoff card, choose **Bout plan**. Rehearse against a stablemate who copies your opponent’s style and difficulty. Rehearsals leave the draw and condition unchanged. First wave rewards timed thrusts, Inside line tests grip control and Second beat rewards a counter or recovery. The first, fourth and tenth official wins with each goal earn one-time XP awards. Auto bouts use the usual attributes.

@@ -1617,7 +1617,8 @@ function ai(g, w, o) {
       } else if (reach && q < 0.25) thrust(g, w, o);
       break;
     case 'tech':
-      ph.want = A.mood && d < 1.0;
+      // Against a heavier opponent, keep the preferred grip for a wheel even after the urge to reach passes.
+      ph.want = (A.mood && d < 1.0) || (ph.g && o.mass > w.mass && !w.knownMoves);
       oh.want = !w.knownMoves && w.sig==='lift' && ph.want && ph.g;
       if (hisG > 0 && myG === 0 && reach) {
         if (w.dashCD <= 0 && q2 < 0.3 + 0.3 * s) { dash(g, w, tx - w.nx * 0.6, ty - w.ny * 0.6, o); A.next = g.t + 0.15; }
@@ -1755,7 +1756,8 @@ function packW(w, now) {
     const r3 = v => Math.round((v || 0) * 1000) / 1000; const h = k => { const d = hand(w, k); return [d.g ? 1 : 0, d.pos === 'in' ? 1 : d.pos === 'out' ? 2 : 0, r3(d.reach), r3(d.mk), d.want ? 1 : 0, r3(d.shoot), d.g ? r3(d.age) : 0, d.g ? r3(Math.max(d.load,d.spike)) : 0]; };
     return [r3(w.x), r3(w.y), r3(w.face), r3(w.lx), r3(w.ly), r3(w.h), w.state === 'stand' ? 0 : 1, r3(w.fallT), r3(w.fdx), r3(w.fdy), h('l'), h('r'), r3(w.armT), w.armSide, w.armBoth ? 1 : 0, r3(w.armHigh), w.mode || 0, r3(now - w.modeT), w.wind ? [r3(w.wind.t), r3(w.wind.dur), w.wind.sp.t, w.wind.sp.dir || 0, w.wind.sp.k || 0] : 0, r3(w.kickT), w.kickK, r3(w.legOut), r3(w.oneLeg), r3(w.lifted), r3(w.open), r3(w.stagger), r3(w.st), r3(w.wt), w.launched ? 1 : 0, w.edgeBrace ? 1 : 0, r3(w.nx), r3(w.ny), r3(w.d), [w.ott.l ? 1 : 0, w.ott.r ? 1 : 0, w.draw.l ? 1 : 0, w.draw.r ? 1 : 0], w.pushing ? 1 : 0, w.loseT != null ? r3(w.loseT) : -1, w.last.act || 0, r3(now - w.last.t), w.big ? [w.big.act, r3(now - w.big.t)] : 0, r3(w.hip), r3(w.hipBump), r3(w.vx), r3(w.vy), w.side, r3(w.sp), +!!w.kiai, w.fallKind || null, r3(w.bowK), r3(w.walk), w.last.throwK || 0, w.launchStyle || 0, r3(now - (w.launchT == null ? -9 : w.launchT)),
       w.kz ? [w.kz.d, r3(now - w.kz.t), w.kz.src || null, +!!w.kz.ch] : 0, +!!w.brace, r3(w.mom), r3(w.stepT), +!!w.plantReady,
-      w.finish ? [w.finish.act, r3(w.finish.age), +!!w.finish.edge, w.finish.throwK||0] : null];
+      w.finish ? [w.finish.act, r3(w.finish.age), +!!w.finish.edge, w.finish.throwK||0] : null,
+      r3(w.lock), r3(w.thrustCD)];
 }
 const Sim = { packW, WIND, MK, sigOf, ROUTES, throwDir, START_X, GRIP, gripReady, gripStrength, CLS, temperOf, TUNE, R, ROSTER, KIM, OTH, NAGE, PULLS, TRIPS, mkW, newGame, step, thrust, shove, slapDown, sideDeflect, handTech, lift, trip, tapHand, release, dash, cmd, tug, surge, shoot, nodowa, launch, ai, aiLaunch, decide, supOf, grips, ins, hand, clamp, hyp, lerp, setRnd: f => { rnd = f; } };
 if (typeof module !== 'undefined') module.exports = Sim;
@@ -4484,6 +4486,9 @@ function boot() {
   ];
   const variant = n => Number.isInteger(n) && n>=0 && n<=3 ? n : 0;
   function frameArt(base,index){
+    if(base && (!base.belly || !base.chest || !base.leg || !base.tall)){
+      base={...base,belly:base.belly||1,chest:base.chest||1,leg:base.leg||1,tall:base.tall||1};
+    }
     if(!index||base?.frameApplied)return base;
     const [,belly,chest,leg]=frames[variant(index)];
     return {...base,frameApplied:true,belly:(base?.belly||1)*belly,
@@ -5449,6 +5454,8 @@ function boot() {
     w.mom = clamp(n(54), 0, 1);
     w.stepT = clamp(n(55), 0, 0.2);
     w.plantReady = a[56] === 1;
+    w.lock=clamp(n(58),0,5);
+    w.thrustCD=clamp(n(59),0,5);
     const finish=a[57];
     w.finish=Array.isArray(finish) ? {
       act:typeof finish[0]==='string' && /^[a-z]{2,24}$/.test(finish[0]) ? finish[0] : null,
@@ -7267,7 +7274,7 @@ function boot() {
     const fx_ = Math.cos(w.face+twist), fy = Math.sin(w.face+twist), rx = -fy, ry = fx_, hipX = Math.cos(w.face+twist*.32), hipY = Math.sin(w.face+twist*.32);
     const eo = v => 1 - (1 - v) * (1 - v), wE = w.wind ? eo(clamp(w.wind.t / Math.min(w.wind.dur, 0.22), 0, 1)) * (w.wind.dur > 0.2 ? 1 : 0.5) : 0; // anticipation snaps into the coil, then holds
     const breath = Math.sin(time * 2.2 + w.side * 1.7) * (0.011 + 0.02 * (w.tired || 0));
-    const jig = (w.sq || 0) + 0.075 * wE + (w.state === 'stand' ? breath : 0), sqx = (1 + 0.14 * (1 - h)) * (1 + jig), sqy = (1 - 0.12 * (1 - h)) * (1 - jig) * (w.shp ? w.shp.tall : 1), sgF = w.nx >= 0 ? 1 : -1;
+    const jig = (w.sq || 0) + 0.075 * wE + (w.state === 'stand' ? breath : 0), sqx = (1 + 0.14 * (1 - h)) * (1 + jig), sqy = (1 - 0.12 * (1 - h)) * (1 - jig) * (w.shp?.tall || 1), sgF = w.nx >= 0 ? 1 : -1;
     let c_x = b.x + w.lx * S * 1.6 + (w.vrx || 0), c_y = b.y - br * (1.48 + 0.34 * h) + w.ly * S * KY * 1.6 + (w.vry || 0) + Math.sin(time * 3 + w.side) * 1.2;
     if (w.lifted > 0) c_y -= br * 0.55 + Math.sin(time * 14) * br * 0.03;
     const coil=w.strawLoad||0, spring=(w.returnLoad||0)-(o?.returnLoad||0)*.86;
@@ -7397,9 +7404,20 @@ function boot() {
   const lp = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
   // an arm is only so long: whatever a hand is aiming at, it never reaches further than this from its shoulder
   function handPt(w, o, k) { const r = handPt0(w, o, k); if (!r) return r; const sh = w.pose.sh(k), dx = r.x - sh.x, dy = r.y - sh.y, d = Math.hypot(dx, dy), mx = w.pose.br * 2.4; return d > mx ? Object.assign({}, r, { x: sh.x + dx / d * mx, y: sh.y + dy / d * mx }) : r; }
+  function handGuard(p,k,sh=p.sh(k)) {
+    const s=k==='r'?1:-1, br=p.br;
+    return { x: sh.x + p.fx * br * (.78+.09*s) + p.rx * s * br * .22,
+      y: sh.y + br * (.50+.07*s+.05*Math.sin(time*3+s)) + p.fy * br * .5 * KY };
+  }
+  function handPress(w,k) {
+    const stroke=w.pose.stroke, target=stroke?.profile.target;
+    if(target!=='both' && !(target==='chest' && stroke.side===k))return false;
+    const hd=hand(w,k);
+    return !hd.g && !hd.reach && !hd.mk && !w.ott?.[k] && w.pin!==k;
+  }
   function handPt0(w, o, k) {
     const p = w.pose, q = o.pose, hd = hand(w, k), s = k === 'r' ? 1 : -1, sh = p.sh(k), ok = OTH[k], br = p.br, fw = p.sgF;
-    const idle = { x: sh.x + p.fx * br * (.78+.09*s) + p.rx * s * br * 0.22, y: sh.y + br * (.50+.07*s+.05*Math.sin(time*3+s)) + p.fy * br * 0.5 * KY };
+    const idle = handGuard(p,k,sh);
     const flail = (sp2, amp) => ({ x: sh.x + s * br * 0.6 * Math.cos(time * sp2 + s * 2), y: sh.y - br * amp + Math.sin(time * sp2 + s) * br * 0.35 });
     if (w.state === 'fall') { const fk = w.fallKind, t = Math.min(1, w.fallT / 0.32); if (fk === 'face' || fk === 'knee') return { x: sh.x + (w.faceSg || 1) * br * 0.9, y: sh.y + br * 0.3 * t }; if (t >= 1) return { x: sh.x + s * br * 0.7, y: sh.y - br * 0.2 }; return flail(14, 0.4); }
     if (w.outT) return time - w.outT > 1.6 ? { x: sh.x + fw * br * 0.2, y: sh.y + br * 0.85 } : flail(16, 0.7);
@@ -7476,6 +7494,17 @@ function boot() {
     }
     if (hd.reach > 0) return lp(idle, contact(q.belt(ok, 'in')), Math.min(1, hd.reach / 0.34));
     if (w.ott && w.ott[k]) return lp(idle,contact({x:q.sh(ok).x,y:q.sh(ok).y+br*.35}),.82);                 // clamping his arm
+    if(handPress(w,k)){
+      // Project the two sides of the opponent's chest before undoing our lean.
+      const span=-s*.46*q.br*q.sqx;
+      const aim=contact({x:q.chest.x+q.rx*span,y:q.chest.y+q.ry*span*KY});
+      // Match the driven shoulder and depth used by drawArms / joint3.
+      const {drive,shoulder}=p.stroke;
+      const origin={x:sh.x+br*p.fx*.18*drive,y:sh.y+br*(.1*p.fy-.02)*drive};
+      const reach=br*Math.sqrt((1.39+.085*drive)**2-(p.fy*.65-.22)**2);
+      const d=hyp(aim.x-origin.x,aim.y-origin.y);
+      return lp(idle,d>reach?lp(origin,aim,reach/d):aim,shoulder);
+    }
     if (w.mode && g.t - w.modeT < 0.1) { if (w.mode === 'kime') return q.sh(ok); return { x: q.chest.x - q.rx * s * q.br * 0.35, y: q.chest.y - q.br * 0.05 }; }
     if (p.stroke) {
       const {profile, side, shoulder:a, age} = p.stroke, t = profile.target;
@@ -8701,6 +8730,7 @@ function boot() {
       attribute float motif;
       uniform vec2 size;
       uniform float outline;
+      uniform vec4 contacts[6];
       varying vec3 n,col,local;
       varying float pattern;
       // Skin each limb as a single ring mesh over the two bones. The rings
@@ -8717,7 +8747,10 @@ function boot() {
         float t=pos.y,r=Z.x;
         float turn=smoothstep(.57,1.43,t);
         vec3 tangent=normalize(mix(u,v,turn)+.0001*hinge);
-        vec3 base=center+a*min(t,1.)+b*max(t-1.,0.);
+        // Round the centre line through flexed elbows and knees. Both end
+        // points stay locked to the solved hand and planted foot.
+        float k=max(0.,.34-abs(t-1.));
+        vec3 base=center+a*min(t,1.)+b*max(t-1.,0.)+(b-a)*(k*k/1.36);
         if(t<0.)base=center+u*(r*t);
         if(t>2.)base=Y+v*(r*(t-2.));
         float bend=1.-max(0.,dot(u,v));
@@ -8742,6 +8775,18 @@ function boot() {
         p.z-=outline*32.;
         gl_Position=vec4(p.x*2./size.x-1.,1.-p.y*2./size.y,-p.z/4096.,1.);
         col=rgb; local=pos; pattern=motif;
+        if(motif== -1.){
+          // Short-range shadows from the chins and palms. Coordinates are
+          // in camera space so a hand behind a back cannot shade the chest.
+          float shade=0.;
+          for(int i=0;i<6;i++){
+            vec4 c=contacts[i];
+            vec3 delta=c.xyz-p;
+            float falloff=1.-smoothstep(.52,1.,length(delta)*c.w);
+            shade+=falloff*smoothstep(-.28,.37,dot(delta,n)*c.w);
+          }
+          col*=1.-vec3(.19,.25,.23)*min(1.,shade);
+        }
       }`);
     compile(gl.FRAGMENT_SHADER,`
       precision mediump float;
@@ -8760,14 +8805,24 @@ function boot() {
         }else if(pattern<-.5){
           float h=local.y, x=abs(local.x);
           float chest=smoothstep(.04,.55,local.z);
-          float fold=1.-smoothstep(.0,.055,abs(h-.658-.15*x*x));
-          float neck=smoothstep(.94,1.21,h)*(1.-smoothstep(.24,.79,x));
-          float side=smoothstep(.67,.97,x)*smoothstep(.23,.77,h);
+          float fold=(1.-smoothstep(.0,.068,abs(h-.659-.25*(x-.29)*(x-.29))))
+            *smoothstep(.035,.34,x)*(1.-smoothstep(.62,.91,x));
+          float neck=smoothstep(.89,1.21,h)*(1.-smoothstep(.24,.79,x));
+          float side=smoothstep(.66,.95,x)*smoothstep(.23,.77,h);
           float waist=1.-smoothstep(.15,.32,h);
-          float navel=1.-smoothstep(.014,.055,length(vec2(x,1.6*(h-.387))));
-          base*=1.-.149*neck-.095*side-.16*waist-chest*(.095*fold+.32*navel);
+          float navel=1.-smoothstep(.012,.048,length(vec2(x,1.46*(h-.409))));
+          float back=(1.-smoothstep(.0,.138,x))*smoothstep(.32,.84,h)*smoothstep(.11,.75,-local.z);
+          base*=1.-.28*neck-.16*side-.18*waist-.085*back-chest*(.086*fold+.29*navel);
+          base+=vec3(.036,.021,.009)*chest*(1.-smoothstep(.07,.35,abs(h-.46)));
         }
-        if(pattern>0.){
+        if(pattern>3.5){
+          float part=atan(local.x,local.z+.22*local.y);
+          float arc=local.y-.17*local.z;
+          float streak=.5+.5*cos(26.*part);
+          float gloss=1.-smoothstep(.0,.119,abs(arc-.702-.013*streak));
+          base+=vec3(.102,.088,.14)*gloss*(.4+.6*streak);
+          base*=.96+.095*streak;
+        }else if(pattern>0.){
           float u=atan(local.x,local.z)*3.1831;
           float v=local.y;
           float d=abs(v)-.23;
@@ -8777,6 +8832,7 @@ function boot() {
           }else if(pattern<2.5){
             d=abs(abs(fract(u)-.5)+abs(v)*.49-.39)-.07;
           }
+          d=min(d,abs(abs(v)-.758)-.022);
           base=mix(base,vec3(1.,.86,.54),1.-smoothstep(-.02,.045,d));
         }
         float rim=pow(1.-clamp(N.z,0.,1.),3.);
@@ -8789,6 +8845,10 @@ function boot() {
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
     const size=gl.getUniformLocation(program,'size'),outline=gl.getUniformLocation(program,'outline');
+    const shadows=gl.getUniformLocation(program,'contacts[0]'),contactData=new Float32Array(24);
+    function contactAt(i,c,r){
+      contactData.set(c,i*4);contactData[i*4+3]=1/Math.max(1,r);
+    }
     const vertices=[],indices=[],groups=[];
     // Profile entries are height, width and thickness. Share one index buffer
     // for skin, cloth and the two levels of detail used by smaller features.
@@ -8812,10 +8872,49 @@ function boot() {
         return [Math.sin(a),Math.cos(a),Math.cos(a)];
       }),2*n,capacity);
     }
+    // Sculpt the non-circular surfaces once. The seam shares its normals,
+    // including when a ring changes height around the skull or rib cage.
+    function sculpt(rows,slices,surface) {
+      const start=vertices.length;
+      const group=lathe(Array.from({length:rows},(_,i)=>[i,1,1]),slices,2);
+      const index=(j,i)=>start+6*(j*slices+(i+slices)%slices);
+      for(let j=0;j<rows;j++)for(let i=0;i<slices;i++){
+        const a=TAU*i/slices, k=index(j,i);
+        const p=surface(j/(rows-1),Math.sin(a),Math.cos(a));
+        for(let c=0;c<3;c++)vertices[k+c]=p[c];
+      }
+      for(let j=0;j<rows;j++)for(let i=0;i<slices;i++){
+        const dx=index(j,i+1),sx=index(j,i-1),dy=index(Math.min(rows-1,j+1),i),sy=index(Math.max(0,j-1),i);
+        const a=[0,1,2].map(c=>vertices[dx+c]-vertices[sx+c]);
+        const b=[0,1,2].map(c=>vertices[dy+c]-vertices[sy+c]);
+        const k=index(j,i)+3;
+        for(let c=0;c<3;c++){
+          const u=(c+1)%3,v=(c+2)%3;
+          vertices[k+c]=a[u]*b[v]-a[v]*b[u];
+        }
+      }
+      return group;
+    }
     const fine=sphere(14,384),small=sphere(7,384);
-    const trunk=lathe([[-.34,.45,.48],[-.21,.81,.80],[0,.91,.92],[.21,.997,1],[.39,1,1.035],
-      [.55,.966,.982],[.65,.959,.934],[.72,.974,.921],[.82,.99,.905],[.93,.94,.842],
-      [1,.89,.74],[1.12,.68,.625],[1.22,.46,.49],[1.32,.385,.422]],40,2);
+    const soft=x=>Math.exp(-x*x);
+    const trunk=sculpt(31,44,(t,x,z)=>{
+      const h=1.71*t-.34,l=Math.abs(x),front=Math.max(0,z);
+      const waist=soft((h-.36)/.56),shoulders=soft((h-.93)/.26);
+      const low=soft((h+.42)/.20),high=soft((h-1.45)/.27);
+      const pec=soft((l-.41)/.34)*soft((h-.84-.095*l)/.18);
+      const hollow=soft(x/.16)*soft((h-.99)/.24);
+      const span=.778+.223*waist+.185*shoulders-.384*low-.465*high;
+      const depth=.761+.24*waist+.055*shoulders-.33*low-.38*high;
+      const belly=.058*soft((h-.374)/.27)*front;
+      const ribs=front*(.112*pec-.048*hollow);
+      const back=Math.min(0,z)*(.089*soft((l-.41)/.37)*shoulders-.05*hollow);
+      return [span*x,h,depth*z+belly+ribs+back];
+    });
+    const hairCap=sculpt(14,44,(t,x,z)=>{
+      const hairline=.64*z-.044+.09*soft((Math.abs(x)-.52)/.26)-.109*soft((z-.29)/.16);
+      const a=lerp(hairline,1.569,t),w=Math.cos(a)*(1.039+.029*Math.sin(t*Math.PI));
+      return [w*x,1.083*Math.sin(a),w*z-.056*(1-z)];
+    });
     // Two longitudinal coordinates per bone and rounded end caps. Negative
     // and >2 positions measure cap length in radii, independent of stride.
     function limbProfile(profile){
@@ -8836,8 +8935,8 @@ function boot() {
       [.24,1.105],[.48,1.029],[.71,.932],[.9,.891],[1,.875],[1.12,.874],[1.28,.885],
       [1.46,.835],[1.76,.708],[2,.59],[2.41,.414],[2.56,.01]]);
     const legSkin=limbProfile([[-.8,.01],[-.56,.764],[0,1.055],[.27,1.11],[.46,1.067],
-      [.68,.958],[.88,.833],[1,.803],[1.11,.777],[1.35,.766],[1.52,.723],[1.75,.57],
-      [2,.464],[2.29,.345],[2.4,.01]]);
+      [.68,.976],[.88,.858],[1,.823],[1.11,.79],[1.35,.783],[1.52,.738],[1.75,.593],
+      [1.93,.51],[2,.51],[2.21,.458],[2.39,.33],[2.46,.01]]);
     const band=lathe([[-1,.86,.86],[-.95,.982,.982],[-.8,1,1],[.8,1,1],[.96,.99,.99],[1,.88,.88]],40,32);
     const buffer=gl.createBuffer();
     function field(name,n,stride,offset,divisor){
@@ -8911,6 +9010,7 @@ function boot() {
       const hurt=standing&&(contact||w.stagger>0||w.lifted>0||w.open>0);
       const air=(falling&&!landed)||(focus&&w.outT&&time-w.outT<.58);
       const effort=standing&&(w.armT>0||w.kickT>0||w.pose?.stroke?.drive>.18||w.wind||w.pushing||
+        (focus&&w.pose?.pressure>.68)||
         (focus&&other.state==='fall'&&other.fallT<.48)||(w.mode&&g&&g.t-w.modeT<.12));
       const joy=w.happy||w.mood==='grin', sad=downcast(w), fierce=!joy&&!sad&&(w.eyes===2||w.mood==='angry');
       const still=reducedEffects(), tired=focus?clamp(w.tired||0,0,1):0;
@@ -8921,15 +9021,14 @@ function boot() {
 
       oval(0,0,0,1,1,1,skin);
       oval(0,-.30,-.12,.93*cheek,.69+.05*jaw,.81,skin);
-      oval(0,.30,-.11,1.042,.805,.961,hair);
-      oval(0,-.025,-.42,.956,.944,.677,rim);
+      mesh(hairCap,at,X,Y,Z,hair,4);
+      oval(0,-.114,-.55,.875,.756,.534,rim);
       if(tr==='band'||tr==='nori') oval(0,.54,0,.957,.128,.94,tr==='band'?0xfff5df:0x173c33);
       for(const s of [-1,1]) {
         oval(s*.99,-.104,-.038,.204,.244,.152,skin,-s*.18);
         oval(s*1.04,-.104,.077,.118,.145,.056,0xc97459,-s*.18);
         oval(s*1.014,-.16,.116,.081,.07,.043,skin);
-        oval(s*.885,.304,.206,.142,.342,.24,hair,s*.19);
-        oval(s*.54,.872,.24,.075,.204,.113,crown,s*.58);
+        oval(s*.925,.193,.252,.104,.314,.166,hair,s*.24);
         if(tr==='rabbit') {
           oval(s*.762,1.002,-.068,.161,.52,.14,0xffebd7,-s*.21);
           oval(s*.762,1.012,.033,.089,.386,.067,0xff94a3,-s*.21);
@@ -8948,15 +9047,15 @@ function boot() {
           for(const i of [-1,1]) patch(x+.069*i,y,lift,.093,.038,.029,ink,i*bend);
         } else {
           const wide=sparkle?1.13:1;
-          const open=(air?1.13:effort?.65:fierce?.78:joy?.85:1-.18*tired)*(1-blink);
+          const open=(air?1.13:effort?.75:fierce?.78:joy?.85:1-.18*tired)*(1-blink);
           patch(x,y,lift,.148*wide,.178*wide*open,.073,ink,fierce?s*.22:0);
           const glint=(sparkle?.056:.045)*Math.min(1,open*1.55);
           patch(x-.037,y+.053*open,lift+.065,glint,glint,.023,0xfffbed);
           if(sparkle) patch(x+.054,y-.048*open,lift+.062,.03,.03,.021,0xffdc89);
         }
-        if(!landed&&(brow||sad||fierce)) {
+        if(!landed&&(brow||sad||fierce||effort||focus)) {
           const tilt=sad?-.37:joy||air?-.13:fierce||brow===3?.36:effort?.23:.09;
-          patch(s*.443,air||hurt||mask?.39:effort?.292:.336,.019,.169,
+          patch(s*.443,air||hurt||mask?.39:effort?.292:.336,.019,.148,
             brow===2?.06:brow===3?.048:.035,.032,ink,s*tilt);
         }
         if(w.blush!==0) {
@@ -9042,6 +9141,19 @@ function boot() {
       let belt=anchor(p.cx,p.cy+.46*r,lean*.72);
       let shoulder=anchor(p.cx,p.cy-.48*r*p.sqy,lean);
       let head=anchor(p.hx,p.hy,lean+p.fy*.18*r);
+      // Press through the collar while a belt grip settles. The feet stay on
+      // the clay and the contact solver keeps the two heads apart. Derive the
+      // pose from the current state so a replay can seek into the clinch.
+      if(w.launched && o.launched && w.state==='stand' && o.state==='stand' &&
+         !w.outT && !o.outT && !w.lifted && !p.prize && !w.happy && !o.happy){
+        const age=h=>h?.g?clamp((h.age||0)/.28,0,1):0;
+        const set=Math.max(age(w.hr),age(w.hl),age(o.hr),age(o.hl));
+        const near=clamp((1.19-hyp(w.x-o.x,w.y-o.y))/.38,0,1);
+        const pressure=p.pressure=near*(.31+.69*set)*(1-.62*(p.stroke?.drive||0));
+        const low=pressure*(1-.45*w.h);
+        shoulder=off(shoulder,front,.129*r*low,up,-.064*r*low,side,0);
+        head=off(head,front,.192*r*low,up,-.145*r*low,side,.073*r*low);
+      }
       if(o.state==='fall'&&!p.carry){
         const follow=finFollow(finProfile(o.fallKind,o.fallTech),o.fallT),dir=o.pose.b.x>=p.b.x?1:-1;
         const tip=(q,k)=>add(q,[dir*r*(follow.step+k*follow.ang),r*follow.dip,0]);
@@ -9078,7 +9190,8 @@ function boot() {
       ball(neck,.388*r,skin);
       // Wrapped mawashi, back knot, front panel and individual sagari.
       const place=(x,y,z)=>off(belt,bs,r*x,normal,r*y,bf,depth*z);
-      const clothW=.98*width*r;
+      // The belt follows the torso even on broad-chested, narrow builds.
+      const clothW=Math.max(.98*width,.949*breadth)*r;
       mesh(band,belt,mul(bs,clothW),mul(normal,.188*r),mul(bf,1.055*depth),cloth,w.pattern||0);
       for(const s of [-1,1]){
         mesh(band,place(0,s*.16,0),mul(bs,clothW*1.008),mul(normal,.026*r),mul(bf,1.06*depth),s<0?w.colD:w.colL);
@@ -9091,7 +9204,7 @@ function boot() {
       }
       // Lift the gaze into the opponent, even when the shoulders dip.
       const look=top?front:unit(add(front,mul(ground,.57*Math.abs(p.fx))));
-      const headUp=top||unit(add(mix(up,u,.28),mul(look,-.20+(p.prize?.nod||0))));
+      const headUp=top||unit(add(mix(up,u,.28),mul(look,-.20+(p.prize?.nod||0)+.186*(p.pressure||0))));
       const eyeAxis=top?mul(side,-1):unit(cross(look,headUp));
       modelHead(w,head,r*RIKISHI_HEAD,unit(cross(headUp,eyeAxis)),eyeAxis,headUp);
     }
@@ -9100,14 +9213,16 @@ function boot() {
       mesh(legSkin,a,j,b,[t,0,0],w.skin,-2);
       const across=unit(cross(toe,top||up)),vertical=unit(cross(across,toe));
       const heel=add(b,mul(vertical,-.065*r));
-      orb(add(heel,mul(toe,.109*r)),mul(across,.276*r),mul(vertical,.164*r),mul(toe,.422*r),w.skin);
+      orb(add(heel,mul(toe,.117*r)),mul(across,.276*r),mul(vertical,.162*r),mul(toe,.397*r),w.skin);
+      orb(add(heel,mul(toe,.256*r)),mul(across,.294*r),mul(vertical,.147*r),mul(toe,.267*r),w.skin);
       for(let i=-2;i<=2;i++){
-        const tip=off(heel,across,i*s*.091*r,vertical,-.042*r,toe,(.436-.016*i)*r);
-        orb(tip,mul(across,r*.064),mul(vertical,(.092-i*.006)*r),mul(toe,(.131-i*.008)*r),w.skin);
+        const tip=off(heel,across,i*s*.103*r,vertical,-.062*r,toe,(.447-.021*i-.008*i*i)*r);
+        orb(tip,mul(across,r*(i===-2?.085:.063)),mul(vertical,(.089-i*.006)*r),mul(toe,(.134-i*.009)*r),w.skin);
       }
     }
     function arm(m,a,j,b,open,s,grip){
       const {w,r,side,front}=m,t=r*.289*(.74+.26*(w.shp?.chest||1));
+      contactAt((w===P?2:4)+(s===1?1:0),b,.53*r);
       const v=unit(sub(b,j)),[x,z]=basis(v);
       mesh(armSkin,a,j,b,[t,0,0],w.skin,-2);
       if(w.wraps!==0&&len(sub(b,j))>.26*r){
@@ -9159,7 +9274,11 @@ function boot() {
         leg(m,hip,knee,ankle,toe,s);
         const thrust=p.stroke&&p.stroke.side===k?p.stroke.drive:0;
         const sh=off(shoulder,side,s*.806*r*m.breadth,front,.115*r*thrust,up,-.047*r*thrust);
-        const hand2=bodyPoint(handPt(w,o.w,k),p);
+        // Start a push from guard. The 3D target is solved below, after compression.
+        const press=handPress(w,k), armLength=.745*r;
+        const guard=p.stroke?.profile.target==='chest' && p.stroke.side!==k &&
+          !hd.g && !hd.reach && !hd.mk && !w.ott?.[k] && w.pin!==k;
+        const hand2=bodyPoint(press||guard?handGuard(p,k):handPt(w,o.w,k),p);
         let wrist=[hand2.x,hand2.y,sh[2]+r*(.64*front[2]+.15*side[2]*s-.25)];
         let open=w.launched?.51:0;
         if(p.prize&&k==='r'){
@@ -9185,7 +9304,7 @@ function boot() {
                 o.bs,-s*.21*arc*r,o.front,.24*arc*r,up,-.25*arc*r);
             }else wrist=mix(wrist,grip,hd.g?1:clamp((hd.reach||0)/.34,0,1));
             open=hd.g?0:.7;
-          }else if(p.stroke||w.armT>0||w.ott?.[k]||w.pin===k){
+          }else if(!press && !guard && (p.stroke||w.armT>0||w.ott?.[k]||w.pin===k)){
             // Resolve the final palm against the corrected 3D rig after
             // compression. Only the working arm extends on a single hit.
             const both=['both','clamp','belt','arch','twist'].includes(target);
@@ -9205,16 +9324,37 @@ function boot() {
             }
             if(target!=='draw')wrist=mix(wrist,aim,amount);
             open=.42+.51*amount;
-          }else if(!w.wind&&!w.stagger&&!w.open&&w.h<.62&&w.teeter<.35&&w.reachLoad<.01){
-            const engage=clamp((1.47-len(sub(shoulder,o.shoulder))/(r+o.r))/.62,0,1);
-            const palm=off(o.shoulder,o.side,-s*.57*o.r,o.front,.67*o.depth,up,(-.22+s*.09)*o.r);
-            wrist=mix(wrist,palm,engage);open=.89;
+          }else{
+            // Use the same close guard at both ends of the stroke.
+            if(!w.wind&&!w.stagger&&!w.open&&w.h<.62&&w.teeter<.35&&w.reachLoad<.01){
+              const engage=clamp((1.47-len(sub(shoulder,o.shoulder))/(r+o.r))/.62,0,1);
+              const palm=off(o.shoulder,o.side,-s*.57*o.r,o.front,.67*o.depth,up,(-.22+s*.09)*o.r);
+              wrist=mix(wrist,palm,engage);open=.89;
+            }
+            if(press){
+              const aim=off(o.shoulder,o.side,-s*.46*o.r*o.breadth,o.front,.94*o.depth,up,-.16*o.r);
+              const d=sub(aim,sh),reach=len(d);
+              const goal=reach>2*armLength?add(sh,mul(d,2*armLength/reach)):aim;
+              wrist=mix(wrist,goal,p.stroke.shoulder);
+              open=lerp(open,.96,p.stroke.shoulder);
+            }
           }
         }
         const delta=sub(wrist,sh),reach=len(delta);
-        if(reach>r*2.4)wrist=add(sh,mul(delta,r*2.4/reach));
-        const pole=add(add(mul(side,s*.94),mul(up,-1)),mul(front,-.34));
-        const elbow=joint(sh,wrist,pole,.745*r);
+        const limit=press?2*armLength:2.4*r;
+        if(reach>limit)wrist=add(sh,mul(delta,limit/reach));
+        // When two arms share one flank, route the outside elbow over
+        // the inside forearm while each hand stays at its own belt point.
+        const opposite=hand(o.w,OTH[k]);
+        const crossed=hd.g && opposite.g && hd.pos!==opposite.pos;
+        const over=crossed && hd.pos==='out';
+        const route=crossed?clamp(Math.min(hd.age||0,opposite.age||0)/GRIP.rampT,0,1):0;
+        const settle=route*route*(3-2*route);
+        const pole=add(add(mul(side,s*lerp(.94,over?1.27:.46,settle)),
+          mul(up,over?lerp(-1,.46,settle):-1)),mul(front,-.34));
+        const reachHalf=len(sub(wrist,sh))*.5;
+        const bend=over?Math.max(armLength,Math.hypot(reachHalf,.325*r*settle)):armLength;
+        const elbow=joint(sh,wrist,pole,bend);
         arm(m,sh,elbow,wrist,open,s,hd.g&&hd.pos);
         p.palms[k]={x:wrist[0],y:wrist[1]};
       }
@@ -9230,6 +9370,8 @@ function boot() {
       for(const group of groups)group.used=0;
       const ma=rig(a,b),mb=rig(b,a);
       settlePair(ma,mb);body(ma);body(mb);limbs(ma,mb);limbs(mb,ma);
+      contactAt(0,ma.head,.845*ma.r);contactAt(1,mb.head,.845*mb.r);
+      gl.uniform4fv(shadows,contactData);
       for(const {data,used,count,start} of groups){
         if(!used)continue;
         gl.bufferData(gl.ARRAY_BUFFER,data.subarray(0,used),gl.DYNAMIC_DRAW);
@@ -9365,6 +9507,22 @@ function boot() {
     text(padOn ? 'Controller' : 'Keyboard', x0 + 16, y0 + 30, 17, '#ffdb98', 'left', true, 'Georgia,serif'); y0 += 52;
     for (const [what, key] of LG) { ctx.font = '500 12px "Zen Maru Gothic", system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(what, x0 + 16, y0 + 4, w2-44-ctx.measureText(key).width); ctx.font = '700 11px system-ui, sans-serif'; const kw = ctx.measureText(key).width + 12; ctx.fillStyle = '#f3efe4'; rrect(x0 + w2 - 16 - kw, y0 - 9, kw, 18, 4); ctx.fill(); ctx.fillStyle = '#2a2130'; ctx.textAlign = 'center'; ctx.fillText(key, x0 + w2 - 16 - kw / 2, y0 + 4); y0 += lh; }
   }
+  function gripWarning(k) {
+    if (!hand(P,k).g || gripReady(P,k)) return '';
+    return gripStress(P,k)>=.85 ? 'slip' : 'wait';
+  }
+  function beltDriveCue(count, left, right) {
+    if (!count) return '';
+    // A strained hand takes priority over one that is still settling.
+    if (left || right) {
+      if (left===right) return left;
+      return left==='slip' || !right ? 'L '+left : 'R '+right;
+    }
+    if (!clinch(P,E)) return 'closer';
+    if (P.oneLeg || P.legOut || P.stepT) return 'plant';
+    if (!can(P) || P.wind || P.thrustCD>0 || E.state!=='stand' || (count===2 && E.lifted>0)) return '';
+    return 'set';
+  }
   function controls() {
     let st = null; for (const p of ptr.values()) if (p.role === 'stick') st = p;
     const bx = st ? st.x0 : STK.x, by = st ? st.y0 : STK.y;
@@ -9382,14 +9540,17 @@ function boot() {
     const G = grips(P), pushLabel=G===2?'BUMP':G===1?'SURGE':'PUSH';
     const key=guide&&Object.keys(BK).find(k=>BK[k]===guide&&keys[k]);
     const chg=hp ? chargeOf(hp) : !flip && key && keys[key] ? chargeOf({t0:keys['t_'+key]}) : 0;
-    const surgeCue=G!==1?'':!gripReady(P,P.hl.g?'l':'r')?'grip':!clinch(P,E)?'closer':
-      P.oneLeg||P.legOut||P.stepT?'plant':P.thrustCD>0||P.stagger||P.lock||P.wind?'':'set';
-    button(BT.push, pushLabel, P.pushing ? 'pushing' : surgeCue, down.push ? '#ffa13d' : '#e07d1c',
-      Math.max(P.thrustCD / 0.45, P.shoveCD / 0.75),surgeCue==='set'?'#a0ff94':null);
+    const left=gripWarning('l'), right=gripWarning('r');
+    const driveCue=P.pushing ? 'pushing' : beltDriveCue(G,left,right);
+    button(BT.push, pushLabel, driveCue, down.push ? '#ffa13d' : '#e07d1c',
+      Math.max(P.thrustCD / 0.45, G?0:P.shoveCD / 0.75),driveCue==='set'?'#a0ff94':null);
     button(BT.trip, 'TRIP', '', down.trip ? '#9a63e0' : '#7a46be', P.tripCD / 1.7);
     for (const k of ['l', 'r']) {
       const hd = hand(P, k), b = BT['h' + k], lab = (k === 'l' ? 'L' : 'R') + ' HAND';
-      const sub = hd.g ? (P.draw[k] ? 'drawing in' : hd.pos === 'in' ? 'INSIDE' : 'OUTSIDE') : hd.mk > 0 ? 'switching' : P.ott[k] ? 'pinning' : hd.reach > 0 ? 'reaching' : hd.want ? 'ready' : 'grab';
+      const warning = k==='l' ? left : right;
+      const sub = !hd.g ? (hd.mk > 0 ? 'switching' : P.ott[k] ? 'pinning' : hd.reach > 0 ? 'reaching' : hd.want ? 'ready' : 'grab')
+        : P.draw[k] ? 'drawing in' : warning ? (hd.pos==='in' ? 'IN' : 'OUT')+' · '+warning
+        : hd.pos==='in' ? 'INSIDE' : 'OUTSIDE';
       const fill = hd.g ? (hd.pos === 'in' ? '#d6a01e' : '#3c82d2') : hd.want ? '#8a8fa8' : '#5a5f7a';
       button(b, lab, sub, fill, P.throwCD > 0 && hd.g ? P.throwCD / 0.9 : 0, k === P.pref ? '#ffd97a' : null);
     }
